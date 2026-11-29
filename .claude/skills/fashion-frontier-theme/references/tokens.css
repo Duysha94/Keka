@@ -1,0 +1,121 @@
+/*
+ * Fashion Frontier — «Передний план»: design tokens.
+ * Source of truth: the reference spec (sections 3–6) and the v2 prototype.
+ * Do not add colours, fonts, shadows or radii that are not listed here.
+ */
+
+/* Fonts (files live in the theme: assets/fonts/) */
+@font-face {
+	font-family: "Archivo";
+	src: url("../fonts/archivo-var-latin.woff2") format("woff2");
+	font-weight: 100 900;
+	font-stretch: 62% 125%;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Instrument Serif";
+	src: url("../fonts/instrument-serif-latin.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Instrument Serif";
+	src: url("../fonts/instrument-serif-italic-latin.woff2") format("woff2");
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+/* "Archivo Fallback" and "Instrument Serif Fallback": generate size-adjust / ascent-override /
+   descent-override from the real files with fontaine or Capsize, then add them here. */
+
+:root {
+	--f-wide: "Archivo", "Archivo Fallback", system-ui, sans-serif;
+	--f-it: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
+	--f-tx: "Archivo", "Archivo Fallback", system-ui, sans-serif;
+	--ease: cubic-bezier(.2, .75, .2, 1);
+
+	/* Day */
+	--s-bg: #ffffff;
+	--s-ink: #0c0c0c;
+	--s-mute: #646462;
+	--s-line: rgba(12, 12, 12, .12);
+	--s-line-2: rgba(12, 12, 12, .24);
+	--s-soft: #f2f2ef;
+	--s-inv: #0c0c0c;
+	--s-inv-ink: #f4f3ef;
+
+	/* Layout */
+	--wrap: 1320px;
+	--railw: 210px;
+	--hd-h: 68px;
+}
+
+/* Night: follows the reader's system unless the site setting forces day (html[data-mode="day"]) */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-mode="day"]) {
+		--s-bg: #0b0b0b;
+		--s-ink: #f2f1ee;
+		--s-mute: #a3a29d;
+		--s-line: rgba(242, 241, 238, .13);
+		--s-line-2: rgba(242, 241, 238, .28);
+		--s-soft: #171716;
+		--s-inv: #f4f3ef;
+		--s-inv-ink: #0c0c0c;
+	}
+}
+
+/* Cover tones (from the photo) */
+.tone-l { --cv-ink: #ffffff; --cv-sr: 0, 0, 0; --cv-on: #0c0c0c; }
+.tone-d { --cv-ink: #0c0c0c; --cv-sr: 255, 255, 255; --cv-on: #ffffff; }
+
+/* The page wrapper is the "site" container: prototype CSS (cqw, @container site) ports 1:1 */
+.wp-site-blocks { container: site / inline-size; }
+
+body {
+	background: var(--s-bg);
+	color: var(--s-ink);
+	font-family: var(--f-tx);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Voices */
+.w { font-family: var(--f-wide); font-weight: 200; font-stretch: 125%; text-transform: uppercase; letter-spacing: .005em; }
+.it { font-family: var(--f-it); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -.01em; }
+.lbl { font-weight: 600; font-size: 11px; line-height: 1.3; letter-spacing: .16em; text-transform: uppercase; }
+.mu { color: var(--s-mute); }
+
+/* Button */
+.btn {
+	display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+	height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 999px;
+	background: none; color: inherit; font-weight: 700; font-size: 11.5px; line-height: 1;
+	letter-spacing: .15em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
+	transition: background-color .2s, color .2s, border-color .2s;
+}
+.btn:hover { background: var(--s-ink); color: var(--s-bg); border-color: var(--s-ink); }
+.btn.solid { background: var(--s-ink); border-color: var(--s-ink); color: var(--s-bg); }
+.btn.solid:hover { background: transparent; color: var(--s-ink); }
+
+/* Motion */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes mastIn { from { clip-path: inset(0 0 100% 0); transform: translateY(24px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes phIn { from { opacity: 0; filter: brightness(.8); } to { opacity: 1; filter: none; } }
+@keyframes pulse {
+	0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .6), 0 3px 10px rgba(0, 0, 0, .35); }
+	70% { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0), 0 3px 10px rgba(0, 0, 0, .35); }
+	100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 3px 10px rgba(0, 0, 0, .35); }
+}
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: .001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: .001ms !important;
+		scroll-behavior: auto !important;
+	}
+}

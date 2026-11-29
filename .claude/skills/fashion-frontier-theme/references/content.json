@@ -1,0 +1,1706 @@
+{
+  "_about": "Fashion Frontier «Передний план» — reference content and per-photo data, extracted from prototype/index.html (p3a.js). Field legend in data/README.md.",
+  "images": {
+    "c01": {
+      "file": "camp-01.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: the Gabrielle Nitu design, full length"
+    },
+    "c02": {
+      "file": "camp-02.jpg",
+      "ratio": 1.4994,
+      "alt": "Season 8 campaign: full length against the blue wall"
+    },
+    "c03": {
+      "file": "camp-03.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: arm raised"
+    },
+    "c04": {
+      "file": "camp-04.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: half-turned"
+    },
+    "c05": {
+      "file": "camp-05.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: the feathered sleeve"
+    },
+    "c08": {
+      "file": "camp-08.jpg",
+      "ratio": 1.4994,
+      "alt": "Season 8 campaign: the satin halter"
+    },
+    "c09": {
+      "file": "camp-09.jpg",
+      "ratio": 1.4989,
+      "alt": "Season 8 campaign: the white satin halter against the blue studio wall"
+    },
+    "c12": {
+      "file": "camp-12.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: three-quarter length"
+    },
+    "c13": {
+      "file": "camp-13.jpg",
+      "ratio": 1.4994,
+      "alt": "Season 8 campaign: leaning forward"
+    },
+    "c15": {
+      "file": "camp-15.jpg",
+      "ratio": 1.4994,
+      "alt": "Close-up of the campaign make-up by @makeup.byandzelika"
+    },
+    "c16": {
+      "file": "camp-16.jpg",
+      "ratio": 0.6673,
+      "alt": "Season 8 campaign: seated"
+    },
+    "ks01": {
+      "file": "ks-01.jpg",
+      "ratio": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: red graphic top with denim shorts"
+    },
+    "ks04": {
+      "file": "ks-04.jpg",
+      "ratio": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: white graphic T-shirt with wide denim trousers"
+    },
+    "imperium": {
+      "file": "imperium.jpg",
+      "ratio": 1.4989,
+      "alt": "Sergei Loznitsa at the photo call for Imperium"
+    },
+    "aman": {
+      "file": "aman.jpg",
+      "ratio": 1.3685,
+      "alt": "Still from the short film Aman"
+    },
+    "bambam": {
+      "file": "bambam.jpg",
+      "ratio": 1.4989,
+      "alt": "A BAM-BAM look on the runway at New Inn Yard"
+    },
+    "scoutf": {
+      "file": "scout.jpg",
+      "ratio": 0.6671,
+      "alt": "A model in a gold draped dress at Fashion Scout Ones to Watch"
+    },
+    "r494": {
+      "file": "r494.jpg",
+      "ratio": 1.4989,
+      "alt": "Takumi Ogura’s Future Groom line-up on stage"
+    },
+    "takumif": {
+      "file": "takumi.jpg",
+      "ratio": 0.6675,
+      "alt": "A model in black on the Taiwan Fashion Design Award runway"
+    },
+    "olena2": {
+      "file": "olena-5590.jpg",
+      "ratio": 0.5808,
+      "alt": "A white slip dress under a pale blue coat at Olena Adam SS27"
+    },
+    "olenaf": {
+      "file": "olena.jpg",
+      "ratio": 0.6283,
+      "alt": "A model in pale pink and a white cap at Olena Adam SS27 in Paris"
+    },
+    "lfd8f": {
+      "file": "lfd8.jpg",
+      "ratio": 2.0699,
+      "alt": "London Fashion Day Season 8 campaign key visual"
+    },
+    "bfcf": {
+      "file": "bfc.jpg",
+      "ratio": 0.8797,
+      "alt": "Graphic reading Introducing 2026 New Wave: Creatives"
+    },
+    "sensaif": {
+      "file": "sensai.jpg",
+      "ratio": 1,
+      "alt": "Three people applying skincare"
+    },
+    "lancomef": {
+      "file": "lancome.jpg",
+      "ratio": 1.0152,
+      "alt": "A woman holding a Lancôme Absolue serum bottle to her face"
+    }
+  },
+  "looks": [
+    {
+      "f": "ks-25.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: a model carries flowers in a utility jacket",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-01.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: red graphic top with denim shorts",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-03.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: red graphic swimsuit",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-04.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: white graphic T-shirt with wide denim trousers",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-05.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: dark utility suit with patches",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-06.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: dark jacket and shorts over a white T-shirt",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    },
+    {
+      "f": "ks-09.jpg",
+      "r": 0.6664,
+      "alt": "KSENIASCHNAIDER SS27: white T-shirt with printed denim jeans",
+      "cap": "KSENIASCHNAIDER SS27 ‘UTC+1’ · Photography Leonardo Korfu"
+    }
+  ],
+  "depth": {
+    "camp": {
+      "img": "camp-11.jpg",
+      "r": 0.6671,
+      "head": "camp-11-head.png",
+      "hb": [
+        0.09,
+        0.0671,
+        0.7471,
+        0.3522
+      ],
+      "mt": 0.035,
+      "tone": "l",
+      "base": "#0a6ff0",
+      "word": "Next",
+      "ws": "clamp(120px,24cqw,340px)",
+      "alt": "A model in a Gabrielle Nitu design against an electric-blue backdrop",
+      "tags": [
+        {
+          "k": "Make-up",
+          "v": "@makeup.byandzelika",
+          "x": 0.37,
+          "y": 0.215,
+          "s": "l"
+        },
+        {
+          "k": "Model",
+          "v": "@thee_aitch_o",
+          "x": 0.63,
+          "y": 0.31,
+          "s": "r"
+        },
+        {
+          "k": "Design",
+          "v": "Gabrielle Nitu, LCCA",
+          "x": 0.47,
+          "y": 0.56,
+          "s": "r"
+        }
+      ]
+    },
+    "ks": {
+      "img": "ks-25.jpg",
+      "r": 0.6664,
+      "head": "ks-25-head.png",
+      "hb": [
+        0.2572,
+        0.1007,
+        0.4116,
+        0.2986
+      ],
+      "mt": 0.075,
+      "tone": "l",
+      "base": "#161616",
+      "word": "UTC+1",
+      "ws": "clamp(110px,21cqw,300px)",
+      "alt": "A model carries flowers on the KSENIASCHNAIDER SS27 runway",
+      "tags": [
+        {
+          "k": "Hair",
+          "v": "Richard Phillipart",
+          "x": 0.54,
+          "y": 0.115,
+          "s": "r"
+        },
+        {
+          "k": "Make-up",
+          "v": "Rossino Elia-Griffin, CMC Agency",
+          "x": 0.515,
+          "y": 0.185,
+          "s": "l"
+        },
+        {
+          "k": "Look",
+          "v": "KSENIASCHNAIDER SS27",
+          "x": 0.63,
+          "y": 0.35,
+          "s": "r"
+        },
+        {
+          "k": "Footwear",
+          "v": "Palladium",
+          "x": 0.55,
+          "y": 0.88,
+          "s": "r"
+        }
+      ]
+    },
+    "scout": {
+      "img": "scout.jpg",
+      "r": 0.6671,
+      "head": "scout-head.png",
+      "hb": [
+        0.3169,
+        0.0307,
+        0.3501,
+        0.3686
+      ],
+      "mt": 0.012,
+      "tone": "d",
+      "base": "#e9e9ec",
+      "word": "Watch",
+      "ws": "clamp(100px,19cqw,280px)",
+      "alt": "A model in a gold draped dress at Fashion Scout Ones to Watch",
+      "tags": [
+        {
+          "k": "Show",
+          "v": "Fashion Scout · Ones to Watch 03",
+          "x": 0.53,
+          "y": 0.33,
+          "s": "r"
+        },
+        {
+          "k": "Venue",
+          "v": "New Inn Yard, London",
+          "x": 0.22,
+          "y": 0.28,
+          "s": "l"
+        }
+      ]
+    },
+    "olena": {
+      "img": "olena.jpg",
+      "r": 0.6283,
+      "head": "olena-head.png",
+      "hb": [
+        0.1455,
+        0.0807,
+        0.509,
+        0.3186
+      ],
+      "mt": 0.05,
+      "tone": "l",
+      "base": "#4d4a48",
+      "word": "Paris",
+      "ws": "clamp(100px,19cqw,280px)",
+      "alt": "A model in pale pink and a white cap at Olena Adam SS27 in Paris",
+      "tags": [
+        {
+          "k": "Design",
+          "v": "Olena Adam",
+          "x": 0.43,
+          "y": 0.42,
+          "s": "r"
+        },
+        {
+          "k": "Collection",
+          "v": "SS27 ‘Bessarabia’",
+          "x": 0.4,
+          "y": 0.75,
+          "s": "l"
+        }
+      ]
+    },
+    "takumi": {
+      "img": "takumi.jpg",
+      "r": 0.6675,
+      "head": "takumi-head.png",
+      "hb": [
+        0.3169,
+        0.0779,
+        0.4679,
+        0.3214
+      ],
+      "mt": 0.05,
+      "tone": "l",
+      "base": "#3e3031",
+      "word": "Future",
+      "ws": "clamp(92px,17cqw,250px)",
+      "alt": "A model in black on the Taiwan Fashion Design Award runway",
+      "tags": [
+        {
+          "k": "Design",
+          "v": "Takumi Ogura",
+          "x": 0.47,
+          "y": 0.36,
+          "s": "r"
+        },
+        {
+          "k": "Collection",
+          "v": "Future Groom",
+          "x": 0.52,
+          "y": 0.62,
+          "s": "l"
+        }
+      ]
+    },
+    "ks03": {
+      "img": "ks-03.jpg",
+      "r": 0.6664,
+      "head": "ks-03-head.png",
+      "hb": [
+        0.3294,
+        0.1,
+        0.309,
+        0.2993
+      ],
+      "mt": 0.07,
+      "tone": "l",
+      "base": "#383638",
+      "word": "Look",
+      "ws": "clamp(110px,21cqw,300px)",
+      "alt": "A model in a red graphic swimsuit on the KSENIASCHNAIDER SS27 runway",
+      "tags": [
+        {
+          "k": "Look",
+          "v": "KSENIASCHNAIDER SS27",
+          "x": 0.44,
+          "y": 0.4,
+          "s": "r"
+        },
+        {
+          "k": "Footwear",
+          "v": "Palladium",
+          "x": 0.47,
+          "y": 0.88,
+          "s": "r"
+        }
+      ]
+    }
+  },
+  "stories": {
+    "lfd8": {
+      "cat": "News",
+      "date": "31 October 2026",
+      "short": "31 Oct",
+      "img": "lfd8.jpg",
+      "r": 2.0699,
+      "tone": "l",
+      "base": "#0a71e6",
+      "qc": "#0a71e6",
+      "qi": "#ffffff",
+      "alt": "London Fashion Day Season 8 campaign key visual",
+      "title": "London Fashion Day Season 8: PAST. PRESENT. NEXT. Brings A New Generation Of Designers To Porchester Hall",
+      "credit": "Campaign photography Mariana Zabramna",
+      "dek": "The forthcoming season brings together designers from different countries and professional backgrounds, including students from the London College of Contemporary Arts (LCCA) and independent labels presenting their work to a London audience.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Campaign photography",
+          "Mariana Zabramna"
+        ],
+        [
+          "Campaign film",
+          "Dinara Ostr"
+        ]
+      ],
+      "so": {
+        "w": "Past. Present.",
+        "it": "next"
+      },
+      "pics": [
+        "lfd8f",
+        "c01"
+      ],
+      "ht": "#FashionFrontier #LondonFashionDay #LFDSeason8 #PorchesterHall #PastPresentNext",
+      "facts": [
+        [
+          "Date",
+          "8 November 2026"
+        ],
+        [
+          "Venue",
+          "Porchester Hall, Westminster"
+        ],
+        [
+          "Concept",
+          "PAST. PRESENT. NEXT."
+        ],
+        [
+          "Designers",
+          "Students and independent labels"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "Fashion has always developed through the exchange of ideas between generations. Silhouettes, materials, techniques and visual references are rarely created in isolation. They carry the influence of historical dress, artistic movements, cultural traditions and the personal experiences of those who reinterpret them."
+        ],
+        [
+          "note",
+          "The event",
+          "London Fashion Day, Season 8",
+          "8 November 2026 · Porchester Hall, Westminster, London. Concept: PAST. PRESENT. NEXT."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/london-fashion-day-season-8-past-present-next-brings-a-new-generation-of-designers-to-porchester-hall/"
+    },
+    "ks": {
+      "cat": "Runway",
+      "date": "21 October 2026",
+      "short": "21 Oct",
+      "img": "ks-25.jpg",
+      "r": 0.6664,
+      "depth": "ks",
+      "qc": "#55542c",
+      "qi": "#ffffff",
+      "alt": "A model carries flowers on the KSENIASCHNAIDER SS27 runway",
+      "title": "Anton Schnaider Takes Creative Lead For KSENIASCHNAIDER SS27 ‘UTC+1’",
+      "credit": "Photography Leonardo Korfu",
+      "dek": "Ukrainian fashion label KSENIASCHNAIDER has presented its Spring/Summer 2027 collection, UTC+1, marking the first season in which co-founder Anton Schnaider takes the lead as Creative Director.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Photography",
+          "Leonardo Korfu"
+        ],
+        [
+          "Creative direction",
+          "Anton Schnaider"
+        ],
+        [
+          "Hair",
+          "Richard Phillipart"
+        ]
+      ],
+      "made": [
+        [
+          "Creative direction",
+          "Anton Schnaider"
+        ],
+        [
+          "Design",
+          "Ksenia Schnaider, Anton Schnaider"
+        ],
+        [
+          "Hair",
+          "Richard Phillipart"
+        ],
+        [
+          "Make-up",
+          "Rossino Elia-Griffin with CMC Agency, using Anua Global"
+        ],
+        [
+          "Photography",
+          "Leonardo Korfu, Jimin Kwon, Yana Kasa, Maria Salinonova"
+        ],
+        [
+          "Footwear",
+          "Palladium"
+        ],
+        [
+          "Denim",
+          "Soorty"
+        ],
+        [
+          "Show production",
+          "Blonstein"
+        ],
+        [
+          "Words",
+          "Fashion Frontier"
+        ]
+      ],
+      "so": {
+        "w": "UTC+1",
+        "it": "a new lead"
+      },
+      "pics": [
+        "ks04",
+        "ks01"
+      ],
+      "ht": "#FashionFrontier #KSENIASCHNAIDER #SS27 #LondonFashionWeek #LeeCooper #UkrainianDesign",
+      "facts": [
+        [
+          "Shown at",
+          "London Fashion Week"
+        ],
+        [
+          "Made in",
+          "Kyiv"
+        ],
+        [
+          "Collaboration",
+          "Lee Cooper, six looks"
+        ],
+        [
+          "Footwear",
+          "Palladium"
+        ]
+      ],
+      "pq": [
+        "“I like the idea of belonging, but I don’t necessarily want to have to belong to something all of the time.”",
+        "Anton Schnaider",
+        "Creative Director, KSENIASCHNAIDER"
+      ],
+      "blocks": [
+        [
+          "p",
+          "Presented during London Fashion Week, the collection reinterprets football shirts, racing uniforms and club merchandise through fictional logos, altered surnames and experimental sportswear."
+        ],
+        [
+          "note",
+          "The house",
+          "KSENIASCHNAIDER",
+          "Founded in Kyiv in 2011 by Ksenia and Anton Schnaider. Every SS27 piece was made in Kyiv at the label’s own production facility."
+        ],
+        [
+          "p",
+          "The creative shift marks a new chapter for the brand founded by Ksenia and Anton Schnaider in Kyiv in 2011. While the pair have developed the label together for more than a decade, SS27 places Anton’s graphic design background, personal references and fascination with visual symbols at the centre of the collection."
+        ],
+        [
+          "h",
+          "Who Do We Belong To? Fashion as a Language of Identity"
+        ],
+        [
+          "p",
+          "Football shirts, racing uniforms and club merchandise communicate identity long before anyone considers their construction. A crest signals allegiance, a number identifies a player, and a sponsor’s logo connects clothing to a wider organisation."
+        ],
+        [
+          "p",
+          "For UTC+1, Anton Schnaider takes these familiar elements and deliberately unsettles their meaning. Invented club emblems, fictional surnames, numbers and ambiguous graphic marks appear throughout the collection."
+        ],
+        [
+          "q",
+          "“I like the idea of belonging, but I don’t necessarily want to have to belong to something all of the time.”",
+          "Anton Schnaider",
+          "Creative Director, KSENIASCHNAIDER"
+        ],
+        [
+          "looks",
+          "Seven looks from the SS27 show at London Fashion Week. Photography Leonardo Korfu."
+        ],
+        [
+          "h",
+          "From Sportswear to Walkwear"
+        ],
+        [
+          "p",
+          "Beyond its graphic language, UTC+1 introduces a practical idea that KSENIASCHNAIDER describes as walkwear. Where traditional workwear responds to labour and sportswear prioritises athletic performance, walkwear is conceived for everyday movement through cities and changing environments."
+        ],
+        [
+          "note",
+          "Partners",
+          "Lee Cooper",
+          "Collaboration on six looks · Palladium, official footwear · Soorty, official denim · Blonstein, show production."
+        ],
+        [
+          "h",
+          "KSENIASCHNAIDER x Lee Cooper: Florals Meet Utility"
+        ],
+        [
+          "p",
+          "The collection also introduces six looks developed through the ongoing collaboration between KSENIASCHNAIDER and Lee Cooper. Romantic floral prints meet cargo pockets, while checks and colourful patchwork interrupt conventional functional silhouettes."
+        ],
+        [
+          "p",
+          "With UTC+1, KSENIASCHNAIDER explores how clothing can communicate identity without requiring it to remain fixed."
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/anton-schnaider-takes-creative-lead-for-kseniaschnaider-ss27-utc1/"
+    },
+    "bfc": {
+      "cat": "News",
+      "date": "21 October 2026",
+      "short": "21 Oct",
+      "img": "bfc.jpg",
+      "r": 0.8797,
+      "tone": "l",
+      "base": "#060606",
+      "qc": "#0c0c0c",
+      "qi": "#ffffff",
+      "alt": "Graphic reading Introducing 2026 New Wave: Creatives",
+      "title": "British Fashion Council Reveals 2026 New Wave: Creatives Ahead Of The Fashion Awards",
+      "credit": "Words Fashion Frontier",
+      "dek": "This year’s selection broadens the conversation around fashion talent, with the BFC highlighting beauty commentators and show producers alongside established creative disciplines.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ]
+      ],
+      "so": {
+        "w": "New wave",
+        "it": "creatives"
+      },
+      "pics": [
+        "bfcf",
+        "bfcf"
+      ],
+      "ht": "#FashionFrontier #BritishFashionCouncil #NewWave #FashionAwards",
+      "facts": [
+        [
+          "List",
+          "2026 New Wave: Creatives"
+        ],
+        [
+          "From",
+          "British Fashion Council"
+        ],
+        [
+          "Ahead of",
+          "The Fashion Awards"
+        ],
+        [
+          "New this year",
+          "Beauty commentators, show producers"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "It places greater attention on the collaborative network responsible for transforming a designer’s vision into the images, experiences and cultural narratives through which fashion reaches the public."
+        ],
+        [
+          "note",
+          "Named stylists",
+          "Five of the 2026 list",
+          "Chino Castilla, Milena Aggaba, Natasha Ribas, Seyon Amosu and Tess Herbert."
+        ],
+        [
+          "p",
+          "Photographers determine how garments are represented, stylists build relationships between clothing and the body, while hair and make-up artists contribute to the construction of character and identity."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/british-fashion-council-reveals-2026-new-wave-creatives-ahead-of-the-fashion-awards/"
+    },
+    "bfi": {
+      "cat": "News",
+      "date": "21 October 2026",
+      "short": "21 Oct",
+      "img": "aman.jpg",
+      "r": 1.3685,
+      "tone": "l",
+      "base": "#27343b",
+      "qc": "#254a64",
+      "qi": "#ffffff",
+      "alt": "Still from the short film Aman",
+      "title": "BFI London Film Festival 2026 Awards: ‘Imperium’ Wins Best Film As Four Jury Winners Are Revealed",
+      "credit": "Still from Aman, dir. Rahul Roye",
+      "dek": "Director Sergei Loznitsa received the festival’s highest competition honour for Imperium, a documentary constructed around archival footage filmed by Italian cameramen in the Soviet Union during the early 1970s.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Photo call",
+          "Millie Turner"
+        ]
+      ],
+      "so": {
+        "w": "Imperium",
+        "it": "best film"
+      },
+      "pics": [
+        "imperium",
+        "aman"
+      ],
+      "ht": "#FashionFrontier #LFF #BFI #Imperium #FilmAndFashion",
+      "facts": [
+        [
+          "Best Film",
+          "Imperium"
+        ],
+        [
+          "Sutherland Award",
+          "9 Temples to Heaven"
+        ],
+        [
+          "Grierson Award",
+          "Concrete Land"
+        ],
+        [
+          "Short Film Award",
+          "Aman"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "The winners were selected by four independent juries, with the Sutherland Award going to Sompot Chidgasornpongse’s 9 Temples to Heaven, the Grierson Award to Asmahan Bkerat’s Concrete Land, and the Short Film Award to Rahul Roye’s Aman."
+        ],
+        [
+          "note",
+          "The awards",
+          "Four jury winners",
+          "Best Film: Imperium · Sutherland Award: 9 Temples to Heaven · Grierson Award: Concrete Land · Short Film Award: Aman."
+        ],
+        [
+          "wide",
+          "imperium",
+          "Director Sergei Loznitsa at the photo call for Imperium. Photo by Millie Turner."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/bfi-london-film-festival-2026-awards-imperium-wins-best-film-as-four-jury-winners-are-revealed/"
+    },
+    "scout": {
+      "cat": "Magazine",
+      "date": "21 October 2026",
+      "short": "21 Oct",
+      "img": "scout.jpg",
+      "r": 0.6671,
+      "depth": "scout",
+      "qc": "#876346",
+      "qi": "#ffffff",
+      "alt": "A model in a gold draped dress at Fashion Scout Ones to Watch",
+      "title": "Fashion Scout Ones To Watch Edition 03 Closes Anniversary Season With Seven Emerging Designers",
+      "credit": "Photography Chris Yates / Chris Yates Media",
+      "dek": "The closing edition highlighted the different ways independent designers are approaching cultural identity, craftsmanship and personal expression.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Photography",
+          "Chris Yates / Chris Yates Media"
+        ],
+        [
+          "Venue",
+          "New Inn Yard, London"
+        ]
+      ],
+      "so": {
+        "w": "Ones to",
+        "it": "watch"
+      },
+      "pics": [
+        "bambam",
+        "scoutf"
+      ],
+      "ht": "#FashionFrontier #FashionScout #OnesToWatch #EmergingDesigners #LondonFashion",
+      "facts": [
+        [
+          "Show",
+          "Ones to Watch, Edition 03"
+        ],
+        [
+          "Date",
+          "20 September 2026"
+        ],
+        [
+          "Venue",
+          "New Inn Yard, London"
+        ],
+        [
+          "Designers",
+          "Seven"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "Rather than establishing a shared aesthetic, the programme allowed each participant to develop a distinct visual language through materials, construction and individual creative references."
+        ],
+        [
+          "note",
+          "The show",
+          "Ones to Watch, Edition 03",
+          "New Inn Yard, London · 20 September 2026."
+        ],
+        [
+          "p",
+          "Mixed-heritage British designer BAM-BAM, now based in Indonesia, approaches fashion as an extension of artistic expression."
+        ],
+        [
+          "wide",
+          "bambam",
+          "BAM-BAM at Ones to Watch, New Inn Yard, London. ©Chris Yates / Chris Yates Media",
+          [
+            {
+              "k": "Design",
+              "v": "BAM-BAM",
+              "x": 0.505,
+              "y": 0.5,
+              "s": "r"
+            },
+            {
+              "k": "Show",
+              "v": "Ones to Watch 03",
+              "x": 0.49,
+              "y": 0.3,
+              "s": "l"
+            }
+          ]
+        ],
+        [
+          "p",
+          "The designer’s self-developed technique, described as Abstract Cubist Patternism, transforms hand-drawn illustrations into garments that combine tailored streetwear with original artwork."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/fashion-scout-ones-to-watch-edition-03-closes-anniversary-season-with-seven-emerging-designers/"
+    },
+    "camp": {
+      "cat": "News",
+      "date": "18 October 2026",
+      "short": "18 Oct",
+      "img": "camp-09.jpg",
+      "r": 1.4989,
+      "depth": "camp",
+      "qc": "#0a6ff0",
+      "qi": "#ffffff",
+      "alt": "The Season 8 campaign: a white satin halter design against the blue studio wall",
+      "title": "London Fashion Day Season 8 Campaign Shoot Puts Emerging Talent In Focus",
+      "titleHtml": "London Fashion Day Season 8 Campaign Shoot Puts <em>Emerging Talent</em> In Focus",
+      "credit": "Photography Mariana Zabramna",
+      "dek": "London Fashion Day has brought a student designer, an emerging Nigerian model and a team of London-based creatives together for its official Season 8 campaign shoot, introducing the concept PAST. PRESENT. NEXT. ahead of the event on 8 November 2026.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Photography",
+          "Mariana Zabramna"
+        ],
+        [
+          "Campaign film",
+          "Dinara Ostr"
+        ],
+        [
+          "Make-up",
+          "@makeup.byandzelika"
+        ],
+        [
+          "Design",
+          "Gabrielle Nitu"
+        ],
+        [
+          "Model",
+          "@thee_aitch_o"
+        ]
+      ],
+      "made": [
+        [
+          "Design",
+          "Gabrielle Nitu, London College of Contemporary Arts"
+        ],
+        [
+          "Model",
+          "@thee_aitch_o"
+        ],
+        [
+          "Photography",
+          "Mariana Zabramna"
+        ],
+        [
+          "Campaign film",
+          "Dinara Ostr"
+        ],
+        [
+          "Make-up",
+          "@makeup.byandzelika"
+        ],
+        [
+          "Production",
+          "Andrii Karakushan, Kostiantyn Lieontiev, AK Brand Agency"
+        ],
+        [
+          "Location",
+          "YourSpace, @this.is.yourspace"
+        ],
+        [
+          "Words",
+          "Fashion Frontier"
+        ]
+      ],
+      "so": {
+        "w": "The new",
+        "it": "generation"
+      },
+      "pics": [
+        "c05",
+        "c03"
+      ],
+      "ht": "#FashionFrontier #LondonFashionDay #LFDSeason8 #EmergingDesigners #LCCA #LondonFashion",
+      "facts": [
+        [
+          "Event",
+          "London Fashion Day, Season 8"
+        ],
+        [
+          "Date",
+          "8 November 2026"
+        ],
+        [
+          "Venue",
+          "Porchester Hall, Westminster"
+        ],
+        [
+          "Concept",
+          "PAST. PRESENT. NEXT."
+        ]
+      ],
+      "pq": [
+        "“Sometimes, all a young designer needs is someone willing to open the door.”",
+        "Kostiantyn Lieontiev",
+        "Founder, London Fashion Day"
+      ],
+      "blocks": [
+        [
+          "p",
+          "Featuring a design by Gabrielle Nitu, a student at the London College of Contemporary Arts, the campaign places young creative talent at the centre of the platform’s next chapter, connecting fashion education, visual storytelling and professional collaboration."
+        ],
+        [
+          "p",
+          "Rather than building the campaign around established industry figures, London Fashion Day has chosen to focus on people developing their creative identities and beginning to establish themselves within the industry."
+        ],
+        [
+          "h",
+          "A New Generation at the Centre of the Campaign"
+        ],
+        [
+          "note",
+          "The designer",
+          "Gabrielle Nitu",
+          "Student at the London College of Contemporary Arts (LCCA). Her design leads the Season 8 campaign."
+        ],
+        [
+          "p",
+          "At the heart of the shoot is a creation by Gabrielle Nitu, who studies at the London College of Contemporary Arts (LCCA). Her design was worn by emerging Nigerian model @thee_aitch_o, who is at an early stage of her career in London’s fashion industry."
+        ],
+        [
+          "p",
+          "The collaboration brings together two different stages of creative development: a designer translating her ideas into clothing and a model gaining experience through professional fashion image-making."
+        ],
+        [
+          "wide",
+          "c09",
+          "Design Gabrielle Nitu · Model @thee_aitch_o · Make-up @makeup.byandzelika · Photography Mariana Zabramna",
+          [
+            {
+              "k": "Make-up",
+              "v": "@makeup.byandzelika",
+              "x": 0.31,
+              "y": 0.22,
+              "s": "r"
+            },
+            {
+              "k": "Model",
+              "v": "@thee_aitch_o",
+              "x": 0.36,
+              "y": 0.4,
+              "s": "r"
+            },
+            {
+              "k": "Design",
+              "v": "Gabrielle Nitu, LCCA",
+              "x": 0.25,
+              "y": 0.56,
+              "s": "r"
+            }
+          ]
+        ],
+        [
+          "h",
+          "The Creative Team Behind Season 8"
+        ],
+        [
+          "note",
+          "The platform",
+          "London Fashion Day",
+          "Season 8 · 8 November 2026 · Porchester Hall, Westminster. Led by Andrii Karakushan and Kostiantyn Lieontiev under AK Brand Agency."
+        ],
+        [
+          "p",
+          "The campaign film was created by Dinara Ostr, continuing her collaboration with London Fashion Day across multiple seasons. Her work develops the concept through film, with movement, form and transformation informing the visual narrative."
+        ],
+        [
+          "p",
+          "Photography was led by Mariana Zabramna, bringing the campaign into still imagery alongside its moving-image presentation. Make-up was created by @makeup.byandzelika, contributing to the presentation of the featured design."
+        ],
+        [
+          "q",
+          "“We cannot decide who will become the next important name in fashion. What we can do is make sure that talent has an opportunity to be seen. Sometimes, all a young designer needs is someone willing to open the door.”",
+          "Kostiantyn Lieontiev",
+          "Founder, London Fashion Day"
+        ],
+        [
+          "gal",
+          [
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c08",
+            "c05",
+            "c13",
+            "c12",
+            "c15",
+            "c16"
+          ],
+          "The Season 8 campaign shoot. Design Gabrielle Nitu · Model @thee_aitch_o · Photography Mariana Zabramna · Make-up @makeup.byandzelika · Hosted by YourSpace."
+        ],
+        [
+          "h",
+          "PAST. PRESENT. NEXT. Fashion Between Heritage and Change"
+        ],
+        [
+          "p",
+          "The campaign introduces PAST. PRESENT. NEXT., the creative concept behind London Fashion Day’s eighth season. The three-part theme examines fashion through its relationship with cultural heritage, contemporary creative practice and the generations that will influence its development."
+        ],
+        [
+          "p",
+          "With PAST. PRESENT. NEXT., London Fashion Day connects its wider ideas about fashion’s heritage and future to something immediate: the people being given an opportunity to create today."
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/london-fashion-day-season-8-campaign-shoot-puts-emerging-talent-in-focus/"
+    },
+    "takumi": {
+      "cat": "News",
+      "date": "18 October 2026",
+      "short": "18 Oct",
+      "img": "takumi.jpg",
+      "r": 0.6675,
+      "depth": "takumi",
+      "qc": "#820b3e",
+      "qi": "#ffffff",
+      "alt": "A model in black on the Taiwan Fashion Design Award runway",
+      "title": "Japanese Designer Takumi Ogura Wins Taiwan Fashion Design Award 2026 With ‘Future Groom’",
+      "credit": "Words Fashion Frontier",
+      "dek": "Held at Heritage Square in the Kong Zong Cultural Base, the final brought together designers, industry professionals and an international judging panel.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Design",
+          "Takumi Ogura"
+        ]
+      ],
+      "so": {
+        "w": "Future",
+        "it": "groom"
+      },
+      "pics": [
+        "r494",
+        "takumif"
+      ],
+      "ht": "#FashionFrontier #TakumiOgura #TaiwanFashionDesignAward #FutureGroom #EmergingDesigners",
+      "facts": [
+        [
+          "Award",
+          "Taiwan Fashion Design Award 2026"
+        ],
+        [
+          "Collection",
+          "Future Groom"
+        ],
+        [
+          "Venue",
+          "Kong Zong Cultural Base"
+        ],
+        [
+          "Second Prizes",
+          "Two, US$5,000 each"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "Ogura’s Future Groom secured the competition’s highest distinction, while two Second Prizes recognised different approaches to contemporary fashion design."
+        ],
+        [
+          "note",
+          "The prizes",
+          "Two Second Prizes",
+          "Chen Li-Yue for To Grandma and Weng Yu-Hsuan for Flaking Strata, each with US$5,000."
+        ],
+        [
+          "wide",
+          "r494",
+          "Takumi Ogura’s Future Groom on stage at the final."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/japanese-designer-takumi-ogura-wins-taiwan-fashion-design-award-2026-with-future-groom/"
+    },
+    "sensai": {
+      "cat": "Features",
+      "date": "18 October 2026",
+      "short": "18 Oct",
+      "img": "sensai.jpg",
+      "r": 1,
+      "tone": "d",
+      "base": "#9e8684",
+      "qc": "#8c5441",
+      "qi": "#ffffff",
+      "alt": "Three people applying skincare",
+      "title": "Double Cleansing And Gentle Exfoliation: Does Your Skin Really Need Both?",
+      "credit": "Words Fashion Frontier",
+      "dek": "Throughout the day, the skin accumulates sebum, environmental particles, sunscreen and make-up. Cleansing removes these substances, but the type of product used can influence how effectively they are lifted from the skin.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ]
+      ],
+      "so": {
+        "w": "Double",
+        "it": "cleansing"
+      },
+      "pics": [
+        "sensaif",
+        "sensaif"
+      ],
+      "ht": "#FashionFrontier #Sensai #DoubleCleansing #Skincare",
+      "facts": [
+        [
+          "Brand",
+          "Sensai"
+        ],
+        [
+          "Step one",
+          "Oil-based cleanser or balm"
+        ],
+        [
+          "Step two",
+          "Gentle water-based cleanser"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "Double cleansing traditionally involves two steps. The first uses an oil-based cleanser or balm to dissolve make-up, sunscreen and oil-soluble residue. The second follows with a gentle water-based cleanser to remove remaining impurities."
+        ],
+        [
+          "note",
+          "The brand",
+          "Sensai",
+          "Japanese beauty brand that pairs make-up removers with facial cleansers in a two-step ritual."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/double-cleansing-and-gentle-exfoliation-does-your-skin-really-need-both/"
+    },
+    "olena": {
+      "cat": "Runway",
+      "date": "18 October 2026",
+      "short": "18 Oct",
+      "img": "olena.jpg",
+      "r": 0.6283,
+      "depth": "olena",
+      "qc": "#8d5a4a",
+      "qi": "#ffffff",
+      "alt": "A model in pale pink and a white cap at Olena Adam SS27 in Paris",
+      "title": "Olena Adam SS27 ‘Bessarabia’ Brings Ukrainian Cultural Heritage To Paris Fashion Week",
+      "credit": "Photography @arunnevader",
+      "dek": "Situated across parts of present-day southwestern Ukraine and Moldova, the historic region of Bessarabia has long been shaped by the coexistence of different communities.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ],
+        [
+          "Photography",
+          "@arunnevader"
+        ],
+        [
+          "Design",
+          "Olena Adam"
+        ]
+      ],
+      "so": {
+        "w": "Bessarabia",
+        "it": "in Paris"
+      },
+      "pics": [
+        "olena2",
+        "olenaf"
+      ],
+      "ht": "#FashionFrontier #OlenaAdam #SS27 #ParisFashionWeek #UkrainianDesign",
+      "facts": [
+        [
+          "Collection",
+          "SS27 ‘Bessarabia’"
+        ],
+        [
+          "Shown at",
+          "Paris Fashion Week"
+        ],
+        [
+          "Region",
+          "Southwestern Ukraine and Moldova"
+        ],
+        [
+          "Photography",
+          "@arunnevader"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "Ukrainian, Moldovan, Bulgarian, Gagauz, Lipovan, Jewish and Roma traditions have contributed to its cultural landscape, preserving distinct languages, customs and forms of craftsmanship."
+        ],
+        [
+          "p",
+          "For Adam, these references are not distant historical material. They belong to the environment in which her understanding of culture and identity developed."
+        ],
+        [
+          "gal",
+          [
+            "olena2"
+          ],
+          "Olena Adam SS27 ‘Bessarabia’ at Paris Fashion Week. Photography @arunnevader"
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/olena-adam-ss27-bessarabia-brings-ukrainian-cultural-heritage-to-paris-fashion-week/"
+    },
+    "lancome": {
+      "cat": "Features",
+      "date": "1 July 2026",
+      "short": "1 Jul",
+      "img": "lancome.jpg",
+      "r": 1.0152,
+      "tone": "d",
+      "base": "#d5c4be",
+      "qc": "#844f3d",
+      "qi": "#ffffff",
+      "alt": "A woman holding a Lancôme Absolue serum bottle to her face",
+      "title": "From Anti-Age To Longevity: Why Lancôme’s New Skincare Language Matters",
+      "credit": "Words Fashion Frontier",
+      "dek": "With Absolue Longevity MD, Lancôme is bringing the language of longevity into luxury skincare, positioning beauty not only around how young skin looks, but around how resilient, energised and vital it appears over time.",
+      "cred": [
+        [
+          "Words",
+          "Fashion Frontier"
+        ]
+      ],
+      "so": {
+        "w": "Longevity",
+        "it": "the new language"
+      },
+      "pics": [
+        "lancomef",
+        "lancomef"
+      ],
+      "ht": "#FashionFrontier #Lancome #Longevity #Skincare",
+      "facts": [
+        [
+          "Product",
+          "Absolue Longevity MD"
+        ],
+        [
+          "Key ingredient",
+          "Mitopure® by Timeline"
+        ],
+        [
+          "Active",
+          "Urolithin A"
+        ]
+      ],
+      "blocks": [
+        [
+          "p",
+          "The timing feels precise. In the wider wellness world, longevity has become one of the dominant ideas of the decade. It comes from biotech, medicine, biohacking and Silicon Valley culture, but it is now entering the emotional world of beauty."
+        ],
+        [
+          "p",
+          "The key ingredient in Lancôme’s new direction is Mitopure® by Timeline, a proprietary form of Urolithin A. Its relevance comes from the conversation around mitochondria, the parts of the cell associated with energy production."
+        ],
+        [
+          "more"
+        ]
+      ],
+      "url": "https://fashionfrontier.uk/from-anti-age-to-longevity-why-lancomes-new-skincare-language-matters/"
+    }
+  },
+  "order": [
+    "lfd8",
+    "ks",
+    "bfc",
+    "bfi",
+    "scout",
+    "camp",
+    "takumi",
+    "sensai",
+    "olena",
+    "lancome"
+  ],
+  "upNext": [
+    "camp",
+    "ks",
+    "scout",
+    "olena",
+    "takumi",
+    "bfc",
+    "bfi",
+    "lfd8",
+    "sensai",
+    "lancome"
+  ],
+  "weekInFive": [
+    "camp",
+    "ks",
+    "scout",
+    "bfc",
+    "olena"
+  ],
+  "days": {
+    "31 Oct": [
+      "31 Oct",
+      "Saturday"
+    ],
+    "21 Oct": [
+      "21 Oct",
+      "Wednesday"
+    ],
+    "18 Oct": [
+      "18 Oct",
+      "Sunday"
+    ],
+    "1 Jul": [
+      "1 Jul",
+      "Wednesday"
+    ]
+  },
+  "nav": [
+    "News",
+    "Runway",
+    "Designers",
+    "Lookbooks",
+    "Features",
+    "Magazine"
+  ],
+  "threads": [
+    {
+      "n": "London Fashion Day · Season 8",
+      "ids": [
+        "lfd8",
+        "camp"
+      ]
+    },
+    {
+      "n": "New names",
+      "ids": [
+        "camp",
+        "scout",
+        "takumi",
+        "bfc"
+      ]
+    },
+    {
+      "n": "SS27 runway",
+      "ids": [
+        "ks",
+        "olena"
+      ]
+    },
+    {
+      "n": "BFC New Wave",
+      "ids": [
+        "bfc"
+      ]
+    },
+    {
+      "n": "Film & fashion",
+      "ids": [
+        "bfi"
+      ]
+    },
+    {
+      "n": "Skin science",
+      "ids": [
+        "sensai",
+        "lancome"
+      ]
+    }
+  ],
+  "names": [
+    {
+      "n": "Gabrielle Nitu",
+      "role": "Designer · LCCA",
+      "s": "London Fashion Day Season 8 campaign",
+      "img": "camp-03.jpg",
+      "go": "camp"
+    },
+    {
+      "n": "BAM-BAM",
+      "role": "Designer",
+      "s": "Fashion Scout, Ones to Watch 03",
+      "img": "bambam.jpg",
+      "go": "scout"
+    },
+    {
+      "n": "Anton Schnaider",
+      "role": "Creative director",
+      "s": "KSENIASCHNAIDER SS27 ‘UTC+1’",
+      "img": "ks-04.jpg",
+      "go": "ks"
+    },
+    {
+      "n": "Takumi Ogura",
+      "role": "Designer",
+      "s": "Future Groom, Taiwan Fashion Design Award",
+      "img": "r494.jpg",
+      "go": "takumi"
+    },
+    {
+      "n": "Olena Adam",
+      "role": "Designer",
+      "s": "SS27 ‘Bessarabia’, Paris",
+      "img": "olena-5590.jpg",
+      "go": "olena"
+    },
+    {
+      "n": "Mariana Zabramna",
+      "role": "Photographer",
+      "s": "Season 8 campaign",
+      "img": "camp-13.jpg",
+      "go": "camp"
+    },
+    {
+      "n": "Leonardo Korfu",
+      "role": "Photographer",
+      "s": "KSENIASCHNAIDER SS27",
+      "img": "ks-01.jpg",
+      "go": "ks"
+    }
+  ],
+  "covers": [
+    {
+      "label": "Season 8",
+      "d": "camp",
+      "main": {
+        "w": "The new",
+        "it": "generation",
+        "p": "A student designer, an emerging model and a London team front the Season 8 campaign.",
+        "go": "camp"
+      },
+      "lines": [
+        {
+          "n": "7",
+          "t": "emerging designers close Fashion Scout’s anniversary season",
+          "go": "scout"
+        },
+        {
+          "n": "4",
+          "t": "jury winners at the BFI London Film Festival, led by Imperium",
+          "go": "bfi"
+        },
+        {
+          "n": "UTC+1",
+          "t": "Anton Schnaider’s first season as creative lead at KSENIASCHNAIDER",
+          "go": "ks"
+        }
+      ],
+      "badge": {
+        "txt": "NEW WAVE · CREATIVES · BFC 2026 · ",
+        "c": "BFC",
+        "bg": "#0c0c0c",
+        "ink": "#ffffff",
+        "go": "bfc"
+      },
+      "cred": "Cover · Photography Mariana Zabramna · Design Gabrielle Nitu"
+    },
+    {
+      "label": "UTC+1",
+      "d": "ks",
+      "main": {
+        "w": "UTC+1",
+        "it": "a new lead",
+        "p": "Anton Schnaider takes creative lead for KSENIASCHNAIDER SS27 at London Fashion Week.",
+        "go": "ks"
+      },
+      "lines": [
+        {
+          "n": "6",
+          "t": "looks with Lee Cooper, where romantic florals meet cargo pockets",
+          "go": "ks"
+        },
+        {
+          "n": "Kyiv",
+          "t": "where every SS27 piece was made, at the label’s own facility",
+          "go": "ks"
+        },
+        {
+          "n": "2011",
+          "t": "the year Ksenia and Anton Schnaider founded the label",
+          "go": "ks"
+        }
+      ],
+      "badge": {
+        "txt": "LONDON FASHION WEEK · SS27 · ",
+        "c": "LFW",
+        "bg": "#f4f3ef",
+        "ink": "#0c0c0c",
+        "go": "ks"
+      },
+      "cred": "Cover · Photography Leonardo Korfu"
+    },
+    {
+      "label": "Ones to Watch",
+      "d": "scout",
+      "main": {
+        "w": "Ones to",
+        "it": "watch",
+        "p": "Fashion Scout closes its anniversary season at New Inn Yard with seven emerging designers.",
+        "go": "scout"
+      },
+      "lines": [
+        {
+          "n": "7",
+          "t": "emerging designers, seven distinct visual languages",
+          "go": "scout"
+        },
+        {
+          "n": "03",
+          "t": "the edition that closes Fashion Scout’s anniversary season",
+          "go": "scout"
+        },
+        {
+          "n": "S8",
+          "t": "London Fashion Day’s new generation, in the cover story",
+          "go": "camp"
+        }
+      ],
+      "badge": {
+        "txt": "ONES TO WATCH · EDITION 03 · ",
+        "c": "03",
+        "bg": "#0c0c0c",
+        "ink": "#ffffff",
+        "go": "scout"
+      },
+      "cred": "Cover · Photography Chris Yates / Chris Yates Media"
+    }
+  ],
+  "menu": [
+    {
+      "c": "News",
+      "s": "The week’s stories, newest first",
+      "d": "camp",
+      "id": "camp",
+      "p": "From Porchester Hall to the BFI London Film Festival."
+    },
+    {
+      "c": "Runway",
+      "s": "Shows, look by look",
+      "d": "ks",
+      "id": "ks",
+      "p": "KSENIASCHNAIDER in London, Olena Adam in Paris."
+    },
+    {
+      "c": "Designers",
+      "s": "Names A–Z, built from the credits",
+      "d": "olena",
+      "id": "olena",
+      "p": "Seven names behind the week, each with every story they appear in."
+    },
+    {
+      "c": "Lookbooks",
+      "s": "Collections, image by image",
+      "d": "ks03",
+      "id": "ks",
+      "p": "KSENIASCHNAIDER SS27 ‘UTC+1’, seven looks from London Fashion Week."
+    },
+    {
+      "c": "Features",
+      "s": "Beauty, film and ideas",
+      "id": "lancome",
+      "p": "Skin science from Sensai and Lancôme."
+    },
+    {
+      "c": "Magazine",
+      "s": "Cover stories and interviews",
+      "d": "scout",
+      "id": "scout",
+      "p": "Fashion Scout closes its anniversary season at New Inn Yard."
+    }
+  ],
+  "socialFormats": {
+    "post": {
+      "n": "Post",
+      "s": "1080 × 1350",
+      "fr": 0.8,
+      "fw": 420,
+      "ar": "4 / 5"
+    },
+    "story": {
+      "n": "Story",
+      "s": "1080 × 1920",
+      "fr": 0.5625,
+      "fw": 330,
+      "ar": "9 / 16"
+    },
+    "reel": {
+      "n": "Reel",
+      "s": "9:16 · 10 seconds",
+      "fr": 0.5625,
+      "fw": 330,
+      "ar": "9 / 16"
+    },
+    "car": {
+      "n": "Carousel",
+      "s": "5 slides · 4:5",
+      "fr": 0.8,
+      "fw": 420,
+      "ar": "4 / 5"
+    },
+    "link": {
+      "n": "Link card",
+      "s": "1200 × 630",
+      "fr": 1.905,
+      "fw": 700,
+      "ar": "1.905"
+    }
+  },
+  "coverEditorPhotos": [
+    "camp",
+    "ks",
+    "scout",
+    "olena",
+    "takumi",
+    "ks03"
+  ]
+}
