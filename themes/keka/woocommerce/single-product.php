@@ -61,7 +61,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 				<?php woocommerce_output_all_notices(); ?>
 				<?php if ( $keka_shop ) : ?>
-					<form class="keka-cart" action="<?php echo esc_url( (string) get_permalink() ); ?>" method="post">
+					<form class="keka-cart" action="<?php echo esc_url( (string) get_permalink() ); ?>" method="post" novalidate>
 						<?php if ( $keka_sizes ) : ?>
 							<fieldset class="opt"><legend class="opt-h t-xs"><span><?php esc_html_e( 'Size', 'keka' ); ?></span><span class="grey"><?php esc_html_e( 'Unisex', 'keka' ); ?></span></legend>
 								<div class="sizes">
