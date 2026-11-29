@@ -25,11 +25,12 @@
   const hashId = () => decodeURIComponent(location.hash.slice(1));
   const where = b => (b.where === 'Lookbook' ? `${b.season}, lookbook` : `${b.season}, ${b.where}`);
   const top = $('.top');
-  const onLayout = [];
+  const onLayout = [], onScroll = [];
 
   // ------------------------------------------------------------ header and menu
   const navKey = { product: 'shop', lookbook: 'lookbooks', article: 'news' }[page] || page;
   $$(`[data-nav="${navKey}"]`).forEach(a => a.setAttribute('aria-current', 'page'));
+  if (page === 'news') top.classList.add('dark');
   const menuBtn = $('.menu-btn'), menu = $('#menu');
   function setMenu(o) { if (menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? 'Close' : 'Menu'; document.body.classList.toggle('lock', o); }
   menuBtn.addEventListener('click', () => setMenu(menu.hidden));
@@ -102,6 +103,42 @@
   }));
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
   const watchFades = () => $$('.fade:not(.in)').forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+
+  // a running line that follows the scroll: faster as you scroll, backwards when you scroll up
+  const marq = $('.marq-in');
+  if (marq) {
+    const half = '<span>Be like KEKA</span><i>/</i><span>New collections</span><i>/</i><span>Runway shows</span><i>/</i>';
+    marq.innerHTML = half + half;
+    let anim = null, mv = 1, mraf = 0;
+    onScroll.push(dy => {
+      if (RM) return; anim = anim || marq.getAnimations()[0]; if (!anim) return;
+      const r = marq.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      mv = clamp(1 + dy * .12, -5, 7);
+      if (!mraf) mraf = requestAnimationFrame(function step() { mv += (1 - mv) * .05; anim.playbackRate = mv; if (Math.abs(mv - 1) > .02) mraf = requestAnimationFrame(step); else { anim.playbackRate = 1; mraf = 0; } });
+    });
+  }
+  // the footer is uncovered under the page and the logo gains weight as it appears
+  const footMark = $('.foot-mark');
+  onScroll.push(() => {
+    const rev = clamp((innerHeight - main.getBoundingClientRect().bottom) / $('.foot').offsetHeight, 0, 1);
+    footMark.style.fontWeight = Math.round(200 + 400 * (RM ? 1 : rev));
+  });
+  // a picture that follows the cursor over a list
+  function peekFollow(list, peek, srcOf) {
+    if (!FINE || !list || !peek) return;
+    const img = $('img', peek);
+    let px = 0, py = 0, tx = 0, ty = 0, raf = 0;
+    const off = () => peek.classList.remove('on');
+    list.addEventListener('pointermove', e => {
+      const a = e.target.closest('a'); if (!a) return off();
+      const src = srcOf(a); if (img.getAttribute('src') !== src) img.src = src;
+      tx = e.clientX + 32; ty = e.clientY - peek.offsetHeight / 2;
+      if (!peek.classList.contains('on')) { px = tx; py = ty; peek.classList.add('on'); }
+      if (!raf) raf = requestAnimationFrame(function step() { const k = RM ? 1 : .16; px += (tx - px) * k; py += (ty - py) * k; peek.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`; raf = Math.abs(tx - px) + Math.abs(ty - py) > .5 ? requestAnimationFrame(step) : 0; });
+    });
+    list.addEventListener('pointerleave', off);
+  }
+
 
   // ================================================================= HOME: the film, then the line-up
   function home() {
@@ -256,10 +293,33 @@
     pickFilm();
     onLayout.push(layout);
 
-    const newIn = ['photo-225-0', 'photo-223-0', 'DSC02700-0', 'photo-226-0'];
-    $('.js-newin').innerHTML = newIn.map(k => pcard(PBY[k])).join('');
-    const catImg = { outerwear: 'photo-209-0', tailoring: 'photo-216-0', trousers: 'photo-223-1', tops: 'photo-210-0' };
-    $('.js-tiles').innerHTML = cats.map(([id, name]) => { const p = PBY[catImg[id]]; return `<a class="tile" href="shop.html#${id}"><span class="ph"><img src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}" loading="lazy" decoding="async"></span><span class="t-s">${esc(name)}</span></a>`; }).join('');
+    // new in: a rail you can drag, with a progress line
+    const rail = $('.js-newin'), bar = $('.rail-bar span');
+    rail.innerHTML = ['photo-225-0', 'photo-223-0', 'DSC02700-0', 'photo-226-0', 'photo-209-0', 'photo-210-0', 'photo-216-0', 'photo-212-0'].map(k => pcard(PBY[k])).join('');
+    const railSync = () => {
+      const max = rail.scrollWidth - rail.clientWidth || 1;
+      bar.style.transform = `translateX(${(rail.scrollLeft / max) * (1 - rail.clientWidth / rail.scrollWidth) * 100}%) scaleX(${(rail.clientWidth / rail.scrollWidth).toFixed(4)})`;
+      $('.js-rprev').disabled = rail.scrollLeft < 4; $('.js-rnext').disabled = rail.scrollLeft > max - 4;
+    };
+    rail.addEventListener('scroll', railSync, { passive: true });
+    const step = d => rail.scrollBy({ left: d * rail.clientWidth * .75, behavior: RM ? 'auto' : 'smooth' });
+    $('.js-rprev').addEventListener('click', () => step(-1));
+    $('.js-rnext').addEventListener('click', () => step(1));
+    let rd = null;
+    rail.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return; rd = { x: e.clientX, s: rail.scrollLeft, moved: 0 }; });
+    addEventListener('pointermove', e => { if (!rd) return; const dx = e.clientX - rd.x; rd.moved = Math.max(rd.moved, Math.abs(dx)); if (rd.moved > 4) { rail.classList.add('grabbing'); rail.scrollLeft = rd.s - dx; } });
+    addEventListener('pointerup', () => { if (!rd) return; const moved = rd.moved; rd = null; rail.classList.remove('grabbing'); if (moved > 4) { const block = e => { e.preventDefault(); e.stopPropagation(); }; rail.addEventListener('click', block, { capture: true, once: true }); setTimeout(() => rail.removeEventListener('click', block, { capture: true }), 50); } });
+    onLayout.push(railSync);
+
+    // shop by category: words, and the piece follows the cursor
+    const catImg = { outerwear: 'photo-225-0', tailoring: 'photo-223-0', trousers: 'photo-223-1', tops: 'DSC02700-0' };
+    $('.js-cats').innerHTML = cats.map(([id, name]) => { const n = products.filter(p => p.cat === id).length, p = PBY[catImg[id]]; return `<li><a href="shop.html#${id}" data-peek="${p.img[0]}"><span class="ct">${esc(name)}</span><span class="cr"><span class="t-xs grey">${pad(n)} pieces</span><span class="cthumb" aria-hidden="true"><img src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}" loading="lazy"></span></span></a></li>`; }).join('');
+    peekFollow($('.js-cats'), $('.js-cats').parentElement.querySelector('.peek'), a => a.dataset.peek);
+
+    // Tudor: the two photographs drift at different speeds
+    const drifts = $$('.drift');
+    onScroll.push(() => { if (RM) return; drifts.forEach((el, k) => { const r = el.parentElement.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; const off = (r.top + r.height / 2 - innerHeight / 2) * (k ? -.1 : .05); el.style.transform = `translate3d(0,${off.toFixed(1)}px,0)`; }); });
+
     $('.js-news').innerHTML = news.slice(0, 3).map(n => ncard(n)).join('');
   }
 
@@ -332,8 +392,66 @@
     draw();
   }
 
-  // ================================================================= COLLECTIONS
+  // ================================================================= COLLECTIONS: the flight, then every collection as a row
   function lookbooks() {
+    const arch = $('.arch'), stageEl = $('.arch-stage'), world = $('.arch-world');
+    const SP = 2100, PERSP = 900, RATE = 2.4, BOOK0 = 700, FAR = 4300;
+    const PAT = [[-.3, -.07], [.3, .09], [-.18, .26]];
+    const items = [];
+    books.forEach((b, i) => {
+      const D = BOOK0 + i * SP, flip = i % 2 ? -1 : 1;
+      items.push({ kind: 't', i, D, x: 0, y: 0 });
+      b.photos.slice(0, 3).forEach((ph, k) => items.push({ kind: 'p', i, D: D + 620 + k * 470, x: PAT[k][0] * flip, y: PAT[k][1], ph }));
+    });
+    const DEPTH = BOOK0 + books.length * SP + 300;
+    world.setAttribute('aria-hidden', 'true');
+    world.innerHTML = items.map(it => it.kind === 't'
+      ? `<div class="a-item"><p class="a-title">${esc(books[it.i].title)}<small>${esc(books[it.i].season)}</small></p></div>`
+      : `<div class="a-item"><a class="a-ph" tabindex="-1" href="${link.book(books[it.i].id)}" style="--ar:${(it.ph[1] / it.ph[2]).toFixed(4)}"><img data-src="${it.ph[0]}" alt="" width="${it.ph[1]}" height="${it.ph[2]}" decoding="async"></a></div>`).join('');
+    const els = $$('.a-item', world);
+    $('.arch-list').innerHTML = books.map(b => `<li><a href="${link.book(b.id)}">${esc(b.title)}</a></li>`).join('');
+    let AG = null, topY = 0, cam = 0, camT = 0, raf = 0, last = 0, cur = -1, loaded = false;
+    function layout() {
+      const W = stageEl.clientWidth, H = stageEl.clientHeight, mob = W < 820;
+      AG = { W, H, mob };
+      arch.style.height = (H + DEPTH / RATE) + 'px';
+      topY = arch.getBoundingClientRect().top + scrollY;
+      els.forEach((el, n) => {
+        const it = items[n];
+        if (it.kind === 'p') { const land = it.ph[1] > it.ph[2]; el.firstChild.style.setProperty('--w', Math.min(W * (mob ? (land ? .72 : .46) : (land ? .3 : .19)), land ? 560 : 340).toFixed(0) + 'px'); }
+        else { const t = el.firstChild; t.style.fontWeight = 500; t.style.fontSize = '100px'; const w = t.getBoundingClientRect().width || 1; t.style.fontSize = Math.min(100 * W * .86 / w, W * (mob ? .16 : .11)).toFixed(1) + 'px'; }
+      });
+      read(); cam = camT; draw();
+    }
+    const read = () => { if (AG) camT = clamp((scrollY - topY) * RATE, 0, DEPTH); };
+    function draw() {
+      const { W, H, mob } = AG;
+      els.forEach((el, n) => {
+        const it = items[n], rel = it.D - cam;
+        if (rel > FAR || rel < -PERSP * .5) { if (el._v) { el.style.visibility = 'hidden'; el._v = false; } return; }
+        let o = clamp((FAR - rel) / 1800, 0, 1) * clamp((rel + PERSP * .5) / (PERSP * .38), 0, 1);
+        if (it.kind === 't') { const k = clamp(1 - rel / 4000, 0, 1); el.firstChild.style.fontWeight = Math.round(200 + 300 * k); o *= clamp((rel + 200) / 600, 0, 1); }
+        el.style.transform = `translate3d(${(it.x * W * (mob ? .82 : 1)).toFixed(1)}px,${(it.y * H).toFixed(1)}px,${(-rel).toFixed(1)}px)`;
+        el.style.opacity = o.toFixed(3);
+        if (!el._v) { el.style.visibility = 'visible'; el._v = true; }
+      });
+      let c = 0; for (let i = 0; i < books.length; i++) if (cam >= BOOK0 + i * SP - 1100) c = i;
+      if (c !== cur) setBook(c);
+      $('.arch-bar span').style.transform = `scaleX(${clamp(cam / (DEPTH - 300), 0, 1).toFixed(4)})`;
+    }
+    function setBook(i) {
+      cur = i; const b = books[i];
+      $('.arch-n').textContent = pad(i + 1);
+      $('.js-at').textContent = b.title; $('.js-atw').textContent = where(b);
+      $('.js-open').href = link.book(b.id);
+      $$('.arch-list a').forEach((x, k) => x.setAttribute('aria-current', String(k === i)));
+    }
+    function tick(t) { const dt = Math.min(64, t - last); last = t; cam += (camT - cam) * (RM ? 1 : 1 - Math.exp(-dt * .007)); if (Math.abs(camT - cam) < .5) cam = camT; draw(); raf = cam !== camT ? requestAnimationFrame(tick) : 0; }
+    onScroll.push(() => {
+      read(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+      if (!loaded && arch.getBoundingClientRect().top < innerHeight * 2.5) { loaded = true; $$('img[data-src]', world).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); }); }
+    });
+    onLayout.push(layout);
     $('.js-colls').innerHTML = books.map(b => `<section class="coll" aria-labelledby="c-${b.id}">
         <a class="row fade" href="${link.book(b.id)}" tabindex="-1" aria-hidden="true">${b.photos.slice(0, 3).map(([src, w, h]) => `<span style="--ar:${(w / h).toFixed(4)}"><img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`).join('')}</a>
         <div class="coll-cap"><p><a class="t-m" id="c-${b.id}" href="${link.book(b.id)}">${esc(b.title)}</a><span class="t-xs grey">${esc(where(b))}</span></p><a class="link" href="${link.book(b.id)}">View the collection</a></div></section>`).join('');
@@ -364,8 +482,66 @@
     draw();
   }
 
-  // ================================================================= NEWS
-  function newsPage() { $('.js-news').innerHTML = news.map(n => ncard(n, true)).join(''); }
+  // ================================================================= ABOUT: the statement inks itself in; leave only what matters
+  function about() {
+    const TEXT = 'KEKA treats clothing as a *visual language.* Precise construction and contemporary tailoring meet softer silhouettes, *masculine* meets *feminine,* history meets the present. Every piece begins as a sketch by Kostiantyn Lieontiev, designer of KEKA and founder of London Fashion Day, and is made with Atelier Novikova in Ukraine, in wool, linen, cotton, knitwear and organza. _Who wears it, of whatever gender or age, is not the question. How it holds the body is._';
+    let bold = false, ital = false;
+    $('.mani-text').innerHTML = TEXT.split(' ').map(tok => {
+      if (tok[0] === '*') { bold = true; tok = tok.slice(1); }
+      if (tok[0] === '_') { ital = true; tok = tok.slice(1); }
+      let endB = false, endI = false;
+      if (tok.endsWith('*')) { endB = true; tok = tok.slice(0, -1); }
+      if (tok.endsWith('_')) { endI = true; tok = tok.slice(0, -1); }
+      let h = `<span class="w">${esc(tok)}</span>`;
+      if (bold) h = `<b>${h}</b>`; if (ital) h = `<i>${h}</i>`;
+      if (endB) bold = false; if (endI) ital = false;
+      return h;
+    }).join(' ');
+    const words = $$('.mani-text .w');
+    onScroll.push(() => { const l = innerHeight * .68; for (const w of words) w.classList.toggle('on', RM || w.getBoundingClientRect().top < l); });
+
+    const zoom = $('.zoom'), fig = $('.z-fig'), zw = $$('.z-word'), quote = $('.z-quote');
+    let figH = 0;
+    onLayout.push(() => { figH = innerWidth < 820 ? innerHeight * .5 : Math.min(innerHeight * .76, innerWidth * .9 / .6667); fig.style.height = figH + 'px'; });
+    onScroll.push(() => {
+      const r = zoom.getBoundingClientRect(), H = innerHeight; if (r.bottom < 0 || r.top > H) return;
+      const W = zoom.clientWidth, g = clamp(W * .024, 16, 36), cy = H * .5;
+      const t = RM ? 1 : clamp(-r.top / (zoom.offsetHeight - H), 0, 1), e = ease(clamp(t / .8, 0, 1));
+      const s = .3 + .7 * e; fig.style.transform = `translate(-50%,-50%) scale(${s.toFixed(4)})`;
+      const sz = zw.map(w => [w.offsetWidth, w.offsetHeight]), bh = sz[0][1], gap = 22;
+      const h0 = figH * .3, figW = figH * .6667;
+      const besides = (W - figW) / 2 - g > Math.max(...sz.map(x => x[0])) + 12;
+      zw.forEach((w, k) => {
+        const lineW = k < 2 ? sz[0][0] + gap + sz[1][0] : sz[2][0] + gap + sz[3][0];
+        const right = k % 2 === 1, low = k > 1;
+        const x0 = (W - lineW) / 2 + (right ? sz[k - 1][0] + gap : 0);
+        const y0 = low ? cy + h0 / 2 + 20 : cy - h0 / 2 - bh - 20;
+        const x1 = right ? W - g - sz[k][0] : g;
+        const y1 = besides ? (low ? H - bh - 64 : 60 + 44) : (low ? cy + figH / 2 + 14 : Math.max(60 + 10, cy - figH / 2 - bh - 14));
+        w.style.transform = `translate3d(${(x0 + (x1 - x0) * e).toFixed(1)}px,${(y0 + (y1 - y0) * e).toFixed(1)}px,0)`;
+      });
+      quote.style.opacity = clamp((t - .82) / .12, 0, 1).toFixed(3);
+    });
+  }
+
+  // ================================================================= NEWS: every story is a full-screen card laid over the last
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dateHtml = d => { const [y, m, dd] = d.split('-'); return `${dd ? `${dd}.${m}` : MON[+m - 1]}<br>${y}`; };
+  function newsPage() {
+    $('.stack').innerHTML = news.map((n, i) => `<li class="card"><article class="card-in" aria-labelledby="nt-${i}">
+        <div class="card-text"><p class="t-xs card-no">${pad(i + 1)} / ${pad(news.length)}</p>
+          <p class="card-date"><time datetime="${n.date}">${dateHtml(n.date)}</time></p>
+          <h2 class="card-t" id="nt-${i}"><a href="${link.article(n.id)}">${esc(n.title)}</a></h2>
+          <p class="card-x">${esc(excerpt(n.body[0]))}</p>
+          <a class="btn" href="${link.article(n.id)}" tabindex="-1" aria-hidden="true">Read the story</a></div>
+        <figure class="card-ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="${i ? 'lazy' : 'eager'}" decoding="async"></figure></article></li>`).join('');
+    const cards = $$('.card-in');
+    onScroll.push(() => cards.forEach((c, k) => {
+      const next = cards[k + 1]; if (!next) return;
+      const p = clamp(1 - next.getBoundingClientRect().top / innerHeight, 0, 1);
+      c.style.transform = p > 0 ? `scale(${(1 - .06 * p).toFixed(4)})` : ''; c.style.setProperty('--dim', (.65 * p).toFixed(3));
+    }));
+  }
   function article() {
     function draw() {
       const n = NEWS[hashId()] || news[0];
@@ -383,11 +559,14 @@
   }
 
   // ------------------------------------------------------------ start
-  ({ home, shop, product, lookbooks, lookbook, news: newsPage, article })[page]?.();
+  ({ home, shop, product, lookbooks, lookbook, about, news: newsPage, article })[page]?.();
   watchFades();
-  const relayout = () => onLayout.forEach(f => f());
+  let lastY = scrollY, sraf = 0;
+  addEventListener('scroll', () => { const dy = scrollY - lastY; lastY = scrollY; if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; onScroll.forEach(f => f(dy)); }); }, { passive: true });
+  const relayout = () => { onLayout.forEach(f => f()); onScroll.forEach(f => f(0)); };
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 80); });
   relayout();
   addEventListener('load', relayout);
+  document.fonts && document.fonts.load('500 100px Montserrat').then(relayout, () => {});
 })();
