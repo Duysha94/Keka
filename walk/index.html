@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KEKA The Walk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="KEKA: the runway film opens the site, then the line-up walks out of it towards you, look by look, with every piece ready for the bag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,300..900&family=Schibsted+Grotesk:wght@400..700&display=swap">
+<style>
+/* KEKA, The Walk.
+   The site opens on the runway film. Scrolling shrinks the film into a door at the end of a white runway,
+   and the line-up walks out of it towards you: each scroll step brings the next look to the front and
+   walks the last one past the camera. The pieces of the front look sit beside it, ready for the bag.
+   Below the walk: the brand, the lookbooks, the news, the store. White ground, black type; colour only
+   from the photographs. One typeface family stretches (Anybody, width axis); the text face stays still. */
+:root {
+  --paper: #ffffff; --ink: #0b0b0b; --grey: #6b6b6b; --rule: #e2e2e2; --wash: #f3f3f3;
+  --display: 'Anybody', 'Arial Narrow', Arial, sans-serif;
+  --text: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --g: clamp(16px, 2.8vw, 40px);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--text); overflow-x: hidden; }
+body.lock { overflow: hidden; }
+img, svg, video { display: block; max-width: 100%; }
+img { height: auto; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+[hidden] { display: none !important; }
+::selection { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 90; left: 12px; top: -60px; padding: 10px 14px; background: var(--ink); color: var(--paper); text-decoration: none; }
+.skip:focus { top: 12px; }
+.cap { font: 600 12px/1.2 var(--text); letter-spacing: .09em; text-transform: uppercase; }
+.ico { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background .2s, color .2s; }
+.ico:hover { background: var(--ink); color: var(--paper); }
+.ico svg { width: 18px; height: 18px; }
+
+/* ---------------------------------------------------------------- header */
+.top { position: fixed; z-index: 50; inset: 0 0 auto; display: flex; align-items: center; gap: 24px; height: 64px;
+  padding: env(safe-area-inset-top, 0px) max(var(--g), env(safe-area-inset-right, 0px)) 0 max(var(--g), env(safe-area-inset-left, 0px));
+  color: #fff; mix-blend-mode: difference; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.mark { font: 800 22px/1 var(--display); font-variation-settings: 'wdth' 150; letter-spacing: .02em; text-decoration: none; transition: opacity .3s; }
+body.at-film .mark { opacity: 0; }
+.nav { display: flex; gap: 26px; margin-left: auto; }
+.nav a { font: 600 12px/1 var(--text); letter-spacing: .09em; text-transform: uppercase; text-decoration: none; padding: 8px 0; }
+.nav a:hover { text-decoration: underline; }
+.bag-btn, .menu-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; font: 600 12px/1 var(--text); letter-spacing: .09em; text-transform: uppercase; }
+.bag-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 1px solid currentColor; border-radius: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.bag-btn.bump .bag-n { animation: bump .5s var(--ease); }
+@keyframes bump { 40% { transform: scale(1.35); } }
+.menu-btn { display: none; margin-left: auto; }
+@media (max-width: 819px) { .nav { display: none; } .menu-btn { display: flex; } .top { gap: 18px; height: 56px; } }
+.menu { position: fixed; z-index: 45; inset: 0; display: grid; align-content: center; padding: 80px var(--g); background: var(--paper); }
+.menu a { display: block; padding: 6px 0; font: 700 clamp(40px, 12vw, 72px)/1 var(--display); font-variation-settings: 'wdth' 130; text-decoration: none; }
+
+/* ---------------------------------------------------------------- the walk */
+.walk { position: relative; height: 720svh; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(42% 38% at 86% 50%, #efefef 0%, #f8f8f8 45%, var(--paper) 100%); }
+.stage.ring-on { cursor: none; }
+.runway { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.runway path { fill: #f6f6f6; stroke: #d9d9d9; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.film { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #111; will-change: transform; z-index: 2; }
+.film video { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.film-btn { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: var(--ink); }
+.film-btn svg { width: 12px; height: 12px; }
+.film-btn[aria-pressed="false"] .i-play, .film-btn[aria-pressed="true"] .i-pause { display: none; }
+.intro { position: absolute; z-index: 3; inset: 0; display: grid; align-content: end; padding: 0 var(--g) calc(26px + env(safe-area-inset-bottom, 0px)); color: #fff; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0,0,0,.32), rgba(0,0,0,0) 18%), linear-gradient(to top, rgba(0,0,0,.42), rgba(0,0,0,0) 46%); }
+
+.intro h1 { margin: 0; font: 800 100px/.8 var(--display); font-variation-settings: 'wdth' 150; letter-spacing: -.01em; white-space: nowrap; }
+.intro h1 span { display: inline-block; }
+.intro-row { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-top: 18px; }
+.intro-row p { margin: 0; }
+@media (max-width: 699px) { .intro .intro-row { flex-direction: column; align-items: start; gap: 14px; } }
+.intro-line { font: 500 clamp(17px, 1.6vw, 22px)/1.25 var(--text); }
+.intro-cue { display: flex; align-items: center; gap: 12px; }
+.intro-cue::after { content: ''; width: 1px; height: 34px; background: currentColor; transform-origin: top; animation: cue 2.2s var(--ease) infinite; }
+@keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+.line { position: absolute; inset: 0; z-index: 4; }
+.fig { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform, opacity; cursor: pointer; }
+.fig img { width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.fig .shadow { position: absolute; left: 12%; right: 12%; bottom: -1.2%; height: 3.4%; background: radial-gradient(closest-side, rgba(0,0,0,.2), rgba(0,0,0,0)); }
+
+/* the front look's pieces */
+.look { position: absolute; z-index: 6; left: max(var(--g), env(safe-area-inset-left, 0px)); top: 92px; width: clamp(270px, 22vw, 330px); display: grid; gap: 0; transition: opacity .35s; }
+.look.off { opacity: 0; pointer-events: none; }
+.count { display: flex; align-items: flex-start; gap: 6px; margin: 0; font: 800 clamp(64px, 6.6vw, 96px)/.82 var(--display); font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; }
+.digits { display: flex; }
+.d { display: block; height: .82em; overflow: hidden; }
+.reel { display: block; transition: transform .7s var(--ease); }
+.reel span { display: block; height: .82em; }
+.of { font: 600 13px/1 var(--text); letter-spacing: .06em; padding-top: 4px; color: var(--grey); }
+.look-coll { margin: 18px 0 4px; color: var(--grey); }
+.look-name { margin: 0 0 20px; font: 650 clamp(22px, 1.9vw, 28px)/1.08 var(--display); font-variation-settings: 'wdth' 100; text-wrap: balance; min-height: 2.16em; }
+.pieces { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.piece { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: stretch; padding-top: 10px; border-top: 1px solid var(--rule); }
+.piece-img { height: 120px; display: grid; place-items: center; padding: 8px; background: var(--wash); }
+.piece-img img { width: auto; height: auto; max-width: 100%; max-height: 104px; }
+.piece-info { display: grid; align-content: space-between; min-width: 0; }
+.piece-name { margin: 0; font: 600 14px/1.3 var(--text); }
+.piece-price { margin: 4px 0 0; font-size: 14px; }
+.piece-price small { color: var(--grey); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-left: 6px; }
+.acts { display: flex; gap: 8px; }
+.acts button { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background .2s, color .2s, transform .3s var(--ease); }
+.acts button svg { width: 16px; height: 16px; }
+.acts .plus[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.acts .plus svg { transition: transform .35s var(--ease); }
+.acts .plus[aria-pressed="true"] svg { transform: rotate(45deg); }
+.acts .heart[aria-pressed="true"] svg path { fill: currentColor; }
+.acts .heart:active, .acts .plus:active { transform: scale(.92); }
+.add-look { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--ink); color: var(--paper); font: 600 13px/1 var(--text); letter-spacing: .06em; text-transform: uppercase; transition: transform .3s var(--ease); }
+.add-look:active { transform: scale(.98); }
+.add-look span { letter-spacing: 0; }
+.look-nav { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.look-nav .hint { margin: 0 0 0 6px; color: var(--grey); font-size: 13px; line-height: 1.3; }
+.look.swap .look-name, .look.swap .piece { animation: rise .6s var(--ease) both; }
+.look.swap .piece:nth-child(2) { animation-delay: .06s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+.index { position: absolute; z-index: 6; right: max(var(--g), env(safe-area-inset-right, 0px)); bottom: 24px; display: flex; align-items: flex-end; gap: 4px; list-style: none; margin: 0; padding: 0; transition: opacity .35s; }
+.index.off { opacity: 0; pointer-events: none; }
+.index button { display: block; padding: 4px 4px 8px; border: 0; border-bottom: 2px solid transparent; background: none; opacity: .38; transition: opacity .3s, border-color .3s; }
+.index button:hover { opacity: .8; }
+.index button[aria-current="true"] { opacity: 1; border-bottom-color: var(--ink); }
+.index img { height: 52px; width: auto; }
+
+.ring { position: fixed; z-index: 40; left: 0; top: 0; width: 76px; height: 76px; margin: -38px 0 0 -38px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 38px; pointer-events: none; opacity: 0;
+  font: 600 11px/1 var(--text); letter-spacing: .1em; text-transform: uppercase; transition: width .4s var(--ease), height .4s var(--ease), margin .4s var(--ease), background .25s, color .25s, opacity .25s; }
+.ring.on { opacity: 1; }
+.ring.down { width: 118px; height: 44px; margin: -22px 0 0 -59px; background: var(--ink); color: var(--paper); }
+.ring .r-down { display: none; } .ring.down .r-up { display: none; } .ring.down .r-down { display: inline; }
+
+@media (max-width: 819px) {
+  .look { left: 0; right: 0; top: auto; bottom: 0; width: auto; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--paper); border-top: 1px solid var(--rule); }
+  .count { grid-row: 1 / 3; font-size: 54px; }
+  .of { display: none; }
+  .look-coll { margin: 0; font-size: 11px; }
+  .look-name { grid-column: 2; margin: 2px 0 0; min-height: 0; font-size: 17px; }
+  .look-nav { grid-column: 3; grid-row: 1 / 3; margin: 0; gap: 6px; }
+  .look-nav .hint { display: none; }
+  .pieces { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .piece { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding-top: 0; border-top: 0; }
+  .piece-img { height: 76px; padding: 4px; }
+  .piece-img img { max-height: 68px; }
+  .piece-name { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .piece-price { font-size: 12.5px; margin: 2px 0 4px; } .piece-price small { display: none; }
+  .acts { gap: 6px; } .acts button { width: 34px; height: 34px; } .acts button svg { width: 14px; height: 14px; }
+  .add-look { grid-column: 1 / -1; margin-top: 12px; min-height: 46px; }
+  .index { display: none; }
+}
+
+/* ---------------------------------------------------------------- sections */
+.sec { padding: clamp(80px, 11vw, 160px) max(var(--g), env(safe-area-inset-right, 0px)) 0 max(var(--g), env(safe-area-inset-left, 0px)); }
+.sec-row { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+.sec-title { margin: 0; font: 700 clamp(15px, 1.2vw, 17px)/1 var(--text); letter-spacing: .09em; text-transform: uppercase; }
+.sec-meta { margin: 0; color: var(--grey); font-size: 14px; }
+
+.statement { margin: clamp(28px, 4vw, 56px) 0 0; font: 760 100px/.9 var(--display); letter-spacing: -.015em; }
+.st-line { display: block; white-space: nowrap; font-variation-settings: 'wdth' var(--w, 150); }
+.statement.split .st-part { display: block; }
+.about-grid { display: grid; gap: 28px; margin-top: clamp(40px, 6vw, 88px); }
+@media (min-width: 900px) { .about-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; } .about-lede-wrap { grid-column: 1 / 7; } .about-quote { grid-column: 8 / 13; } .facts { grid-column: 1 / 13; } }
+.about-lede { margin: 0; font: 500 clamp(20px, 1.9vw, 27px)/1.4 var(--text); max-width: 34ch; }
+.about-lede-wrap { display: grid; gap: 18px; }
+.about-lede-wrap p:not(.about-lede) { margin: 0; max-width: 52ch; }
+.about-quote { margin: 0; align-self: end; }
+.about-quote p { margin: 0; font: 600 clamp(24px, 2.4vw, 34px)/1.12 var(--display); font-variation-settings: 'wdth' 88; text-wrap: balance; }
+.about-quote footer { margin-top: 12px; color: var(--grey); font-size: 14px; }
+.facts { display: grid; gap: 0; margin: clamp(16px, 3vw, 40px) 0 0; }
+@media (min-width: 700px) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
+.facts div { padding: 16px 0; border-top: 1px solid var(--rule); }
+.facts dt { color: var(--grey); font-size: 13px; }
+.facts dd { margin: 6px 0 0; font-weight: 600; line-height: 1.4; }
+
+.book-list { list-style: none; margin: 0; padding: 0; }
+.book-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: baseline; gap: 0 20px; width: 100%; padding: 20px 0 18px; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; }
+.book-n { color: var(--grey); font-size: 13px; font-variant-numeric: tabular-nums; }
+.book-t { font: 720 clamp(34px, 5.6vw, 92px)/.92 var(--display); font-variation-settings: 'wdth' 70; letter-spacing: -.01em; transition: font-variation-settings .7s var(--ease); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-s { display: grid; justify-items: end; gap: 4px; font-size: 14px; text-align: right; }
+.book-s span { color: var(--grey); }
+.book-thumb { display: none; }
+@media (hover: hover) { .book-row:hover .book-t, .book-row:focus-visible .book-t { font-variation-settings: 'wdth' 150; } }
+@media (max-width: 699px) {
+  .book-row { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px 14px; align-items: center; padding: 14px 0; }
+  .book-n { display: none; }
+  .book-t { font-size: 38px; grid-column: 1; }
+  .book-s { grid-column: 1; grid-row: 2; justify-items: start; text-align: left; display: flex; gap: 8px; font-size: 13px; }
+  .book-thumb { display: block; grid-column: 2; grid-row: 1 / 3; width: 64px; height: 80px; background: var(--wash); }
+  .book-thumb img { width: 100%; height: 100%; object-fit: contain; }
+}
+.peek { position: fixed; z-index: 30; left: 0; top: 0; width: 240px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.peek.on { opacity: 1; }
+.peek img { width: 100%; }
+
+.news-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 40px 24px; }
+@media (min-width: 700px) { .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .news-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.news-card { display: grid; gap: 14px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.news-card .ph { aspect-ratio: 2 / 3; background: var(--wash); overflow: hidden; }
+.news-card .ph img { width: 100%; height: 100%; transition: transform 1s var(--ease); }
+.news-card:hover .ph img { transform: scale(1.03); }
+.news-card time { color: var(--grey); font-size: 13px; }
+.news-t { display: block; margin-top: 6px; font: 650 clamp(21px, 1.7vw, 26px)/1.1 var(--display); font-variation-settings: 'wdth' 92; text-wrap: balance; }
+.news-card:hover .news-t { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+@media (max-width: 699px) { .news-card { grid-template-columns: 104px minmax(0, 1fr); align-items: start; } .news-list { gap: 22px; } }
+
+.store { display: grid; gap: 32px; padding-bottom: clamp(80px, 10vw, 140px); }
+@media (min-width: 900px) { .store-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: end; } }
+.store-title { margin: 28px 0 0; font: 760 clamp(52px, 7.2vw, 124px)/.86 var(--display); font-variation-settings: 'wdth' 110; letter-spacing: -.015em; }
+.store-side p { margin: 0 0 20px; max-width: 40ch; }
+@media (max-width: 899px) { .store-title { margin-bottom: 28px; } }
+.notify { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; }
+.notify label { grid-column: 1 / -1; font-size: 13px; color: var(--grey); }
+.notify input { min-height: 50px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 25px; background: var(--paper); font-size: 16px; }
+.notify button { min-height: 50px; padding: 0 22px; border: 0; border-radius: 25px; background: var(--ink); color: var(--paper); font: 600 13px/1 var(--text); letter-spacing: .06em; text-transform: uppercase; }
+.notify .status { grid-column: 1 / -1; margin: 4px 0 0; min-height: 1.5em; font-size: 14px; }
+.notify .status[data-state="error"] { color: #b00020; }
+.store-note { color: var(--grey); font-size: 13px; }
+
+.foot { padding: 0 max(var(--g), env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(var(--g), env(safe-area-inset-left, 0px)); border-top: 1px solid var(--ink); }
+.sign { margin: 18px 0 22px; font: 800 100px/.8 var(--display); font-variation-settings: 'wdth' 150; white-space: nowrap; }
+.sign span { display: inline-block; }
+.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; color: var(--grey); font-size: 14px; }
+.foot-row ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
+.foot-row a { color: var(--ink); }
+
+/* ---------------------------------------------------------------- dialogs */
+dialog { padding: 0; border: 0; margin: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog[open] { animation: d-in .45s var(--ease); }
+dialog.is-closing { animation: d-out .24s cubic-bezier(.7, 0, .84, 0) forwards; }
+@keyframes d-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes d-out { to { opacity: 0; transform: translateY(16px); } }
+#bag { margin-left: auto; width: min(100%, 440px); }
+#bag[open] { animation-name: b-in; } #bag.is-closing { animation-name: b-out; }
+@keyframes b-in { from { transform: translateX(40px); opacity: 0; } }
+@keyframes b-out { to { transform: translateX(40px); opacity: 0; } }
+.dlg-close { position: absolute; z-index: 5; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.dlg-close svg { width: 18px; height: 18px; }
+.dlg-body { height: 100%; overflow: auto; overscroll-behavior: contain; }
+.bag-body { display: grid; align-content: start; gap: 18px; padding: calc(28px + env(safe-area-inset-top, 0px)) 24px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.bag-body h2 { margin: 0; font: 760 44px/.9 var(--display); font-variation-settings: 'wdth' 120; }
+.bag-list { list-style: none; margin: 0; padding: 0; }
+.bag-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.bag-list .ph { height: 80px; display: grid; place-items: center; padding: 4px; background: var(--wash); }
+.bag-list .ph img { max-height: 72px; width: auto; }
+.bag-list b { display: block; font-weight: 600; font-size: 14px; line-height: 1.3; }
+.bag-list span { color: var(--grey); font-size: 13px; }
+.bag-list .rm { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.bag-empty { margin: 0; color: var(--grey); }
+.bag-sum { display: flex; justify-content: space-between; font-weight: 600; }
+.bag-note { margin: 0; font-size: 14px; color: var(--grey); }
+.book { display: grid; min-height: 100%; }
+@media (min-width: 900px) { .book { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); height: 100%; } }
+.book-head { display: grid; align-content: start; gap: 14px; padding: calc(32px + env(safe-area-inset-top, 0px)) 72px 32px max(var(--g), env(safe-area-inset-left, 0px)); }
+@media (min-width: 900px) { .book-head { border-right: 1px solid var(--rule); overflow-y: auto; padding-right: 32px; } }
+.book-head h2 { margin: 0; font: 780 clamp(52px, 5.6vw, 96px)/.86 var(--display); font-variation-settings: 'wdth' 120; }
+.book-meta { margin: 0; color: var(--grey); }
+.book-text { margin: 0; max-width: 42ch; }
+.book-count { margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+.book-nav { display: flex; gap: 8px; }
+.next-book { justify-self: start; margin-top: 18px; border: 0; padding: 0; background: none; font: 700 24px/1.1 var(--display); font-variation-settings: 'wdth' 110; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.strip { list-style: none; margin: 0; padding: 0; outline: none; }
+@media (min-width: 900px) {
+  .strip { display: flex; gap: 12px; height: 100%; overflow-x: auto; overflow-y: hidden; padding: 24px 24px 24px 12px; scroll-snap-type: x mandatory; scroll-padding-left: 12px; }
+  .strip li { flex: none; height: 100%; aspect-ratio: var(--ar); scroll-snap-align: start; }
+  .strip img { width: 100%; height: 100%; }
+}
+@media (max-width: 899px) { .strip { display: grid; gap: 10px; padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px)); } .strip img { width: 100%; } .book-nav { display: none; } }
+.strip:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
+.read { max-width: 720px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top, 0px)) max(var(--g), env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(var(--g), env(safe-area-inset-left, 0px)); }
+.read time { color: var(--grey); font-size: 14px; }
+.read h2 { margin: 10px 56px 28px 0; font: 760 clamp(38px, 4.6vw, 68px)/.92 var(--display); font-variation-settings: 'wdth' 96; text-wrap: balance; }
+.read figure { margin: 0 0 32px; } .read figure img { width: min(100%, 420px); }
+.read p { margin: 0 0 18px; font-size: 18px; line-height: 1.7; }
+.read .read-src { font-size: 15px; margin-top: 32px; }
+.fly { position: fixed; z-index: 70; pointer-events: none; object-fit: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<a class="skip" href="#about">Skip the line-up</a>
+<header class="top">
+  <a class="mark" href="#walk" data-go="0">KEKA</a>
+  <nav class="nav" aria-label="Sections"><a href="#walk" data-go="0">The Walk</a><a href="#about">About</a><a href="#lookbooks">Lookbooks</a><a href="#news">News</a><a href="#store">Store</a></nav>
+  <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+  <button type="button" class="bag-btn" aria-haspopup="dialog">Bag <span class="bag-n">0</span><span class="vh"> pieces</span></button>
+</header>
+<nav id="menu" class="menu" aria-label="Sections" hidden><a href="#walk" data-go="0">The Walk</a><a href="#about">About</a><a href="#lookbooks">Lookbooks</a><a href="#news">News</a><a href="#store">Store</a></nav>
+
+<main>
+<section id="walk" class="walk" aria-label="The Walk, eight looks from TRACE and Tudor">
+  <div class="stage">
+    <svg class="runway" aria-hidden="true"><path d=""/></svg>
+    <div class="film">
+      <video muted playsinline loop preload="auto" poster="media/lineup-desktop.jpg" aria-label="Runway film"></video>
+      <button type="button" class="film-btn" aria-pressed="false"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor"/></svg><span class="vh">Pause film</span></button>
+    </div>
+    <div class="intro">
+      <h1><span>KEKA</span></h1>
+      <div class="intro-row"><p class="intro-line">Fashion as identity.<br>Form as freedom.</p><p class="intro-cue cap">Scroll, the line-up walks to you</p></div>
+    </div>
+    <div class="line"></div>
+    <aside class="look off" aria-label="Pieces in the front look">
+      <p class="count"><span class="digits" aria-hidden="true"></span><span class="of">/ 08</span><span class="vh js-count"></span></p>
+      <p class="look-coll cap"></p>
+      <h2 class="look-name"></h2>
+      <ul class="pieces"></ul>
+      <button type="button" class="add-look">Add the look <span class="js-sum"></span></button>
+      <div class="look-nav">
+        <button type="button" class="ico js-prev" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <button type="button" class="ico js-next" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <p class="hint">Scroll, drag the line<br>or use the arrow keys</p>
+      </div>
+    </aside>
+    <ol class="index off" aria-label="All looks"></ol>
+    <p class="vh" aria-live="polite" id="look-live"></p>
+  </div>
+</section>
+
+<section id="about" class="sec about" aria-labelledby="about-h">
+  <div class="sec-row"><h2 class="sec-title" id="about-h">About KEKA</h2><p class="sec-meta">Unisex by design</p></div>
+  <p class="statement" aria-label="Fashion as identity. Form as freedom."><span class="st-line" aria-hidden="true"><span class="st-part">Fashion as </span><span class="st-part">identity.</span></span><span class="st-line" aria-hidden="true"><span class="st-part">Form as </span><span class="st-part">freedom.</span></span></p>
+  <div class="about-grid">
+    <div class="about-lede-wrap">
+      <p class="about-lede">KEKA treats clothing as a visual language. Precise construction and contemporary tailoring meet softer silhouettes, moving freely between masculine and feminine codes, between historical reference and contemporary form.</p>
+      <p>Every piece starts as a sketch by the designer and is made with Atelier Novikova in Ukraine, in wool, linen, cotton, knitwear and organza. Who wears it, of whatever gender or age, is not the question. How it holds the body is.</p>
+    </div>
+    <blockquote class="about-quote"><p>Minimalism is not the absence of detail. It is the decision to leave only what matters.</p><footer>KEKA</footer></blockquote>
+    <dl class="facts">
+      <div><dt>Designer and creative director</dt><dd>Kostiantyn Lieontiev</dd></div>
+      <div><dt>Made with</dt><dd>Atelier Novikova, Ukraine</dd></div>
+      <div><dt>On the runway</dt><dd>London Fashion Day, Harbin Fashion Week, Odessa and Lviv Fashion Weeks</dd></div>
+      <div><dt>Signature</dt><dd>Be like KEKA</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="lookbooks" class="sec books" aria-labelledby="books-h">
+  <div class="sec-row"><h2 class="sec-title" id="books-h">Lookbooks</h2><p class="sec-meta">09, 2014 to 2026</p></div>
+  <ol class="book-list"></ol>
+  <div class="peek" aria-hidden="true"><img src="media/photos/photo-229.jpg" alt="" width="800" height="1200"></div>
+</section>
+
+<section id="news" class="sec" aria-labelledby="news-h">
+  <div class="sec-row"><h2 class="sec-title" id="news-h">News</h2><p class="sec-meta">From the runway</p></div>
+  <ol class="news-list"></ol>
+</section>
+
+<section id="store" class="sec store" aria-labelledby="store-h">
+  <div class="sec-row"><h2 class="sec-title" id="store-h">Store</h2><p class="sec-meta">Coming soon</p></div>
+  <div class="store-in">
+    <p class="store-title">The store<br>opens soon.</p>
+    <div class="store-side">
+      <p>The pieces from the line-up will be sold here first. Leave your email and we will write when the store opens.</p>
+      <form class="notify" novalidate>
+        <label for="store-email">Email</label>
+        <input id="store-email" type="email" name="email" autocomplete="email" required placeholder="name@example.com">
+        <button type="submit">Notify me</button>
+        <p class="status" role="status"></p>
+      </form>
+      <p class="store-note">Prices on this page are samples, not stock.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="sign" aria-label="Be like KEKA"><span aria-hidden="true">BE LIKE KEKA</span></p>
+  <div class="foot-row"><ul><li><a href="https://www.instagram.com/keka_fashion/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://www.facebook.com/kekabrand" target="_blank" rel="noopener">Facebook</a></li></ul><p>© KEKA 2026. Concept prototype.</p></div>
+</footer>
+
+<div class="ring" aria-hidden="true"><span class="r-up">Drag</span><span class="r-down">Walk</span></div>
+
+<dialog id="bag" aria-labelledby="bag-title"><button type="button" class="dlg-close" data-close aria-label="Close bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <div class="dlg-body bag-body">
+    <h2 id="bag-title">Bag</h2>
+    <ul class="bag-list"></ul>
+    <p class="bag-empty">Your bag is empty. Add pieces from the line-up.</p>
+    <p class="bag-sum"><span>Total, sample prices</span><span class="bag-total">£0</span></p>
+    <p class="bag-note">The KEKA store opens soon. Leave your email and we will write when these pieces can be ordered.</p>
+    <form class="notify" novalidate>
+      <label for="bag-email">Email</label>
+      <input id="bag-email" type="email" name="email" autocomplete="email" required placeholder="name@example.com">
+      <button type="submit">Notify me</button>
+      <p class="status" role="status"></p>
+    </form>
+  </div>
+</dialog>
+<dialog id="book" aria-labelledby="book-title"><button type="button" class="dlg-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div class="dlg-body"></div></dialog>
+<dialog id="article" aria-labelledby="read-title"><button type="button" class="dlg-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div class="dlg-body"></div></dialog>
+
+<script>window.KEKA_DATA = {"books": [{"id": "trace", "title": "TRACE", "season": "2026", "where": "London Fashion Day, Season 7", "photos": [["media/photos/photo-229.jpg", 800, 1200], ["media/photos/photo-209.jpg", 800, 1200], ["media/photos/photo-223.jpg", 800, 1200], ["media/photos/photo-226.jpg", 800, 1200], ["media/photos/photo-212.jpg", 800, 1200], ["media/photos/photo-210.jpg", 800, 1200], ["media/photos/photo-225.jpg", 800, 1200], ["media/photos/photo-216.jpg", 800, 1200], ["media/photos/photo-224.jpg", 800, 1200], ["media/photos/photo-220.jpg", 800, 1200]], "text": "TRACE is built around form, clarity of line and the quiet presence of memory. Classic tailoring meets softer volumes, pleating and light layers. The trench coat is the key piece, reinterpreted from structured fabrics to matte organza."}, {"id": "tudor", "title": "Tudor", "season": "AW25-26", "where": "London Fashion Day, Season 5", "photos": [["media/photos/DSC02744.jpg", 800, 1200], ["media/photos/DSC02700.jpg", 800, 1200], ["media/photos/DSC02596.jpg", 800, 1200], ["media/photos/DSC02620.jpg", 800, 1200], ["media/photos/DSC02672.jpg", 800, 1200], ["media/photos/DSC02726.jpg", 800, 1200], ["media/photos/DSC02656.jpg", 800, 1200], ["media/photos/DSC02678.jpg", 800, 1200], ["media/photos/DSC02600.jpg", 800, 1200], ["media/photos/DSC02665.jpg", 800, 1200]], "text": "A study of Tudor tailoring and its decorative details, reinterpreted in contemporary silhouettes. Only natural fabrics, wool, cotton and organza, with removable collars made for KEKA by Mason Sophy G."}, {"id": "ss24", "title": "SS24", "season": "Menswear", "where": "Lookbook", "photos": [["media/lookbooks/keka-ss24/00.jpg", 1100, 825], ["media/lookbooks/keka-ss24/01.jpg", 825, 1100], ["media/lookbooks/keka-ss24/02.jpg", 1100, 825], ["media/lookbooks/keka-ss24/03.jpg", 1100, 825], ["media/lookbooks/keka-ss24/04.jpg", 1100, 825], ["media/lookbooks/keka-ss24/05.jpg", 825, 1100], ["media/lookbooks/keka-ss24/06.jpg", 1100, 825], ["media/lookbooks/keka-ss24/07.jpg", 1100, 825], ["media/lookbooks/keka-ss24/08.jpg", 1100, 825], ["media/lookbooks/keka-ss24/09.jpg", 825, 1100]], "text": "SS24 marks a new chapter in KEKA menswear, exploring ideas of freedom, renewal and personal transformation. Shot against an open landscape and expansive sky, the lookbook places the collection within a visual language of openness, movement and new horizons. Created entirely in white, the collection combines clean silhouettes, fluid shapes and soft textures with a restrained sense of minimalism. Developed in collaboration with Novikov, SS24 reinterprets contemporary menswear through clarity, individuality and a lighter approach to form."}, {"id": "ss18", "title": "SS18", "season": "2018", "where": "Lookbook", "photos": [["media/lookbooks/keka-ss18/00.jpg", 754, 1100], ["media/lookbooks/keka-ss18/01.jpg", 766, 1100], ["media/lookbooks/keka-ss18/02.jpg", 746, 1100], ["media/lookbooks/keka-ss18/03.jpg", 753, 1100], ["media/lookbooks/keka-ss18/04.jpg", 748, 1100], ["media/lookbooks/keka-ss18/05.jpg", 749, 1100], ["media/lookbooks/keka-ss18/06.jpg", 756, 1100], ["media/lookbooks/keka-ss18/07.jpg", 1100, 675], ["media/lookbooks/keka-ss18/08.jpg", 763, 1100], ["media/lookbooks/keka-ss18/09.jpg", 753, 1100]], "text": "SS18 explores the relationship between minimalism, clarity and sensuality through a refined urban perspective. Shot in a clean architectural setting, the lookbook brings together contrasting textures, monochrome silhouettes and a considered use of transparency. Sheer fabrics, structured dresses and elongated lines shape the womenswear, while crisp shirts, lightweight layers and soft tailoring carry the same visual language into menswear. A palette of white, black and muted neutrals unifies the collection, creating a balance between restraint and expression. SS18 reflects KEKA’s continuing interest in form, proportion and clothing as a means of personal identity."}, {"id": "cruise", "title": "Cruise", "season": "Runway", "where": "Lookbook", "photos": [["media/lookbooks/keka-cruise/00.jpg", 700, 1051], ["media/lookbooks/keka-cruise/01.jpg", 700, 1051], ["media/lookbooks/keka-cruise/02.jpg", 700, 1051], ["media/lookbooks/keka-cruise/03.jpg", 700, 1051], ["media/lookbooks/keka-cruise/04.jpg", 700, 1051], ["media/lookbooks/keka-cruise/05.jpg", 700, 1051], ["media/lookbooks/keka-cruise/06.jpg", 700, 1051], ["media/lookbooks/keka-cruise/07.jpg", 700, 1051], ["media/lookbooks/keka-cruise/08.jpg", 700, 1051], ["media/lookbooks/keka-cruise/09.jpg", 700, 1051]], "text": "Cruise explores a relaxed approach to summer dressing through fluid silhouettes, nautical stripes and a distinctive red, white and blue palette. Lightweight fabrics and flowing lines bring ease to the collection, while practical accessories introduce a functional element to its coastal character. Inspired by the atmosphere of seaside travel, the collection balances comfort and clarity of form, expressing a lighter and more informal side of KEKA’s visual language."}, {"id": "fw1617", "title": "Fall-Winter 16/17", "season": "2016", "where": "Lookbook", "photos": [["media/lookbooks/keka-fall-winter-16-17/00.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/01.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/02.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/03.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/04.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/05.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/06.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/07.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/08.jpg", 985, 657], ["media/lookbooks/keka-fall-winter-16-17/09.jpg", 733, 1100]], "text": "Fall-Winter 16/17 explores a softer side of KEKA through autumnal warmth, sculptural femininity and a restrained French-inspired mood. Light chiffon, leaf-patterned textures and earthy tones bring fluidity to the collection, while denser fabrics and knitwear introduce structure and depth. Perforated details, prints and appliqué add movement and volume, creating a balance between delicacy and definition. The result is a collection shaped by contrast, where lightness meets texture and simplicity is given character through form and detail."}, {"id": "pugs", "title": "Pugs", "season": "SS16", "where": "Lookbook", "photos": [["media/lookbooks/pugs-ss16/00.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/01.jpg", 734, 1100], ["media/lookbooks/pugs-ss16/02.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/03.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/04.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/05.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/06.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/07.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/08.jpg", 733, 1100], ["media/lookbooks/pugs-ss16/09.jpg", 733, 1100]], "text": "Pugs SS16 is one of KEKA’s early collections, bringing together minimal silhouettes, graphic illustration and a playful visual identity. Built around a distinctive pug motif, the collection introduces character and humour into a predominantly white wardrobe, allowing the graphic elements to become part of the clothing itself. Lightness, simplicity and personality define PUGS SS16, marking an early expression of KEKA’s approach to clothing as a form of visual language."}, {"id": "moon", "title": "To the Moon", "season": "FW15/16", "where": "Lookbook", "photos": [["media/lookbooks/keka-to-the-moon-fw15-16/00.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/01.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/02.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/03.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/04.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/05.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/06.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/07.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/08.jpg", 733, 1100], ["media/lookbooks/keka-to-the-moon-fw15-16/09.jpg", 733, 1100]], "text": "To the Moon FW15/16 explores lunar symbolism through minimal silhouettes, clean geometry and subtle celestial references. Bringing together menswear and womenswear elements, the collection combines structured tailoring with embroidered lunar graphics, monochrome textures and sculptural details. Flowing lines and defined collars create a restrained, atmospheric mood, reflecting an early KEKA interpretation of cosmic imagery through clothing, proportion and form."}, {"id": "fw1415", "title": "Fall-Winter 14/15", "season": "2014", "where": "Lookbook", "photos": [["media/lookbooks/fall-winter-14-15/00.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/01.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/02.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/03.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/04.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/05.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/06.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/07.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/08.jpg", 733, 1100], ["media/lookbooks/fall-winter-14-15/09.jpg", 733, 1100]], "text": "Fall-Winter 14/15 reflects an early chapter in KEKA’s visual language, bringing together sculptural silhouettes, warm tonal depth and a restrained sense of femininity. Clean lines, tactile textures and expressive headpieces shape a collection that moves between modern clarity and a subtle nostalgic mood. Defined by proportion, texture and quiet confidence, the collection captures a formative moment in KEKA’s approach to silhouette and visual identity."}], "news": [{"id": "trace-lfd7", "title": "KEKA presented TRACE at London Fashion Day Season 7", "date": "2026-05-01", "label": "1 May 2026", "cover": "media/photos/photo-229.jpg", "url": "https://keka.design/keka-presented-trace-at-london-fashion-day-season-7/", "body": ["On 1 May 2026, during the 7th season of London Fashion Day, KEKA presented TRACE, a new collection built around form, clarity of line and the quiet presence of memory.", "TRACE is not a collection that speaks loudly. Its strength lies in precision. At its core is a simple, almost instinctive idea: clothing does not need to be overloaded to feel complete. For KEKA, minimalism is not the absence of detail, but the accuracy of detail - the moment when every line, fold and proportion has its place.", "The collection explores how personal memories can gradually transform into clothing. Not through direct references or literal storytelling, but through atmosphere, movement and silhouette. Memory here is not illustrated. It is felt.", "Classic tailoring forms one side of the collection’s language. Structured shoulders and double-breasted constructions bring definition and control, while softer volumes, pleating and lightweight layers introduce ease. This dialogue between restraint and movement becomes one of the central tensions of TRACE.", "The trench coat appears as the key piece of the season. KEKA reinterprets it in several ways, moving from structured fabrics to matte organza. The silhouette remains recognisable, but its feeling changes. In organza, the trench becomes lighter, almost weightless, showing how a familiar form can hold a different emotion.", "Pleated trousers also play an important role in shaping the collection. They create volume, proportion and rhythm within the looks. Culottes with stitched pleats visually read as a skirt, while keeping the clarity and functionality of trousers - another quiet balance between softness and structure.", "Details remain deliberately understated. Straps, side adjusters and belts are not treated as decoration, but as considered elements that complete the silhouette. Nothing feels excessive. Every detail works in support of the form.", "Material becomes another layer of the story. Wool, linen and cotton give the collection structure, while knitwear and organza bring lightness, softness and depth. Together, they create a tactile contrast that reflects the collection’s wider idea: the trace left by form, memory and movement.", "Presented at London Fashion Day Season 7, KEKA TRACE becomes a study of what remains after the first impression. A trace of a line. A trace of a memory. A trace of something personal, transformed into clothing."]}, {"id": "harbin", "title": "KEKA at Harbin Fashion Week, the first visit to China", "date": "2026-01", "label": "January 2026", "cover": "media/photos/photo-212.jpg", "url": "https://keka.design/keka-at-harbin-fashion-week-first-visit-to-china-and-a-new-international-chapter/", "body": ["The fashion brand KEKA took part in Harbin Fashion Week, one of China’s most dynamically developing fashion events. The collection was presented within the international programme supported by Global Fashion Net, a platform that connects independent designers and brands worldwide, fostering professional and cultural exchange across global fashion markets.", "For KEKA and its designer, this marked the first visit to China and an important milestone in the brand’s international journey. At Harbin Fashion Week, KEKA was presented as a UK-based brand, with the designer representing the contemporary British fashion landscape. This positioning highlighted the collection’s global relevance and its ability to resonate beyond geographical borders.", "The runway show in Harbin featured a collection previously presented at London Fashion Day, a platform known for supporting independent voices, emerging talent and strong conceptual fashion. Within the Chinese cultural context, the collection revealed new dimensions while preserving its core identity, drawing genuine interest from industry professionals, buyers, stylists and media representatives.", "The show was met with a warm reception and strong audience engagement. Feedback from organisers and guests emphasised the clarity of silhouette, contemporary aesthetic and emotional depth of the collection ,  key elements that define KEKA’s visual language.", "Participation in Harbin Fashion Week became not only a valuable professional experience, but also a meaningful cultural discovery. The first journey to China reinforced the importance of international dialogue in fashion and confirmed that an authentic creative vision, thoughtful design and a strong brand identity can find resonance with audiences worldwide.", "KEKA continues to develop its international direction, viewing its participation in Harbin Fashion Week as a significant step towards global growth and future collaborations."]}, {"id": "tudor-lfd5", "title": "KEKA brings Tudor-inspired fashion to life at London Fashion Day", "date": "2025-04", "label": "April 2025", "cover": "media/photos/DSC02700.jpg", "url": "https://keka.design/keka-brings-tudor-inspired-fashion-to-life-at-london-fashion-day/", "body": ["Last Saturday in London, as part of the fifth season of London Fashion Day, the brand KEKA presented its new collection.", "The work on the collection became a profound exploration of costume history from the Tudor period ,  an era that left a vivid imprint on the development of European fashion.", "Having studied the characteristic features of Tudor tailoring and decorative elements, the KEKA team reinterpreted them within contemporary silhouettes, maintaining a strong connection to the spirit of the time.", "Certain authentic details of Tudor-era tailoring were adapted to create a refined yet wearable collection.", "Only natural fabrics ,  wool, cotton, and organza ,  were used to bring this vision to life.", "A striking complement to the looks was the addition of removable collars, crafted in the Tudor style exclusively for KEKA by the Ukrainian brand Mason Sophy G., lending the collection even greater historical resonance and individuality.", "All garments were produced with the support of Atelier Novikova in Ukraine, based on original sketches by Kostiantyn Lieontiev, the brand’s designer and creative director.", "“With each season, we continue to blur traditional gender boundaries,” Kostiantyn commented.", "“I want people to wear our pieces because they resonate with them, not because they are intended for a man or a woman.”", "The new collection by KEKA reflects both a deep respect for historical heritage and a bold vision of self-expression in contemporary fashion."]}, {"id": "mens-lfd3", "title": "KEKA unveils its debut men's collection at London Fashion Day", "date": "2024-04-20", "label": "20 April 2024", "cover": "media/photos/IMG_3801.jpg", "url": "https://keka.design/keka-brand-unveils-debut-mens-collection-at-london-fashion-day/", "body": ["London, UK - April 20, 2024 - KEKA is thrilled to debut its first-ever men’s collection at the third season of London Fashion Day. This marks a significant milestone for the brand as it celebrates its 10th anniversary by venturing into men’s fashion for the first time.", "The SS24 collection represents a unique blend of freedom, new beginnings, and courage. Entirely crafted in white, the collection symbolizes new horizons and possibilities. The collection’s authors, in collaboration with designers from the Ukrainian brand Novikov, skillfully conveyed the main idea through monochrome tones, fabric texture, and cut.", "The fashion show took place at the beautiful and historic St. John’s Church, accompanied by a live performance by British singer-songwriter, Her Majesti. Her Majesti, a London native, originally trained as a classical singer and developed a love for opera. However, she later transitioned to the alternative pop world.", "Konstantin, the founder of the brand, shared his vision: “What you wear should harmonize with your inner world. Through your style and clothing, you can speak to the world without words. I have lived my whole life in a country with conservative views on freedom of expression. Only now, after two years of living in the UK, do I understand what freedom of choice means and what it means to be oneself.”", "KEKA continues to inspire and encourage bold experimentation in the world of fashion, and its SS24 men’s collection is a shining example of this inspiration."]}], "looks": [{"id": "photo-209", "coll": "TRACE", "season": "2026", "name": "Belted trench, wide trouser", "cut": ["media/cut/photo-209.webp", 511, 1393], "pieces": [{"key": "photo-209-0", "name": "Belted Trench", "price": 890, "img": ["media/piece/photo-209-0.webp", 412, 720]}, {"key": "photo-209-1", "name": "Wide Trouser", "price": 360, "img": ["media/piece/photo-209-1.webp", 452, 502]}]}, {"id": "photo-216", "coll": "TRACE", "season": "2026", "name": "Ivory wrap jacket, tartan trouser", "cut": ["media/cut/photo-216.webp", 608, 1719], "pieces": [{"key": "photo-216-0", "name": "Ivory Wrap Jacket", "price": 620, "img": ["media/piece/photo-216-0.webp", 520, 521]}, {"key": "photo-216-1", "name": "Tartan Wide Trouser", "price": 390, "img": ["media/piece/photo-216-1.webp", 477, 720]}]}, {"id": "photo-226", "coll": "TRACE", "season": "2026", "name": "Tartan, doubled", "cut": ["media/cut/photo-226.webp", 574, 1576], "pieces": [{"key": "photo-226-0", "name": "Tartan Double-Breasted Jacket", "price": 640, "img": ["media/piece/photo-226-0.webp", 520, 588]}, {"key": "photo-226-1", "name": "Tartan Trouser", "price": 380, "img": ["media/piece/photo-226-1.webp", 520, 697]}]}, {"id": "photo-223", "coll": "TRACE", "season": "2026", "name": "Cropped jacket, pinstripe", "cut": ["media/cut/photo-223.webp", 454, 1474], "pieces": [{"key": "photo-223-0", "name": "Cropped Jacket", "price": 560, "img": ["media/piece/photo-223-0.webp", 450, 516]}, {"key": "photo-223-1", "name": "Pinstripe Pleated Trouser", "price": 380, "img": ["media/piece/photo-223-1.webp", 378, 720]}]}, {"id": "photo-225", "coll": "TRACE", "season": "2026", "name": "The long coat", "cut": ["media/cut/photo-225.webp", 462, 1272], "pieces": [{"key": "photo-225-0", "name": "Double-Breasted Coat", "price": 980, "img": ["media/piece/photo-225-0.webp", 405, 720]}, {"key": "photo-225-1", "name": "Tapered Trouser", "price": 340, "img": ["media/piece/photo-225-1.webp", 322, 433]}]}, {"id": "DSC02700", "coll": "Tudor", "season": "AW25-26", "name": "Corset and ruff", "cut": ["media/cut/DSC02700.webp", 439, 1189], "pieces": [{"key": "DSC02700-0", "name": "Corset with Organza Ruff", "price": 420, "img": ["media/piece/DSC02700-0.webp", 352, 351]}, {"key": "DSC02700-1", "name": "Pleated Wide Trouser", "price": 360, "img": ["media/piece/DSC02700-1.webp", 435, 714]}]}, {"id": "photo-210", "coll": "TRACE", "season": "2026", "name": "Knit over pinstripe", "cut": ["media/cut/photo-210.webp", 527, 1580], "pieces": [{"key": "photo-210-0", "name": "Oversized Knit", "price": 340, "img": ["media/piece/photo-210-0.webp", 520, 668]}, {"key": "photo-210-1", "name": "Pinstripe Culotte", "price": 320, "img": ["media/piece/photo-210-1.webp", 518, 663]}]}, {"id": "photo-212", "coll": "TRACE", "season": "2026", "name": "Check on check", "cut": ["media/cut/photo-212.webp", 468, 1337], "pieces": [{"key": "photo-212-0", "name": "Check Belted Jacket", "price": 640, "img": ["media/piece/photo-212-0.webp", 464, 535]}, {"key": "photo-212-1", "name": "Check Wide Trouser", "price": 380, "img": ["media/piece/photo-212-1.webp", 409, 669]}]}]};
+</script>
+<script>/* KEKA, The Walk: the film opens, the line-up walks out of it, the pieces go to the bag. */
+(() => {
+  const { looks, books, news } = window.KEKA_DATA;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const money = n => '£' + n.toLocaleString('en-GB');
+  const pad = n => String(n).padStart(2, '0');
+  const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const N = looks.length;
+  const INTRO = 1, STEP = .72, TAIL = .35; // in stage heights
+
+  const walk = $('#walk'), stage = $('.stage'), film = $('.film'), video = $('video', film), intro = $('.intro');
+  const line = $('.line'), look = $('.look'), index = $('.index'), runway = $('.runway path');
+  const live = $('#look-live');
+
+  // ------------------------------------------------------------ fit type to a width
+  function fit(el, width) {
+    el.style.fontSize = '100px';
+    const w = el.getBoundingClientRect().width || 1;
+    el.style.fontSize = (100 * width / w).toFixed(2) + 'px';
+  }
+
+  // ------------------------------------------------------------ film
+  let wantFilm = !RM, filmKind = '';
+  const fbtn = $('.film-btn');
+  function pickFilm() {
+    const k = innerHeight > innerWidth * 1.05 ? 'mobile' : 'desktop';
+    if (k !== filmKind) { filmKind = k; video.poster = `media/lineup-${k}.jpg`; video.src = `media/lineup-${k}.mp4`; }
+    syncFilm();
+  }
+  function syncFilm() {
+    if (wantFilm) { const p = video.play(); p && p.catch(() => {}); } else video.pause();
+    fbtn.setAttribute('aria-pressed', String(!wantFilm));
+    $('.vh', fbtn).textContent = wantFilm ? 'Pause film' : 'Play film';
+  }
+  fbtn.addEventListener('click', () => { wantFilm = !wantFilm; syncFilm(); });
+
+  // ------------------------------------------------------------ the line
+  line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><span class="shadow"></span><img src="${l.cut[0]}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
+  const figs = $$('.fig', line);
+  index.innerHTML = looks.map((l, i) => `<li><button type="button" data-go="${i}" aria-label="Look ${i + 1}, ${esc(l.name)}"><img src="${l.cut[0]}" alt="" width="${Math.round(52 * l.cut[1] / l.cut[2])}" height="52" decoding="async"></button></li>`).join('');
+  $('.digits').innerHTML = [0, 1].map(() => `<span class="d"><span class="reel">${'0123456789'.split('').map(c => `<span>${c}</span>`).join('')}</span></span>`).join('');
+  $('.of').textContent = '/ ' + pad(N);
+
+  let G = null, secTop = 0;
+  let P = 0, pT = 0, Q = 0, qT = 0, cur = -1;
+
+  function layout() {
+    const W = stage.clientWidth, H = stage.clientHeight, mob = W < 820;
+    if (!mob) {
+      G = { W, H, mob, a: .62, frontX: W * .45, vpX: W * .855, floorY: H * .955, horizonY: H * .5, frontH: H * .8 };
+    } else {
+      const top = 64, floor = H - look.offsetHeight - 6;
+      G = { W, H, mob, a: .8, frontX: W * .42, vpX: W * .8, floorY: floor, horizonY: top + (floor - top) * .36, frontH: (floor - top) * .96 };
+    }
+    figs.forEach((f, i) => { const w = G.frontH * looks[i].cut[1] / looks[i].cut[2]; f._w = w; f.style.width = w + 'px'; f.style.height = G.frontH + 'px'; });
+    const ar = filmKind === 'mobile' ? 9 / 16 : 16 / 9;
+    const fw = mob ? W * .17 : clamp(W * .15, 150, 250), fh = fw / ar;
+    G.film = { x: G.vpX - fw / 2, y: G.horizonY - fh, w: fw, h: fh };
+    // the runway: a pale floor from the film's foot to the front edge of the stage
+    const nearL = G.frontX - W * (mob ? .5 : .3), nearR = G.frontX + W * (mob ? .5 : .3);
+    runway.setAttribute('d', `M${G.film.x},${G.horizonY} L${G.film.x + fw},${G.horizonY} L${nearR},${H} L${nearL},${H} Z`);
+    $('.runway').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    walk.style.height = (H * (1 + INTRO + STEP * (N - 1) + TAIL)) + 'px';
+    secTop = walk.getBoundingClientRect().top + scrollY;
+    fit($('.intro h1 span'), W - 2 * parseFloat(getComputedStyle(intro).paddingLeft));
+    readScroll(); render(true);
+  }
+
+  function readScroll() {
+    if (!G) return;
+    const y = scrollY - secTop;
+    qT = clamp(y / (INTRO * G.H), 0, 1);
+    pT = clamp((y - INTRO * G.H) / (STEP * G.H), 0, N - 1);
+  }
+
+  function place(i, Qe) {
+    const f = figs[i];
+    const k = i - P + (1 - Qe) * 7;
+    let s, x, y, o;
+    if (k >= 0) {
+      s = 1 / (1 + G.a * k);
+      x = G.vpX + (G.frontX - G.vpX) * s;
+      y = G.horizonY + (G.floorY - G.horizonY) * s;
+      o = clamp(1.1 - k * .17, 0, 1);
+    } else { // walking past the camera
+      const e = Math.min(-k, 1.3);
+      s = 1 + e * .55; x = G.frontX - e * G.W * (G.mob ? .7 : .36); y = G.floorY + e * G.H * .12; o = clamp(1 - e * 1.4, 0, 1);
+    }
+    o *= clamp(Qe * 1.5 - .2, 0, 1);
+    f.style.transform = `translate3d(${(x - f._w / 2).toFixed(1)}px,${(y - G.frontH).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+    f.style.opacity = o.toFixed(3);
+    f.style.zIndex = String(200 - Math.round(k * 10));
+    f.style.visibility = o < .01 ? 'hidden' : 'visible';
+  }
+
+  let lastQ = -1;
+  function render(force) {
+    if (!G) return;
+    const Qe = ease(Q);
+    if (force || Q !== lastQ) {
+      lastQ = Q;
+      const F = G.film;
+      film.style.transform = `translate3d(${(F.x * Qe).toFixed(1)}px,${(F.y * Qe).toFixed(1)}px,0)`;
+      film.style.width = (G.W + (F.w - G.W) * Qe).toFixed(1) + 'px';
+      film.style.height = (G.H + (F.h - G.H) * Qe).toFixed(1) + 'px';
+      intro.style.opacity = clamp(1 - Q * 2.6, 0, 1).toFixed(3);
+      intro.style.transform = `translateY(${(-Q * 60).toFixed(1)}px)`;
+      intro.style.visibility = Q > .4 ? 'hidden' : 'visible';
+      $('.runway').style.opacity = clamp(Q * 1.6 - .3, 0, 1).toFixed(3);
+      const on = Q > .7;
+      look.classList.toggle('off', !on); index.classList.toggle('off', !on);
+      look.inert = !on; index.inert = !on;
+      document.body.classList.toggle('at-film', Q < .5 && scrollY < secTop + G.H);
+    }
+    for (let i = 0; i < N; i++) place(i, Qe);
+    const c = clamp(Math.round(P), 0, N - 1);
+    if (c !== cur) setLook(c);
+  }
+
+  // ------------------------------------------------------------ the front look's pieces
+  const PIECES = Object.fromEntries(looks.flatMap(l => l.pieces.map(p => [p.key, { ...p, look: l }])));
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  let bag = store.get('keka-walk-bag', []).filter(k => PIECES[k]);
+  let saved = new Set(store.get('keka-walk-saved', []).filter(k => PIECES[k]));
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+  function pieceCard(p) {
+    const inBag = bag.includes(p.key), isSaved = saved.has(p.key);
+    return `<li class="piece" data-key="${p.key}"><div class="piece-img"><img src="${p.img[0]}" alt="${esc(p.name)}" width="${p.img[1]}" height="${p.img[2]}"></div>
+      <div class="piece-info"><div><p class="piece-name">${esc(p.name)}</p><p class="piece-price">${money(p.price)}<small>sample</small></p></div>
+      <div class="acts"><button type="button" class="heart" aria-pressed="${isSaved}" aria-label="Save ${esc(p.name)}">${HEART}</button><button type="button" class="plus" aria-pressed="${inBag}" aria-label="${inBag ? 'Remove' : 'Add'} ${esc(p.name)} ${inBag ? 'from' : 'to'} bag">${PLUS}</button></div></div></li>`;
+  }
+
+  function setLook(i) {
+    cur = i;
+    const l = looks[i];
+    $$('.reel', look).forEach((r, k) => { r.style.transform = `translateY(${-pad(i + 1)[k] * 10}%)`; });
+    $('.js-count').textContent = `Look ${i + 1} of ${N}`;
+    $('.look-coll').textContent = `${l.coll}, ${l.season}`;
+    $('.look-name').textContent = l.name;
+    $('.pieces').innerHTML = l.pieces.map(pieceCard).join('');
+    $('.js-sum').textContent = money(l.pieces.reduce((a, p) => a + p.price, 0));
+    $$('button', index).forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+    $('.js-prev').disabled = i === 0; $('.js-next').disabled = i === N - 1;
+    if (!look.classList.contains('off')) live.textContent = `Look ${i + 1} of ${N}, ${l.name}`;
+    look.classList.remove('swap'); void look.offsetWidth; look.classList.add('swap');
+  }
+
+  // ------------------------------------------------------------ motion loop
+  let raf = 0, last = 0;
+  const ring = $('.ring');
+  let rx = 0, ry = 0, tx = 0, ty = 0, ringOn = false;
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(t) {
+    const dt = Math.min(64, t - last); last = t;
+    const kp = RM ? 1 : 1 - Math.exp(-dt * .0085), kq = RM ? 1 : 1 - Math.exp(-dt * .011);
+    P += (pT - P) * kp; Q += (qT - Q) * kq;
+    if (Math.abs(pT - P) < .0004) P = pT;
+    if (Math.abs(qT - Q) < .0004) Q = qT;
+    render(false);
+    let ringMoving = false;
+    if (ringOn) {
+      const kr = RM ? 1 : 1 - Math.exp(-dt * .022);
+      rx += (tx - rx) * kr; ry += (ty - ry) * kr;
+      ring.style.transform = `translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0)`;
+      ringMoving = Math.abs(tx - rx) + Math.abs(ty - ry) > .4;
+    }
+    raf = (P !== pT || Q !== qT || ringMoving) ? requestAnimationFrame(tick) : 0;
+  }
+
+  // ------------------------------------------------------------ scroll, snap, keys, drag
+  const yOf = i => secTop + G.H * (INTRO + STEP * i);
+  function go(i) { scrollTo({ top: yOf(clamp(i, 0, N - 1)), behavior: RM ? 'auto' : 'smooth' }); }
+  let snapT = 0, dragging = false;
+  function scheduleSnap() {
+    clearTimeout(snapT);
+    snapT = setTimeout(() => {
+      if (dragging || !G) return;
+      const y = scrollY - secTop;
+      if (qT > .3 && qT < 1) return go(0); // finish the film's shrink
+      if (y < INTRO * G.H || y > G.H * (INTRO + STEP * (N - 1))) return;
+      const r = Math.round(pT);
+      if (Math.abs(pT - r) > .015) go(r);
+    }, 170);
+  }
+  addEventListener('scroll', () => { readScroll(); kick(); scheduleSnap(); }, { passive: true });
+
+  $('.js-prev').addEventListener('click', () => go(cur - 1));
+  $('.js-next').addEventListener('click', () => go(cur + 1));
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'); if (!a) return;
+    e.preventDefault(); setMenu(false); go(+a.dataset.go);
+  });
+  addEventListener('keydown', e => {
+    if (e.defaultPrevented || $('dialog[open]') || e.target.closest('input, textarea, .strip')) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const y = scrollY - secTop;
+    if (y < G.H * .5 || y > G.H * (INTRO + STEP * (N - 1) + TAIL)) return;
+    e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+
+  let pid = null, x0 = 0, s0 = 0, moved = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button, a, .look, .index') || Q < .95) return;
+    dragging = true; pid = e.pointerId; x0 = e.clientX; s0 = scrollY; moved = 0;
+    if (e.pointerType === 'mouse') { stage.setPointerCapture(pid); ring.classList.add('down'); }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && FINE) {
+      tx = e.clientX; ty = e.clientY;
+      const show = Q > .95 && (dragging || !e.target.closest('button, a, .look, .index'));
+      if (show && !ringOn) { rx = tx; ry = ty; }
+      ringOn = show; ring.classList.toggle('on', show); stage.classList.toggle('ring-on', show); kick();
+    }
+    if (!dragging || e.pointerId !== pid) return;
+    const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx));
+    if (moved > 4) scrollTo(0, s0 - dx * (STEP * G.H) / (G.W * (G.mob ? .5 : .3)));
+  });
+  const endDrag = e => {
+    if (!dragging || e.pointerId !== pid) return;
+    dragging = false; ring.classList.remove('down');
+    if (moved < 6) { const f = e.target.closest('.fig') || document.elementFromPoint(e.clientX, e.clientY)?.closest('.fig'); if (f) return go(+f.dataset.i); }
+    scheduleSnap();
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', e => { if (e.pointerId === pid) { dragging = false; ring.classList.remove('down'); } });
+  stage.addEventListener('pointerleave', () => { ringOn = false; ring.classList.remove('on'); stage.classList.remove('ring-on'); });
+  // touch: a tap on a figure brings it forward (the stage pans vertically on its own)
+  line.addEventListener('click', e => { const f = e.target.closest('.fig'); if (f && !FINE) go(+f.dataset.i); });
+
+  // ------------------------------------------------------------ bag
+  const bagBtn = $('.bag-btn'), bagN = $('.bag-n');
+  function saveState() { store.set('keka-walk-bag', bag); store.set('keka-walk-saved', [...saved]); }
+  function renderBagCount() { bagN.textContent = bag.length; }
+  function bump() { bagBtn.classList.remove('bump'); void bagBtn.offsetWidth; bagBtn.classList.add('bump'); }
+  function fly(img) {
+    if (RM || !img) return bump();
+    const a = img.getBoundingClientRect(), b = bagN.getBoundingClientRect();
+    const c = img.cloneNode(); c.className = 'fly'; c.alt = '';
+    Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.append(c);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    c.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx * .5}px,${dy * .5 - 60}px) scale(.6)`, opacity: 1, offset: .45 }, { transform: `translate(${dx}px,${dy}px) scale(.1)`, opacity: .3 }],
+      { duration: 720, easing: 'cubic-bezier(.45,0,.2,1)' }).finished.then(() => { c.remove(); bump(); });
+  }
+  function addKey(k, img) { if (!bag.includes(k)) { bag.push(k); fly(img); } }
+  look.addEventListener('click', e => {
+    const card = e.target.closest('.piece');
+    if (card && e.target.closest('.plus')) {
+      const k = card.dataset.key;
+      if (bag.includes(k)) bag = bag.filter(x => x !== k); else addKey(k, $('img', card));
+    } else if (card && e.target.closest('.heart')) {
+      const k = card.dataset.key; saved.has(k) ? saved.delete(k) : saved.add(k);
+      e.target.closest('.heart').setAttribute('aria-pressed', String(saved.has(k))); saveState(); return;
+    } else if (e.target.closest('.add-look')) {
+      looks[cur].pieces.forEach((p, n) => setTimeout(() => addKey(p.key, $$('.piece img', look)[n]), n * 120));
+      setTimeout(() => { renderBagCount(); refreshCards(); saveState(); }, 140);
+    } else return;
+    renderBagCount(); refreshCards(); saveState();
+  });
+  function refreshCards() {
+    $$('.piece', look).forEach(card => {
+      const k = card.dataset.key, p = PIECES[k], b = $('.plus', card), inBag = bag.includes(k);
+      b.setAttribute('aria-pressed', String(inBag));
+      b.setAttribute('aria-label', `${inBag ? 'Remove' : 'Add'} ${p.name} ${inBag ? 'from' : 'to'} bag`);
+    });
+  }
+  renderBagCount();
+
+  // ------------------------------------------------------------ dialogs
+  function Dlg(el) {
+    let opener = null;
+    const close = () => {
+      if (!el.open) return;
+      const done = () => { el.close(); document.body.classList.remove('lock'); opener && opener.focus && opener.focus({ preventScroll: true }); };
+      if (RM) return done();
+      el.classList.add('is-closing'); setTimeout(() => { el.classList.remove('is-closing'); done(); }, 240);
+    };
+    el.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    el.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === el) close(); });
+    return { el, body: $('.dlg-body', el), close, open(html) { opener = document.activeElement; if (html != null) this.body.innerHTML = html; if (!el.open) { el.showModal(); document.body.classList.add('lock'); } this.body.scrollTop = 0; $('.dlg-close', el).focus({ preventScroll: true }); } };
+  }
+  const bagDlg = Dlg($('#bag')), viewer = Dlg($('#book')), reader = Dlg($('#article'));
+  function renderBag() {
+    const list = $('.bag-list');
+    list.innerHTML = bag.map(k => { const p = PIECES[k]; return `<li data-key="${k}"><div class="ph"><img src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}"></div><div><b>${esc(p.name)}</b><span>${esc(p.look.coll)}, ${money(p.price)}</span></div><button type="button" class="rm">Remove<span class="vh"> ${esc(p.name)}</span></button></li>`; }).join('');
+    $('.bag-empty').hidden = bag.length > 0;
+    $('.bag-sum').hidden = bag.length === 0;
+    $('.bag-total').textContent = money(bag.reduce((a, k) => a + PIECES[k].price, 0));
+  }
+  bagBtn.addEventListener('click', () => { renderBag(); bagDlg.open(null); });
+  $('.bag-list').addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li || !e.target.closest('.rm')) return;
+    bag = bag.filter(k => k !== li.dataset.key); saveState(); renderBag(); renderBagCount(); refreshCards();
+    $('.dlg-close', bagDlg.el).focus();
+  });
+
+  // ------------------------------------------------------------ lookbooks
+  const bookList = $('.book-list');
+  bookList.innerHTML = books.map((b, i) => {
+    const [src, w, h] = b.photos[0];
+    return `<li><button type="button" class="book-row" data-book="${i}" data-cover="${src}" data-ar="${(w / h).toFixed(4)}">
+      <span class="book-n">${pad(i + 1)}</span><span class="book-t">${esc(b.title)}</span>
+      <span class="book-s"><b>${esc(b.season)}</b><span>${esc(b.where)}</span></span>
+      <span class="book-thumb" aria-hidden="true"><img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></span></button></li>`;
+  }).join('');
+  function openBook(i) {
+    const b = books[i];
+    viewer.open(`<article class="book"><header class="book-head">
+        <h2 id="book-title">${esc(b.title)}</h2><p class="book-meta">${esc(b.season)}${b.where !== 'Lookbook' ? `, ${esc(b.where)}` : ''}</p>
+        <p class="book-text">${esc(b.text)}</p><p class="book-count"><span class="js-at">1</span> of ${b.photos.length}</p>
+        <div class="book-nav"><button type="button" class="ico js-bprev" aria-label="Previous photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button type="button" class="ico js-bnext" aria-label="Next photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>
+        ${i + 1 < books.length ? `<button type="button" class="next-book" data-next="${i + 1}">Next: ${esc(books[i + 1].title)}</button>` : ''}
+      </header><ol class="strip" tabindex="0" aria-label="${esc(b.title)} photographs">
+      ${b.photos.map(([src, w, h], k) => `<li style="--ar:${(w / h).toFixed(4)}"><img src="${src}" alt="${esc(b.title)}, photograph ${k + 1}" width="${w}" height="${h}" ${k > 2 ? 'loading="lazy"' : ''}></li>`).join('')}</ol></article>`);
+    const strip = $('.strip', viewer.body), items = $$('li', strip), at = $('.js-at', viewer.body);
+    const current = () => { let best = 0, bd = Infinity; const horiz = strip.scrollWidth > strip.clientWidth + 4; items.forEach((li, k) => { const d = horiz ? Math.abs(li.offsetLeft - strip.scrollLeft) : Math.abs(li.offsetTop - viewer.body.scrollTop); if (d < bd) { bd = d; best = k; } }); return best; };
+    const step = d => items[clamp(current() + d, 0, items.length - 1)].scrollIntoView({ behavior: RM ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
+    strip.addEventListener('scroll', () => (at.textContent = current() + 1), { passive: true });
+    $('.js-bprev', viewer.body).addEventListener('click', () => step(-1));
+    $('.js-bnext', viewer.body).addEventListener('click', () => step(1));
+    strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+  }
+  bookList.addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b) { peekOff(); openBook(+b.dataset.book); } });
+  $('#book').addEventListener('click', e => { const n = e.target.closest('[data-next]'); if (n) openBook(+n.dataset.next); });
+
+  // the cover follows the cursor over the list
+  const peek = $('.peek'), peekImg = $('img', peek);
+  let px = 0, py = 0, pxT = 0, pyT = 0, peekRaf = 0;
+  const peekOff = () => peek.classList.remove('on');
+  if (FINE) {
+    bookList.addEventListener('pointermove', e => {
+      const row = e.target.closest('.book-row'); if (!row) return peekOff();
+      if (peekImg.getAttribute('src') !== row.dataset.cover) { peekImg.src = row.dataset.cover; peek.style.width = (row.dataset.ar > 1 ? 340 : 230) + 'px'; }
+      pxT = e.clientX + 28; pyT = e.clientY - peek.offsetHeight / 2;
+      if (!peek.classList.contains('on')) { px = pxT; py = pyT; peek.classList.add('on'); }
+      if (!peekRaf) peekRaf = requestAnimationFrame(function step() {
+        const k = RM ? 1 : .2; px += (pxT - px) * k; py += (pyT - py) * k;
+        peek.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;
+        peekRaf = Math.abs(pxT - px) + Math.abs(pyT - py) > .5 ? requestAnimationFrame(step) : 0;
+      });
+    });
+    bookList.addEventListener('pointerleave', peekOff);
+  }
+
+  // ------------------------------------------------------------ news
+  $('.news-list').innerHTML = news.map((n, i) => `<li><button type="button" class="news-card" data-news="${i}"><span class="ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="lazy" decoding="async"></span><span><time datetime="${n.date}">${esc(n.label)}</time><span class="news-t">${esc(n.title)}</span></span></button></li>`).join('');
+  $('.news-list').addEventListener('click', e => {
+    const r = e.target.closest('[data-news]'); if (!r) return; const n = news[+r.dataset.news];
+    reader.open(`<article class="read"><time datetime="${n.date}">${esc(n.label)}</time><h2 id="read-title">${esc(n.title)}</h2><figure><img src="${n.cover}" alt="" width="800" height="1200"></figure>${n.body.map(p => `<p>${esc(p)}</p>`).join('')}<p class="read-src"><a href="${n.url}" target="_blank" rel="noopener">Read on keka.design</a></p></article>`);
+  });
+
+  // ------------------------------------------------------------ notify forms
+  $$('.notify').forEach(f => f.addEventListener('submit', e => {
+    e.preventDefault(); const em = $('input', f), out = $('.status', f);
+    if (!em.checkValidity()) { out.textContent = 'Enter an email address like name@example.com.'; out.dataset.state = 'error'; em.focus(); return; }
+    out.textContent = 'Thank you. This prototype sends nothing; the live store will write to you when it opens.'; out.dataset.state = 'ok';
+  }));
+
+  // ------------------------------------------------------------ menu and in-page links
+  const menuBtn = $('.menu-btn'), menu = $('#menu');
+  function setMenu(o) { if (menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? 'Close' : 'Menu'; document.body.classList.toggle('lock', o); }
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+  $$('a[href^="#"]:not([data-go])').forEach(a => a.addEventListener('click', e => {
+    const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    e.preventDefault(); setMenu(false); t.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+    if (a.classList.contains('skip')) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
+  }));
+
+  // ------------------------------------------------------------ the statement stretches as it arrives
+  const stLines = $$('.st-line'), statement = $('.statement'), sign = $('.sign span');
+  function fitType() {
+    stLines.forEach(l => (l.style.setProperty('--w', 150)));
+    statement.style.fontSize = '100px';
+    const split = statement.clientWidth < 680; statement.classList.toggle('split', split);
+    const parts = split ? $$('.st-part', statement) : stLines;
+    const widest = Math.max(...parts.map(l => { l.style.display = 'inline-block'; const w = l.getBoundingClientRect().width; l.style.display = ''; return w; }));
+    statement.style.fontSize = (100 * statement.clientWidth / widest * .98).toFixed(2) + 'px';
+    fit(sign, $('.foot').clientWidth - 2 * parseFloat(getComputedStyle($('.foot')).paddingLeft));
+    stretch();
+  }
+  function stretch() {
+    stLines.forEach((l, k) => {
+      const r = l.getBoundingClientRect();
+      const t = RM ? 1 : clamp((innerHeight - r.top) / (innerHeight * .62) - k * .12, 0, 1);
+      l.style.setProperty('--w', (52 + 98 * ease(t)).toFixed(1));
+    });
+  }
+  let stRaf = 0;
+  addEventListener('scroll', () => { if (!stRaf) stRaf = requestAnimationFrame(() => { stRaf = 0; stretch(); }); }, { passive: true });
+
+  // ------------------------------------------------------------ start
+  setLook(0);
+  pickFilm();
+  const relayout = () => { layout(); fitType(); };
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { pickFilm(); relayout(); }, 80); });
+  relayout();
+  document.fonts.ready.then(relayout);
+  readScroll(); P = pT; Q = qT; render(true);
+})();
+</script>
+</body>
+</html>
