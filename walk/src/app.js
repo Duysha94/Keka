@@ -18,10 +18,13 @@
   const live = $('#look-live');
 
   // ------------------------------------------------------------ fit type to a width
-  function fit(el, width) {
+  function fit(el, width, wght) {
+    const prev = el.style.fontWeight;
+    if (wght) el.style.fontWeight = wght;
     el.style.fontSize = '100px';
     const w = el.getBoundingClientRect().width || 1;
     el.style.fontSize = (100 * width / w).toFixed(2) + 'px';
+    if (wght) el.style.fontWeight = prev;
   }
 
   // ------------------------------------------------------------ film
@@ -237,7 +240,11 @@
   // ------------------------------------------------------------ bag
   const bagBtn = $('.bag-btn'), bagN = $('.bag-n');
   function saveState() { store.set('keka-walk-bag', bag); store.set('keka-walk-saved', [...saved]); }
-  function renderBagCount() { bagN.textContent = bag.length; }
+  function renderBagCount() {
+    bagN.textContent = bag.length;
+    const held = document.querySelector('.held');
+    if (held) { held.hidden = !bag.length; held.textContent = `Your bag holds ${bag.length} ${bag.length === 1 ? 'piece' : 'pieces'} from the line-up. They stay there on this device.`; }
+  }
   function bump() { bagBtn.classList.remove('bump'); void bagBtn.offsetWidth; bagBtn.classList.add('bump'); }
   function fly(img) {
     if (RM || !img) return bump();
@@ -301,20 +308,12 @@
     $('.dlg-close', bagDlg.el).focus();
   });
 
-  // ------------------------------------------------------------ lookbooks
-  const bookList = $('.book-list');
-  bookList.innerHTML = books.map((b, i) => {
-    const [src, w, h] = b.photos[0];
-    return `<li><button type="button" class="book-row" data-book="${i}" data-cover="${src}" data-ar="${(w / h).toFixed(4)}">
-      <span class="book-n">${pad(i + 1)}</span><span class="book-t">${esc(b.title)}</span>
-      <span class="book-s"><b>${esc(b.season)}</b><span>${esc(b.where)}</span></span>
-      <span class="book-thumb" aria-hidden="true"><img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></span></button></li>`;
-  }).join('');
+  // ------------------------------------------------------------ lookbook viewer
   function openBook(i) {
     const b = books[i];
     viewer.open(`<article class="book"><header class="book-head">
         <h2 id="book-title">${esc(b.title)}</h2><p class="book-meta">${esc(b.season)}${b.where !== 'Lookbook' ? `, ${esc(b.where)}` : ''}</p>
-        <p class="book-text">${esc(b.text)}</p><p class="book-count"><span class="js-at">1</span> of ${b.photos.length}</p>
+        <p class="book-text">${esc(b.text)}</p><p class="book-count"><span class="js-at">01</span> / ${pad(b.photos.length)}</p>
         <div class="book-nav"><button type="button" class="ico js-bprev" aria-label="Previous photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button type="button" class="ico js-bnext" aria-label="Next photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div>
         ${i + 1 < books.length ? `<button type="button" class="next-book" data-next="${i + 1}">Next: ${esc(books[i + 1].title)}</button>` : ''}
       </header><ol class="strip" tabindex="0" aria-label="${esc(b.title)} photographs">
@@ -322,39 +321,195 @@
     const strip = $('.strip', viewer.body), items = $$('li', strip), at = $('.js-at', viewer.body);
     const current = () => { let best = 0, bd = Infinity; const horiz = strip.scrollWidth > strip.clientWidth + 4; items.forEach((li, k) => { const d = horiz ? Math.abs(li.offsetLeft - strip.scrollLeft) : Math.abs(li.offsetTop - viewer.body.scrollTop); if (d < bd) { bd = d; best = k; } }); return best; };
     const step = d => items[clamp(current() + d, 0, items.length - 1)].scrollIntoView({ behavior: RM ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
-    strip.addEventListener('scroll', () => (at.textContent = current() + 1), { passive: true });
+    strip.addEventListener('scroll', () => (at.textContent = pad(current() + 1)), { passive: true });
     $('.js-bprev', viewer.body).addEventListener('click', () => step(-1));
     $('.js-bnext', viewer.body).addEventListener('click', () => step(1));
     strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
   }
-  bookList.addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b) { peekOff(); openBook(+b.dataset.book); } });
   $('#book').addEventListener('click', e => { const n = e.target.closest('[data-next]'); if (n) openBook(+n.dataset.next); });
 
-  // the cover follows the cursor over the list
-  const peek = $('.peek'), peekImg = $('img', peek);
-  let px = 0, py = 0, pxT = 0, pyT = 0, peekRaf = 0;
-  const peekOff = () => peek.classList.remove('on');
-  if (FINE) {
-    bookList.addEventListener('pointermove', e => {
-      const row = e.target.closest('.book-row'); if (!row) return peekOff();
-      if (peekImg.getAttribute('src') !== row.dataset.cover) { peekImg.src = row.dataset.cover; peek.style.width = (row.dataset.ar > 1 ? 340 : 230) + 'px'; }
-      pxT = e.clientX + 28; pyT = e.clientY - peek.offsetHeight / 2;
-      if (!peek.classList.contains('on')) { px = pxT; py = pyT; peek.classList.add('on'); }
-      if (!peekRaf) peekRaf = requestAnimationFrame(function step() {
-        const k = RM ? 1 : .2; px += (pxT - px) * k; py += (pyT - py) * k;
-        peek.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;
-        peekRaf = Math.abs(pxT - px) + Math.abs(pyT - py) > .5 ? requestAnimationFrame(step) : 0;
-      });
-    });
-    bookList.addEventListener('pointerleave', peekOff);
+  // ------------------------------------------------------------ manifesto: the sentence inks itself in
+  const MANI = 'KEKA {DSC02744} treats clothing as a *visual language.* Precise construction {photo-225} meets softer silhouettes, *masculine* meets *feminine,* history {DSC02726} meets the present. Sketched by Kostiantyn Lieontiev, made with Atelier Novikova in Ukraine {photo-216} and shown on runways from London to Harbin {photo-212} _for anyone who wears it._';
+  (() => {
+    let bold = false, ital = false;
+    $('.mani-text').innerHTML = MANI.split(' ').map(tok => {
+      const m = tok.match(/^\{(.+)\}$/);
+      if (m) return `<span class="inl" style="--ar:.6667"><img src="media/photos/${m[1]}.jpg" alt="" width="800" height="1200" loading="lazy" decoding="async"></span>`;
+      if (tok[0] === '*') { bold = true; tok = tok.slice(1); }
+      if (tok[0] === '_') { ital = true; tok = tok.slice(1); }
+      let endB = false, endI = false;
+      if (tok.endsWith('*')) { endB = true; tok = tok.slice(0, -1); }
+      if (tok.endsWith('_')) { endI = true; tok = tok.slice(0, -1); }
+      let h = `<span class="w">${esc(tok)}</span>`;
+      if (bold) h = `<b>${h}</b>`;
+      if (ital) h = `<i>${h}</i>`;
+      if (endB) bold = false; if (endI) ital = false;
+      return h;
+    }).join(' ');
+  })();
+  const maniBits = $$('.mani-text .w, .mani-text .inl');
+  function maniFrame() {
+    const line = innerHeight * .64;
+    for (const el of maniBits) el.classList.toggle('on', RM || el.getBoundingClientRect().top < line);
   }
 
-  // ------------------------------------------------------------ news
-  $('.news-list').innerHTML = news.map((n, i) => `<li><button type="button" class="news-card" data-news="${i}"><span class="ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="lazy" decoding="async"></span><span><time datetime="${n.date}">${esc(n.label)}</time><span class="news-t">${esc(n.title)}</span></span></button></li>`).join('');
-  $('.news-list').addEventListener('click', e => {
-    const r = e.target.closest('[data-news]'); if (!r) return; const n = news[+r.dataset.news];
-    reader.open(`<article class="read"><time datetime="${n.date}">${esc(n.label)}</time><h2 id="read-title">${esc(n.title)}</h2><figure><img src="${n.cover}" alt="" width="800" height="1200"></figure>${n.body.map(p => `<p>${esc(p)}</p>`).join('')}<p class="read-src"><a href="${n.url}" target="_blank" rel="noopener">Read on keka.design</a></p></article>`);
+  // ------------------------------------------------------------ leave only what matters
+  const zoom = $('.zoom'), zFig = $('.z-fig'), zWords = $$('.z-word'), zQuote = $('.z-quote');
+  zFig.style.height = innerWidth < 820 ? 'min(64svh, calc(92vw / .6667))' : 'min(86svh, calc(92vw / .6667))';
+  function zoomFrame() {
+    const r = zoom.getBoundingClientRect(), H = innerHeight;
+    if (r.bottom < 0 || r.top > H) return;
+    const W = zoom.clientWidth, g = clamp(W * .028, 16, 40);
+    const t = RM ? 1 : clamp(-r.top / (zoom.offsetHeight - H), 0, 1);
+    const e = ease(clamp(t / .78, 0, 1));
+    zFig.style.transform = `translate(-50%,-50%) scale(${(.28 + .72 * e).toFixed(4)})`;
+    const wght = Math.round(900 - 760 * e);
+    zWords.forEach(w => (w.style.fontWeight = wght));
+    zWords.forEach((w, k) => {
+      const bw = w.offsetWidth, bh = w.offsetHeight;
+      const x0 = (W - bw) / 2, y0 = H / 2 - bh * 2 + k * bh;
+      const right = k % 2 === 1, low = k > 1;
+      const x1 = right ? W - g - bw : g, y1 = low ? H - bh - (W < 820 ? 120 : 104) : 76;
+      w.style.transformOrigin = `${right ? '100%' : '0'} ${low ? '100%' : '0'}`;
+      w.style.transform = `translate3d(${(x0 + (x1 - x0) * e).toFixed(1)}px,${(y0 + (y1 - y0) * e).toFixed(1)}px,0) scale(${(1 - .36 * e).toFixed(4)})`;
+    });
+    zQuote.style.opacity = clamp((t - .8) / .12, 0, 1).toFixed(3);
+  }
+
+  // ------------------------------------------------------------ the archive: a flight through the lookbooks
+  const arch = $('#lookbooks'), archStage = $('.arch-stage'), world = $('.arch-world');
+  const SP = 2100, PERSP = 900, RATE = 2.4, BOOK0 = 700, FAR = 4300;
+  const PAT = [[-.3, -.08], [.3, .08], [-.19, .25]];
+  const items = [];
+  books.forEach((b, i) => {
+    const D = BOOK0 + i * SP, flip = i % 2 ? -1 : 1;
+    items.push({ kind: 't', i, D, x: 0, y: -.02 });
+    b.photos.slice(0, 3).forEach((ph, k) => items.push({ kind: 'p', i, D: D + 620 + k * 470, x: PAT[k][0] * flip, y: PAT[k][1], ph }));
   });
+  const DEPTH = BOOK0 + books.length * SP + 300;
+  world.setAttribute('aria-hidden', 'true');
+  world.innerHTML = items.map(it => it.kind === 't'
+    ? `<div class="a-item"><p class="a-title">${esc(books[it.i].title)}<small>${esc(books[it.i].season)}</small></p></div>`
+    : `<div class="a-item"><button type="button" class="a-ph" tabindex="-1" data-book="${it.i}" style="--ar:${(it.ph[1] / it.ph[2]).toFixed(4)}"><img data-src="${it.ph[0]}" alt="" width="${it.ph[1]}" height="${it.ph[2]}" decoding="async"></button></div>`).join('');
+  const aEls = $$('.a-item', world);
+  $('.arch-list').innerHTML = books.map((b, i) => `<li><button type="button" data-book-go="${i}">${esc(b.title)}</button></li>`).join('');
+  let AG = null, archTop = 0, cam = 0, camT = 0, archRaf = 0, archLast = 0, curBook = -1, archLoaded = false;
+  function archLayout() {
+    const W = archStage.clientWidth, H = archStage.clientHeight, mob = W < 820;
+    AG = { W, H, mob };
+    arch.style.height = (H + DEPTH / RATE) + 'px';
+    archTop = arch.getBoundingClientRect().top + scrollY;
+    aEls.forEach((el, n) => {
+      const it = items[n];
+      if (it.kind === 'p') {
+        const land = it.ph[1] > it.ph[2];
+        const w = Math.min(W * (mob ? (land ? .72 : .46) : (land ? .3 : .19)), land ? 560 : 340);
+        el.firstChild.style.setProperty('--w', w.toFixed(0) + 'px');
+      } else {
+        const t = el.firstChild; t.style.fontWeight = 900; t.style.fontSize = '100px';
+        const w = t.getBoundingClientRect().width || 1;
+        t.style.fontSize = Math.min(100 * W * .9 / w, W * (mob ? .2 : .15)).toFixed(1) + 'px';
+      }
+    });
+  }
+  function archRead() { if (AG) camT = clamp((scrollY - archTop) * RATE, 0, DEPTH); }
+  function archRender() {
+    const { W, H, mob } = AG;
+    aEls.forEach((el, n) => {
+      const it = items[n], rel = it.D - cam;
+      if (rel > FAR || rel < -PERSP * .5) { if (el._v) { el.style.visibility = 'hidden'; el._v = false; } return; }
+      let o = clamp((FAR - rel) / 1800, 0, 1) * clamp((rel + PERSP * .5) / (PERSP * .38), 0, 1);
+      if (it.kind === 't') {
+        const k = clamp(1 - rel / 4200, 0, 1);
+        el.firstChild.style.fontWeight = Math.round(100 + 800 * k * k);
+        o *= clamp((rel + 200) / 600, 0, 1);
+      }
+      el.style.transform = `translate3d(${(it.x * W * (mob ? .82 : 1)).toFixed(1)}px,${(it.y * H).toFixed(1)}px,${(-rel).toFixed(1)}px)`;
+      el.style.opacity = o.toFixed(3);
+      if (!el._v) { el.style.visibility = 'visible'; el._v = true; }
+    });
+    let c = 0;
+    for (let i = 0; i < books.length; i++) if (cam >= BOOK0 + i * SP - 1100) c = i;
+    if (c !== curBook) setBook(c);
+    $('.arch-bar span').style.transform = `scaleX(${clamp(cam / (DEPTH - 300), 0, 1).toFixed(4)})`;
+  }
+  function setBook(i) {
+    curBook = i; const b = books[i];
+    $('.arch-n').textContent = pad(i + 1);
+    $('.arch-t b').textContent = b.title;
+    $('.arch-t span').textContent = b.where === 'Lookbook' ? `${b.season}, lookbook` : `${b.season}, ${b.where}`;
+    $$('.arch-list button').forEach((x, k) => x.setAttribute('aria-current', String(k === i)));
+  }
+  function archKick() { if (!archRaf) { archLast = performance.now(); archRaf = requestAnimationFrame(archTick); } }
+  function archTick(t) {
+    const dt = Math.min(64, t - archLast); archLast = t;
+    cam += (camT - cam) * (RM ? 1 : 1 - Math.exp(-dt * .007));
+    if (Math.abs(camT - cam) < .5) cam = camT;
+    archRender();
+    archRaf = cam !== camT ? requestAnimationFrame(archTick) : 0;
+  }
+  function archLoad() {
+    if (archLoaded) return;
+    const r = arch.getBoundingClientRect();
+    if (r.top > innerHeight * 2.5 || r.bottom < -innerHeight) return;
+    archLoaded = true;
+    $$('img[data-src]', world).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+  }
+  world.addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b) openBook(+b.dataset.book); });
+  $('.arch-open').addEventListener('click', () => openBook(curBook));
+  $('.arch-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-book-go]'); if (!b) return;
+    scrollTo({ top: archTop + (BOOK0 + +b.dataset.bookGo * SP - 300) / RATE, behavior: RM ? 'auto' : 'smooth' });
+  });
+
+  // ------------------------------------------------------------ news: cards stacked on black
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dateHtml = d => { const [y, m, dd] = d.split('-'); return `${dd ? `${dd}.${m}` : MON[+m - 1]}<br>${y}`; };
+  const excerpt = s => (s.length > 230 ? s.slice(0, s.lastIndexOf(' ', 226)) + '…' : s);
+  $('.stack').innerHTML = news.map((n, i) => `<li class="card"><article class="card-in" aria-labelledby="nt-${i}">
+      <div class="card-text"><p class="lbl card-no">${pad(i + 1)} / ${pad(news.length)}</p>
+        <p class="card-date"><time datetime="${n.date}">${dateHtml(n.date)}</time></p>
+        <div class="card-body"><h3 class="card-t" id="nt-${i}">${esc(n.title)}</h3><p class="card-x">${esc(excerpt(n.body[0]))}</p>
+        <button type="button" class="pill card-read" data-news="${i}">Read the story</button></div></div>
+      <figure class="card-ph"><img src="${n.cover}" alt="" width="800" height="1200" style="--ar:.6667" loading="lazy" decoding="async"></figure></article></li>`).join('');
+  const cards = $$('.card-in');
+  function stackFrame() {
+    const H = innerHeight;
+    cards.forEach((c, k) => {
+      const next = cards[k + 1]; if (!next) return;
+      const p = clamp(1 - next.getBoundingClientRect().top / H, 0, 1);
+      c.style.transform = p > 0 ? `scale(${(1 - .07 * p).toFixed(4)})` : '';
+      c.style.setProperty('--dim', (.6 * p).toFixed(3));
+    });
+  }
+  $('.stack').addEventListener('click', e => {
+    const r = e.target.closest('[data-news]'); if (!r) return; const n = news[+r.dataset.news];
+    reader.open(`<article class="read"><time datetime="${n.date}">${n.label}</time><h2 id="read-title">${esc(n.title)}</h2><figure><img src="${n.cover}" alt="" width="800" height="1200"></figure>${n.body.map(p => `<p>${esc(p)}</p>`).join('')}<p class="read-src"><a href="${n.url}" target="_blank" rel="noopener">Read on keka.design</a></p></article>`);
+  });
+
+  // ------------------------------------------------------------ store: a line that runs with your scroll
+  const half = '<span>Coming soon</span><i>be like keka</i><span>The store</span><i>opens soon</i>';
+  $('.marq-in').innerHTML = half + half;
+  const shop = $('.shop');
+  let marqAnim = null, mv = 1, mraf = 0;
+  function marqKick(dy) {
+    if (RM) return;
+    marqAnim = marqAnim || $('.marq-in').getAnimations()[0];
+    if (!marqAnim) return;
+    const r = shop.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    mv = clamp(1 + dy * .14, -6, 8);
+    if (!mraf) mraf = requestAnimationFrame(function step() {
+      mv += (1 - mv) * .05; marqAnim.playbackRate = mv;
+      if (Math.abs(mv - 1) > .02) mraf = requestAnimationFrame(step); else { marqAnim.playbackRate = 1; mraf = 0; }
+    });
+  }
+
+  // ------------------------------------------------------------ footer: KEKA thickens as it is uncovered
+  const foot = $('.foot'), footMark = $('.foot-mark span'), mainEl = $('main');
+  function footFrame() {
+    const rev = clamp((innerHeight - mainEl.getBoundingClientRect().bottom) / foot.offsetHeight, 0, 1);
+    footMark.style.fontWeight = Math.round(100 + 800 * (RM ? 1 : rev));
+  }
 
   // ------------------------------------------------------------ notify forms
   $$('.notify').forEach(f => f.addEventListener('submit', e => {
@@ -371,39 +526,31 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
   $$('a[href^="#"]:not([data-go])').forEach(a => a.addEventListener('click', e => {
     const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
-    e.preventDefault(); setMenu(false); t.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+    e.preventDefault(); setMenu(false); scrollTo({ top: t.getBoundingClientRect().top + scrollY, behavior: RM ? 'auto' : 'smooth' });
     if (a.classList.contains('skip')) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
   }));
 
-  // ------------------------------------------------------------ the statement stretches as it arrives
-  const stLines = $$('.st-line'), statement = $('.statement'), sign = $('.sign span');
-  function fitType() {
-    stLines.forEach(l => (l.style.setProperty('--w', 150)));
-    statement.style.fontSize = '100px';
-    const split = statement.clientWidth < 680; statement.classList.toggle('split', split);
-    const parts = split ? $$('.st-part', statement) : stLines;
-    const widest = Math.max(...parts.map(l => { l.style.display = 'inline-block'; const w = l.getBoundingClientRect().width; l.style.display = ''; return w; }));
-    statement.style.fontSize = (100 * statement.clientWidth / widest * .98).toFixed(2) + 'px';
-    fit(sign, $('.foot').clientWidth - 2 * parseFloat(getComputedStyle($('.foot')).paddingLeft));
-    stretch();
-  }
-  function stretch() {
-    stLines.forEach((l, k) => {
-      const r = l.getBoundingClientRect();
-      const t = RM ? 1 : clamp((innerHeight - r.top) / (innerHeight * .62) - k * .12, 0, 1);
-      l.style.setProperty('--w', (52 + 98 * ease(t)).toFixed(1));
-    });
-  }
-  let stRaf = 0;
-  addEventListener('scroll', () => { if (!stRaf) stRaf = requestAnimationFrame(() => { stRaf = 0; stretch(); }); }, { passive: true });
+  // ------------------------------------------------------------ page scroll effects
+  let pageRaf = 0, lastY = scrollY;
+  function pageFrame() { pageRaf = 0; maniFrame(); zoomFrame(); stackFrame(); footFrame(); archLoad(); }
+  addEventListener('scroll', () => {
+    const dy = scrollY - lastY; lastY = scrollY;
+    marqKick(dy); archRead(); archKick();
+    if (!pageRaf) pageRaf = requestAnimationFrame(pageFrame);
+  }, { passive: true });
 
   // ------------------------------------------------------------ start
   setLook(0);
   pickFilm();
-  const relayout = () => { layout(); fitType(); };
+  const relayout = () => {
+    layout(); archLayout();
+    fit($('.foot-mark span'), foot.clientWidth - 2 * parseFloat(getComputedStyle(foot).paddingLeft), 900);
+    archRead(); cam = camT; archRender(); pageFrame();
+  };
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { pickFilm(); relayout(); }, 80); });
   relayout();
-  document.fonts.ready.then(relayout);
+  Promise.all(['900 100px Montserrat', '100 100px Montserrat', 'italic 200 100px Montserrat'].map(f => document.fonts.load(f))).then(relayout, () => {});
+  addEventListener('load', relayout);
   readScroll(); P = pT; Q = qT; render(true);
 })();
