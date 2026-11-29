@@ -618,6 +618,19 @@ final class Importer {
 			update_post_meta( $home, '_keka_page', 'home' );
 			$this->log[] = __( 'Home page created from KEKA blocks.', 'keka-core' );
 		}
+		if ( false === get_option( 'keka_previous_reading' ) ) {
+			// The front page and the posts page as they were, so KEKA → Setup can put them back.
+			add_option(
+				'keka_previous_reading',
+				array(
+					'show_on_front'  => (string) get_option( 'show_on_front' ),
+					'page_on_front'  => (int) get_option( 'page_on_front' ),
+					'page_for_posts' => (int) get_option( 'page_for_posts' ),
+				),
+				'',
+				false
+			);
+		}
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', $home );
 

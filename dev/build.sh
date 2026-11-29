@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Installable archives from the committed files: dist/keka-<version>.zip (theme) and
+# dist/keka-core-<version>.zip (plugin). Each holds exactly one folder, as WordPress expects.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+if [ -n "$(git status --porcelain -- themes/keka plugins/keka-core)" ]; then
+  echo "themes/keka or plugins/keka-core has uncommitted changes; commit them first." >&2
+  exit 1
+fi
+THEME_V="$(sed -n 's/^Version:[[:space:]]*//p' themes/keka/style.css | head -1)"
+PLUGIN_V="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' plugins/keka-core/keka-core.php | head -1)"
+CONST_V="$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" plugins/keka-core/keka-core.php)"
+if [ "$PLUGIN_V" != "$CONST_V" ]; then
+  echo "Plugin header says $PLUGIN_V but VERSION says $CONST_V." >&2
+  exit 1
+fi
+mkdir -p dist
+rm -f "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"
+git archive --format=zip --prefix=keka/ -o "dist/keka-$THEME_V.zip" HEAD:themes/keka
+git archive --format=zip --prefix=keka-core/ -o "dist/keka-core-$PLUGIN_V.zip" HEAD:plugins/keka-core
+for f in "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"; do
+  (cd dist && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
+  echo "$f  $(du -h "$f" | cut -f1)  $(unzip -l "$f" | tail -1 | awk '{print $2}') files"
+done

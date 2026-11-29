@@ -6,3 +6,5 @@ node_modules/
 dist/*.zip
 .tools/
 composer.lock
+dist/*.sha256
+.wp-clean/

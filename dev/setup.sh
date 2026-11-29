@@ -33,8 +33,11 @@ define( 'DISALLOW_FILE_EDIT', true );
 PHP
 fi
 $WP core is-installed 2>/dev/null || $WP core install --url="$URL" --title="KEKA" --admin_user=admin --admin_password=admin --admin_email=dev@keka.local --skip-email
-ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"
-ln -sfn "$ROOT/plugins/keka-core" "$WP_DIR/site/wp-content/plugins/keka-core"
+# KEKA_LINK=0 leaves the theme and the plugin out (a clean site to install the zips on).
+if [ "${KEKA_LINK:-1}" = "1" ]; then
+  ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"
+  ln -sfn "$ROOT/plugins/keka-core" "$WP_DIR/site/wp-content/plugins/keka-core"
+fi
 # Downloads go through curl (system CA bundle); WordPress's own HTTP client may not trust the proxy.
 for p in woocommerce; do
   if [ ! -d "$WP_DIR/site/wp-content/plugins/$p" ]; then

@@ -6,7 +6,8 @@
  * @package Keka
  */
 
-$keka_root = dirname( __DIR__ ) . '/.wp/site';
+$keka_dir  = (string) getenv( 'WP_DIR' );
+$keka_root = ( '' !== $keka_dir ? $keka_dir : dirname( __DIR__ ) . '/.wp' ) . '/site';
 $keka_path = (string) parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
 $keka_file = $keka_root . $keka_path;
 

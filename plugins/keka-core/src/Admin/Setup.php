@@ -26,6 +26,7 @@ final class Setup {
 	public static function register(): void {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		add_action( 'admin_post_keka_restore_about', array( self::class, 'restore_about' ) );
+		add_action( 'admin_post_keka_restore_reading', array( self::class, 'restore_reading' ) );
 	}
 
 	/**
@@ -104,6 +105,28 @@ final class Setup {
 				</form>
 			<?php endif; ?>
 
+			<?php $prev = get_option( 'keka_previous_reading' ); ?>
+			<?php if ( is_array( $prev ) ) : ?>
+				<h2><?php esc_html_e( 'Previous front page', 'keka-core' ); ?></h2>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'keka_restore_reading' ); ?>
+					<input type="hidden" name="action" value="keka_restore_reading">
+					<p>
+						<?php
+						$front = (int) ( $prev['page_on_front'] ?? 0 );
+						$posts = (int) ( $prev['page_for_posts'] ?? 0 );
+						printf(
+							/* translators: 1: previous front page, 2: previous posts page */
+							esc_html__( 'Before the setup the front page was %1$s and the posts page was %2$s. Nothing was deleted; this puts both back.', 'keka-core' ),
+							'<strong>' . esc_html( 'page' === ( $prev['show_on_front'] ?? '' ) && $front ? get_the_title( $front ) : __( 'the latest posts', 'keka-core' ) ) . '</strong>',
+							'<strong>' . esc_html( $posts ? get_the_title( $posts ) : __( 'not set', 'keka-core' ) ) . '</strong>'
+						);
+						?>
+					</p>
+					<?php submit_button( __( 'Restore the previous front page', 'keka-core' ), 'secondary', 'submit', false ); ?>
+				</form>
+			<?php endif; ?>
+
 			<?php $subs = (array) get_option( 'keka_subscribers', array() ); ?>
 			<?php if ( $subs ) : ?>
 				<h2><?php esc_html_e( 'Newsletter sign-ups', 'keka-core' ); ?></h2>
@@ -129,6 +152,25 @@ final class Setup {
 			)
 		);
 		return $found ? (int) $found[0] : 0;
+	}
+
+	/**
+	 * Put the front page and the posts page back as they were before the setup.
+	 */
+	public static function restore_reading(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'keka-core' ), 403 );
+		}
+		check_admin_referer( 'keka_restore_reading' );
+		$prev = get_option( 'keka_previous_reading' );
+		if ( is_array( $prev ) ) {
+			update_option( 'show_on_front', 'page' === ( $prev['show_on_front'] ?? '' ) ? 'page' : 'posts' );
+			update_option( 'page_on_front', (int) ( $prev['page_on_front'] ?? 0 ) );
+			update_option( 'page_for_posts', (int) ( $prev['page_for_posts'] ?? 0 ) );
+			delete_option( 'keka_previous_reading' );
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
+		exit;
 	}
 
 	/**

@@ -25,6 +25,91 @@ final class Shop {
 		add_filter( 'woocommerce_is_purchasable', array( self::class, 'purchasable' ), 20 );
 		add_filter( 'woocommerce_variation_is_purchasable', array( self::class, 'purchasable' ), 20 );
 		add_filter( 'body_class', array( self::class, 'body_class' ) );
+		add_filter( 'wp_sitemaps_post_types', array( self::class, 'sitemap_types' ) );
+		add_filter( 'wp_sitemaps_taxonomies', array( self::class, 'sitemap_types' ) );
+		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'sitemap_pages' ), 10, 2 );
+		add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', array( self::class, 'shop_pages' ) );
+		add_filter( 'wpseo_sitemap_exclude_post_type', array( self::class, 'sitemap_exclude' ), 10, 2 );
+		add_filter( 'wpseo_sitemap_exclude_taxonomy', array( self::class, 'sitemap_exclude' ), 10, 2 );
+		add_action( 'pre_get_posts', array( self::class, 'search' ) );
+	}
+
+	/**
+	 * Closed shop: no pieces, categories or tags in the site map (WordPress and Yoast).
+	 *
+	 * @param array<string, mixed> $types Post types or taxonomies by name.
+	 * @return array<string, mixed>
+	 */
+	public static function sitemap_types( array $types ): array {
+		if ( self::open() ) {
+			return $types;
+		}
+		unset( $types['product'], $types['product_cat'], $types['product_tag'] );
+		return $types;
+	}
+
+	/**
+	 * Closed shop: the shop, bag, checkout and account pages stay out of the site map.
+	 *
+	 * @param array<string, mixed> $args      Query arguments.
+	 * @param string               $post_type Post type.
+	 * @return array<string, mixed>
+	 */
+	public static function sitemap_pages( array $args, string $post_type ): array {
+		if ( 'page' === $post_type ) {
+			$args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? array() ), self::shop_pages() );
+		}
+		return $args;
+	}
+
+	/**
+	 * The WooCommerce pages while the shop is closed (none while it is open).
+	 *
+	 * @param int[] $ids Already excluded.
+	 * @return int[]
+	 */
+	public static function shop_pages( array $ids = array() ): array {
+		if ( self::open() || ! function_exists( 'wc_get_page_id' ) ) {
+			return $ids;
+		}
+		foreach ( array( 'shop', 'cart', 'checkout', 'myaccount' ) as $page ) {
+			$id = wc_get_page_id( $page );
+			if ( $id > 0 ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Closed shop: Yoast leaves the shop out of its site map.
+	 *
+	 * @param bool   $exclude Excluded.
+	 * @param string $name    Post type or taxonomy.
+	 */
+	public static function sitemap_exclude( bool $exclude, string $name ): bool {
+		return $exclude || ( ! self::open() && in_array( $name, array( 'product', 'product_cat', 'product_tag' ), true ) );
+	}
+
+	/**
+	 * Closed shop: site search shows no pieces to visitors.
+	 *
+	 * @param \WP_Query $query Query.
+	 */
+	public static function search( \WP_Query $query ): void {
+		if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() || self::visible() ) {
+			return;
+		}
+		$types = $query->get( 'post_type' );
+		$types = $types && 'any' !== $types ? (array) $types : get_post_types( array( 'exclude_from_search' => false ) );
+		$query->set( 'post_type', array_values( array_diff( $types, array( 'product', 'product_variation' ) ) ) );
+	}
+
+	/**
+	 * The shop is open to everyone (not only to the people who manage it).
+	 */
+	public static function open(): bool {
+		return class_exists( 'WooCommerce' ) && (bool) Settings::get( 'shop_open' );
 	}
 
 	/**
