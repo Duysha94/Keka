@@ -31,6 +31,7 @@ final class Settings {
 			'poster_desktop' => 0,
 			'poster_mobile'  => 0,
 			'newsletter'     => '',
+			'mailpoet_list'  => 0,
 			'instagram'      => 'https://www.instagram.com/keka_fashion/',
 			'facebook'       => 'https://www.facebook.com/kekabrand',
 		);
@@ -90,13 +91,17 @@ final class Settings {
 	public static function sanitize( mixed $input ): array {
 		$in  = is_array( $input ) ? $input : array();
 		$out = self::defaults();
-		foreach ( array( 'shop_open', 'curtain' ) as $key ) {
-			$out[ $key ] = ! empty( $in[ $key ] );
+		$out['curtain'] = ! empty( $in['curtain'] );
+		// The shop switch is WooCommerce's site visibility; only the settings form changes it.
+		if ( isset( $in['shop_form'] ) && class_exists( 'WooCommerce' ) ) {
+			Shop::set_open( ! empty( $in['shop_open'] ) );
 		}
+		$out['shop_open'] = Shop::open();
 		foreach ( array( 'film_desktop', 'film_mobile', 'poster_desktop', 'poster_mobile' ) as $key ) {
 			$out[ $key ] = absint( $in[ $key ] ?? 0 );
 		}
-		$out['newsletter'] = sanitize_text_field( (string) ( $in['newsletter'] ?? '' ) );
+		$out['newsletter']    = sanitize_text_field( (string) ( $in['newsletter'] ?? '' ) );
+		$out['mailpoet_list'] = absint( $in['mailpoet_list'] ?? 0 );
 		foreach ( array( 'instagram', 'facebook' ) as $key ) {
 			$out[ $key ] = esc_url_raw( (string) ( $in[ $key ] ?? '' ) );
 		}
@@ -132,8 +137,9 @@ final class Settings {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Shop is open', 'keka-core' ); ?></th>
 						<td>
-							<label><input type="checkbox" name="<?php echo esc_attr( $name( 'shop_open' ) ); ?>" value="1" <?php checked( $v['shop_open'] ); ?>> <?php esc_html_e( 'Show the shop, prices and the bag to every visitor', 'keka-core' ); ?></label>
-							<p class="description"><?php esc_html_e( 'While this is off, visitors see no shop at all: no menu item, no prices, no bag, and the shop pages lead to the home page. You and the shop managers still see everything, so the shop can be filled and checked before it opens.', 'keka-core' ); ?></p>
+							<input type="hidden" name="<?php echo esc_attr( $name( 'shop_form' ) ); ?>" value="1">
+							<label><input type="checkbox" name="<?php echo esc_attr( $name( 'shop_open' ) ); ?>" value="1" <?php checked( Shop::open() ); ?><?php disabled( ! class_exists( 'WooCommerce' ) ); ?>> <?php esc_html_e( 'Show the shop, prices and the bag to every visitor', 'keka-core' ); ?></label>
+							<p class="description"><?php esc_html_e( 'This is WooCommerce\'s own switch (WooCommerce → Settings → Site visibility). While it is off, visitors see the Coming soon page on every shop page, and no prices or bag anywhere. You and the shop managers see everything, so the shop can be filled and checked before it opens. The text of the Coming soon page is edited like any page: Pages → Coming soon.', 'keka-core' ); ?></p>
 						</td>
 					</tr>
 				</table>
@@ -163,7 +169,20 @@ final class Settings {
 					<tr>
 						<th scope="row"><label for="keka-newsletter"><?php esc_html_e( 'Newsletter form shortcode', 'keka-core' ); ?></label></th>
 						<td><input id="keka-newsletter" class="regular-text code" type="text" name="<?php echo esc_attr( $name( 'newsletter' ) ); ?>" value="<?php echo esc_attr( $v['newsletter'] ); ?>" placeholder="[mc4wp_form id=&quot;123&quot;]">
-							<p class="description"><?php esc_html_e( 'For example the form of Mailchimp for WordPress. Empty: the sign-up field shows, and the address is sent to the site e-mail.', 'keka-core' ); ?></p></td>
+							<p class="description"><?php esc_html_e( 'Leave empty to use the site\'s own sign-up field (recommended). A shortcode puts another plugin\'s form in its place.', 'keka-core' ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="keka-mailpoet"><?php esc_html_e( 'MailPoet list', 'keka-core' ); ?></label></th>
+						<td>
+							<?php $lists = Newsletter::lists(); ?>
+							<select id="keka-mailpoet" name="<?php echo esc_attr( $name( 'mailpoet_list' ) ); ?>"<?php disabled( ! $lists ); ?>>
+								<option value="0"><?php esc_html_e( '— Keep sign-ups on the site —', 'keka-core' ); ?></option>
+								<?php foreach ( $lists as $list_id => $list_name ) : ?>
+									<option value="<?php echo esc_attr( (string) $list_id ); ?>" <?php selected( (int) $v['mailpoet_list'], $list_id ); ?>><?php echo esc_html( $list_name ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p class="description"><?php esc_html_e( 'Sign-ups from the site\'s field go to this MailPoet list; MailPoet sends them its confirmation letter. Without a list they are listed in KEKA → Setup.', 'keka-core' ); ?></p>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="keka-instagram">Instagram</label></th>

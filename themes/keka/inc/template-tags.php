@@ -66,23 +66,29 @@ function keka_shop_on(): bool {
  * @param array<string, mixed> $args Menu arguments.
  */
 function keka_menu_fallback( array $args = array() ): void {
-	$links = array();
-	if ( keka_shop_on() && function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) > 0 ) {
-		$links[] = array( __( 'Shop', 'keka' ), get_permalink( wc_get_page_id( 'shop' ) ) );
+	$ids = array();
+	if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) > 0 ) {
+		$ids[] = wc_get_page_id( 'shop' );
 	}
-	if ( post_type_exists( 'keka_collection' ) ) {
-		$links[] = array( __( 'Collections', 'keka' ), get_post_type_archive_link( 'keka_collection' ) );
-	}
-	$about = get_page_by_path( 'about' );
-	if ( $about instanceof WP_Post ) {
-		$links[] = array( __( 'About', 'keka' ), get_permalink( $about ) );
+	foreach ( array( 'collections', 'about' ) as $role ) {
+		$found = get_posts(
+			array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'meta_key'       => '_keka_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- only until a menu is set.
+				'meta_value'     => $role, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+				'fields'         => 'ids',
+				'posts_per_page' => 1,
+			)
+		);
+		$ids   = array_merge( $ids, $found );
 	}
 	if ( (int) get_option( 'page_for_posts' ) ) {
-		$links[] = array( __( 'News', 'keka' ), get_permalink( (int) get_option( 'page_for_posts' ) ) );
+		$ids[] = (int) get_option( 'page_for_posts' );
 	}
 	echo '<ul class="' . esc_attr( (string) ( $args['menu_class'] ?? 'nav-list' ) ) . '">';
-	foreach ( $links as [ $label, $href ] ) {
-		printf( '<li><a href="%s">%s</a></li>', esc_url( (string) $href ), esc_html( $label ) );
+	foreach ( array_unique( array_map( 'intval', $ids ) ) as $id ) {
+		printf( '<li><a href="%s">%s</a></li>', esc_url( (string) get_permalink( $id ) ), esc_html( get_the_title( $id ) ) );
 	}
 	echo '</ul>';
 }
@@ -148,21 +154,23 @@ function keka_words( string $text ): string {
 /**
  * News as full-screen cards laid one over the other.
  *
- * @param WP_Post[] $posts Stories.
+ * @param WP_Post[] $posts  Stories.
+ * @param int       $total  Stories in all (for the counter); 0: these.
+ * @param int       $offset Stories on the pages before this one.
  */
-function keka_news_cards( array $posts ): void {
-	$total = count( $posts );
-	foreach ( $posts as $i => $post ) {
+function keka_news_cards( array $posts, int $total = 0, int $offset = 0 ): void {
+	$total = $total ? $total : count( $posts );
+	foreach ( array_values( $posts ) as $i => $post ) {
 		$link  = get_permalink( $post );
 		$thumb = (int) get_post_thumbnail_id( $post );
 		?>
 		<li class="card"><article class="card-in" aria-labelledby="nt-<?php echo esc_attr( (string) $post->ID ); ?>">
 			<div class="card-text">
-				<p class="t-xs card-no"><?php echo esc_html( sprintf( '%02d / %02d', $i + 1, $total ) ); ?></p>
+				<p class="t-xs card-no"><?php echo esc_html( sprintf( '%02d / %02d', $offset + $i + 1, $total ) ); ?></p>
 				<p class="card-date"><time datetime="<?php echo esc_attr( get_the_date( 'c', $post ) ); ?>"><?php echo keka_date_lines( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></time></p>
 				<h2 class="card-t" id="nt-<?php echo esc_attr( (string) $post->ID ); ?>"><a href="<?php echo esc_url( (string) $link ); ?>"><?php echo esc_html( get_the_title( $post ) ); ?></a></h2>
 				<p class="card-x"><?php echo esc_html( keka_excerpt( $post ) ); ?></p>
-				<a class="btn" href="<?php echo esc_url( (string) $link ); ?>" tabindex="-1" aria-hidden="true"><?php esc_html_e( 'Read the story', 'keka' ); ?></a>
+				<a class="btn" href="<?php echo esc_url( (string) $link ); ?>" tabindex="-1" aria-hidden="true"><?php keka_e( 'read_story' ); ?></a>
 			</div>
 			<?php if ( $thumb ) : ?>
 				<figure class="card-ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $thumb ) ); ?>"><?php keka_the_image( $thumb, 'large', array( 'alt' => '' ) ); ?></figure>
@@ -235,10 +243,93 @@ function keka_newsletter_form( string $id_prefix ): void {
 	?>
 	<form class="notify" novalidate>
 		<label class="vh" for="<?php echo esc_attr( $id_prefix ); ?>-email"><?php esc_html_e( 'Email', 'keka' ); ?></label>
-		<input id="<?php echo esc_attr( $id_prefix ); ?>-email" type="email" name="email" autocomplete="email" required placeholder="<?php esc_attr_e( 'Email address', 'keka' ); ?>">
+		<input id="<?php echo esc_attr( $id_prefix ); ?>-email" type="email" name="email" autocomplete="email" required placeholder="<?php echo esc_attr( keka_t( 'email_ph' ) ); ?>">
 		<input class="vh" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-		<button type="submit"><?php esc_html_e( 'Subscribe', 'keka' ); ?></button>
+		<button type="submit"><?php keka_e( 'subscribe' ); ?></button>
 		<p class="status" role="status"></p>
 	</form>
 	<?php
+}
+
+/**
+ * Draw a KEKA block outside the editor (archive templates), with its defaults.
+ *
+ * @param string               $name  Block name without the namespace.
+ * @param array<string, mixed> $attrs Attributes.
+ */
+function keka_block( string $name, array $attrs = array() ): void {
+	if ( class_exists( '\Keka\Core\Blocks' ) ) {
+		echo \Keka\Core\Blocks::render( $name, $attrs ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own template part, escaped inside.
+	}
+}
+
+/**
+ * The attributes of the first block of a kind on a page (so an archive can draw it as the page says).
+ *
+ * @param int    $page_id Page.
+ * @param string $name    Block name without the namespace.
+ * @return array<string, mixed>|null
+ */
+function keka_block_attrs( int $page_id, string $name ): ?array {
+	if ( ! $page_id ) {
+		return null;
+	}
+	foreach ( parse_blocks( (string) get_post_field( 'post_content', $page_id ) ) as $block ) {
+		if ( 'keka/' . $name === $block['blockName'] ) {
+			return (array) $block['attrs'];
+		}
+	}
+	return null;
+}
+
+/**
+ * The blocks of a page, drawn (for archives that show a page: news, shop).
+ *
+ * @param int $page_id Page.
+ */
+function keka_page_blocks( int $page_id ): string {
+	$content = $page_id ? (string) get_post_field( 'post_content', $page_id ) : '';
+	return has_blocks( $content ) ? do_shortcode( do_blocks( $content ) ) : '';
+}
+
+/**
+ * Page links under a list.
+ *
+ * @param WP_Query|null $query The list; empty: the main one.
+ */
+function keka_pager( ?WP_Query $query = null ): void {
+	$query = $query ? $query : $GLOBALS['wp_query'];
+	$links = paginate_links(
+		array(
+			'type'      => 'array',
+			'total'     => (int) $query->max_num_pages,
+			'current'   => max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) ),
+			'prev_text' => keka_t( 'prev_page' ),
+			'next_text' => keka_t( 'next_page' ),
+		)
+	);
+	if ( $links ) {
+		echo '<nav class="pager" aria-label="' . esc_attr__( 'Pages', 'keka' ) . '">' . wp_kses_post( implode( '', $links ) ) . '</nav>';
+	}
+}
+
+/**
+ * Where the collections live: the Collections page, else the collections archive.
+ */
+function keka_collections_url(): string {
+	$pages = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'meta_key'       => '_keka_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one small lookup, cached by WordPress.
+			'meta_value'     => 'collections', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+			'fields'         => 'ids',
+			'posts_per_page' => 1,
+		)
+	);
+	if ( $pages ) {
+		return (string) get_permalink( (int) $pages[0] );
+	}
+	$archive = post_type_exists( 'keka_collection' ) ? get_post_type_archive_link( 'keka_collection' ) : false;
+	return $archive ? (string) $archive : home_url( '/' );
 }

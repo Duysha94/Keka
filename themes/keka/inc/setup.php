@@ -17,6 +17,8 @@ add_action(
 		add_theme_support( 'responsive-embeds' );
 		add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 		add_theme_support( 'editor-styles' );
+		// KEKA Core shows the theme's own Coming soon page while the store is closed (coming-soon.php).
+		add_theme_support( 'keka-coming-soon' );
 		add_editor_style( 'assets/css/editor.css' );
 		add_theme_support(
 			'woocommerce',

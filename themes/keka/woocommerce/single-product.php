@@ -1,6 +1,8 @@
 <?php
 /**
  * One piece: photographs on the left, the choice on the right.
+ * Pieces chosen by one attribute (sizes) use the theme's form; any other kind of piece
+ * (several attributes, grouped, external) uses WooCommerce's own form, drawn in the same manner.
  *
  * @package Keka
  */
@@ -13,57 +15,60 @@ while ( have_posts() ) :
 	if ( ! $keka_p ) {
 		continue;
 	}
+	$GLOBALS['product'] = $keka_p; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WooCommerce's templates and hooks read the global product.
 	$keka_ids   = array_values( array_filter( array_merge( array( (int) $keka_p->get_image_id() ), $keka_p->get_gallery_image_ids() ) ) );
 	$keka_cats  = wc_get_product_terms( $keka_p->get_id(), 'product_cat' );
 	$keka_cat   = $keka_cats ? $keka_cats[0] : null;
-	$keka_sizes = keka_sizes( $keka_p );
+	$keka_piece = class_exists( '\Keka\Core\Shop' ) ? \Keka\Core\Shop::piece( $keka_p->get_id() ) : null;
+	$keka_sizes = $keka_piece ? (array) $keka_piece['sizes'] : array();
+	$keka_own   = $keka_piece && ( $keka_p->is_type( 'simple' ) || $keka_sizes );
 	$keka_look  = keka_look_of( $keka_p->get_id() );
 	$keka_lcoll = $keka_look['look'] ? (int) get_post_meta( $keka_look['look']->ID, 'keka_collection', true ) : 0;
 	$keka_mate  = $keka_look['others'] ? wc_get_product( $keka_look['others'][0] ) : null;
-	$keka_shop  = keka_shop_on() && $keka_p->is_purchasable();
+	$keka_buy   = keka_shop_on() && $keka_p->is_purchasable();
+	$keka_shop  = (string) get_permalink( wc_get_page_id( 'shop' ) );
 	?>
 	<main id="content" data-page="product">
-		<div class="pdp">
+		<?php do_action( 'woocommerce_before_single_product' ); ?>
+		<div id="product-<?php the_ID(); ?>" <?php wc_product_class( 'pdp', $keka_p ); ?>>
 			<div class="gal">
 				<?php foreach ( $keka_ids as $keka_i => $keka_id ) : ?>
 					<?php if ( keka_is_cutout( $keka_id ) ) : ?>
 						<figure class="pack">
-						<?php
-						keka_the_image(
-							$keka_id,
-							'full',
-							array(
-								'alt'     => 0 === $keka_i ? $keka_p->get_name() : '',
-								'loading' => $keka_i ? 'lazy' : 'eager',
-							)
-						);
-						?>
-												</figure>
+							<?php
+							keka_the_image(
+								$keka_id,
+								'full',
+								array(
+									'alt'     => 0 === $keka_i ? $keka_p->get_name() : '',
+									'loading' => $keka_i ? 'lazy' : 'eager',
+								)
+							);
+							?>
+						</figure>
 					<?php else : ?>
 						<figure class="shot" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => $keka_p->get_name() ) ); ?></figure>
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</div>
-			<div class="panel"><div class="panel-in">
-				<p class="crumbs t-xs"><a href="<?php echo esc_url( (string) get_permalink( wc_get_page_id( 'shop' ) ) ); ?>"><?php esc_html_e( 'Shop', 'keka' ); ?></a>
-				<?php
-				if ( $keka_cat ) :
-					?>
-					<span>/</span><a href="<?php echo esc_url( (string) get_term_link( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a><?php endif; ?></p>
-				<h1><?php echo esc_html( $keka_p->get_name() ); ?></h1>
-				<?php
-				if ( keka_shop_on() ) :
-					?>
-					<div class="price"><?php echo wp_kses_post( $keka_p->get_price_html() ); ?></div><?php endif; ?>
+			<div class="panel"><div class="panel-in summary">
+				<p class="crumbs t-xs"><a href="<?php echo esc_url( $keka_shop ); ?>"><?php keka_e( 'shop' ); ?></a><?php if ( $keka_cat ) : ?><span>/</span><a href="<?php echo esc_url( (string) get_term_link( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a><?php endif; ?></p>
+				<h1 class="product_title"><?php echo esc_html( $keka_p->get_name() ); ?></h1>
+				<?php if ( keka_shop_on() ) : ?>
+					<div class="price"><?php echo wp_kses_post( $keka_p->get_price_html() ); ?></div>
+					<?php if ( ! $keka_p->is_in_stock() ) : ?>
+						<p class="note"><?php keka_e( 'sold_out' ); ?></p>
+					<?php endif; ?>
+				<?php endif; ?>
 				<?php $keka_colour = $keka_p->get_attribute( 'Colour' ); ?>
-				<?php if ( $keka_colour ) : ?>
-					<div class="opt"><div class="opt-h t-xs"><span><?php esc_html_e( 'Colour', 'keka' ); ?></span></div><span class="colour"><?php echo esc_html( $keka_colour ); ?></span></div>
+				<?php if ( $keka_colour && $keka_own ) : ?>
+					<div class="opt"><div class="opt-h t-xs"><span><?php keka_e( 'colour' ); ?></span></div><span class="colour"><?php echo esc_html( $keka_colour ); ?></span></div>
 				<?php endif; ?>
 				<?php woocommerce_output_all_notices(); ?>
-				<?php if ( $keka_shop ) : ?>
+				<?php if ( $keka_buy && $keka_own && $keka_p->is_in_stock() ) : ?>
 					<form class="keka-cart" action="<?php echo esc_url( (string) get_permalink() ); ?>" method="post" novalidate>
 						<?php if ( $keka_sizes ) : ?>
-							<fieldset class="opt"><legend class="opt-h t-xs"><span><?php esc_html_e( 'Size', 'keka' ); ?></span><span class="grey"><?php esc_html_e( 'Unisex', 'keka' ); ?></span></legend>
+							<fieldset class="opt"><legend class="opt-h t-xs"><span><?php keka_e( 'size' ); ?></span><span class="grey"><?php keka_e( 'unisex' ); ?></span></legend>
 								<div class="sizes">
 									<?php foreach ( $keka_sizes as $keka_s ) : ?>
 										<label class="size"><input type="radio" name="attribute_<?php echo esc_attr( (string) $keka_s['attr'] ); ?>" value="<?php echo esc_attr( (string) $keka_s['value'] ); ?>" data-id="<?php echo esc_attr( (string) $keka_s['id'] ); ?>" required<?php disabled( ! $keka_s['stock'] ); ?>><span><?php echo esc_html( (string) $keka_s['label'] ); ?></span></label>
@@ -75,37 +80,40 @@ while ( have_posts() ) :
 						<input type="hidden" name="add-to-cart" value="<?php echo esc_attr( (string) $keka_p->get_id() ); ?>">
 						<input type="hidden" name="product_id" value="<?php echo esc_attr( (string) $keka_p->get_id() ); ?>">
 						<input type="hidden" name="quantity" value="1">
-						<div class="add-row"><button type="submit" class="btn wide js-add"><?php esc_html_e( 'Add to bag', 'keka' ); ?></button></div>
+						<div class="add-row"><button type="submit" class="btn wide js-add"><?php keka_e( 'add_bag' ); ?></button></div>
 						<p class="add-msg" role="status"></p>
 					</form>
+				<?php elseif ( $keka_buy && ! $keka_own ) : ?>
+					<div class="wc-form"><?php woocommerce_template_single_add_to_cart(); ?></div>
 				<?php endif; ?>
 				<div class="desc entry"><?php the_content(); ?></div>
 				<div class="acc">
 					<?php if ( $keka_p->get_short_description() ) : ?>
-						<details open><summary><?php esc_html_e( 'Details', 'keka' ); ?></summary><div class="entry"><?php echo wp_kses_post( wpautop( $keka_p->get_short_description() ) ); ?></div></details>
+						<details open><summary><?php keka_e( 'details' ); ?></summary><div class="entry"><?php echo wp_kses_post( wpautop( $keka_p->get_short_description() ) ); ?></div></details>
 					<?php endif; ?>
 					<?php if ( $keka_look['look'] ) : ?>
-						<details<?php echo $keka_p->get_short_description() ? '' : ' open'; ?>><summary><?php esc_html_e( 'The look', 'keka' ); ?></summary><p>
+						<details<?php echo $keka_p->get_short_description() ? '' : ' open'; ?>><summary><?php keka_e( 'the_look' ); ?></summary><p>
 							<?php
-							echo esc_html( sprintf( /* translators: %s: look name */ __( 'Shown in the look “%s”.', 'keka' ), get_the_title( $keka_look['look'] ) ) );
+							echo esc_html( sprintf( keka_t( 'shown_in' ), get_the_title( $keka_look['look'] ) ) );
 							if ( $keka_lcoll ) {
-								echo ' <a href="' . esc_url( (string) get_permalink( $keka_lcoll ) ) . '">' . esc_html( sprintf( /* translators: %s: collection */ __( 'View %s', 'keka' ), get_the_title( $keka_lcoll ) ) ) . '</a>';
+								echo ' <a href="' . esc_url( (string) get_permalink( $keka_lcoll ) ) . '">' . esc_html( sprintf( keka_t( 'view_x' ), get_the_title( $keka_lcoll ) ) ) . '</a>';
 							}
 							?>
 						</p></details>
 					<?php endif; ?>
-					<details><summary><?php esc_html_e( 'Delivery and returns', 'keka' ); ?></summary><p><?php esc_html_e( 'Delivery options and costs are shown at checkout. Pieces can be returned unworn within the period stated in the terms of sale.', 'keka' ); ?></p></details>
+					<details><summary><?php keka_e( 'delivery' ); ?></summary><?php echo wp_kses_post( wpautop( keka_t( 'delivery_txt' ) ) ); ?></details>
 				</div>
 				<?php if ( $keka_mate ) : ?>
 					<a class="mate" href="<?php echo esc_url( (string) get_permalink( $keka_mate->get_id() ) ); ?>">
 						<span class="ph"><?php keka_the_image( (int) $keka_mate->get_image_id(), 'woocommerce_thumbnail', array( 'alt' => '' ) ); ?></span>
-						<span><span class="t-xs grey"><?php esc_html_e( 'Complete the look', 'keka' ); ?></span><b><?php echo esc_html( $keka_mate->get_name() ); ?></b>
-						<?php
-						if ( keka_shop_on() ) :
-							?>
-							<span><?php echo wp_kses_post( $keka_mate->get_price_html() ); ?></span><?php endif; ?></span>
+						<span><span class="t-xs grey"><?php keka_e( 'mate' ); ?></span><b><?php echo esc_html( $keka_mate->get_name() ); ?></b>
+						<?php if ( keka_shop_on() ) : ?>
+							<span><?php echo wp_kses_post( $keka_mate->get_price_html() ); ?></span>
+						<?php endif; ?>
+						</span>
 					</a>
 				<?php endif; ?>
+				<?php do_action( 'woocommerce_product_meta_end' ); ?>
 			</div></div>
 		</div>
 		<?php
@@ -113,10 +121,11 @@ while ( have_posts() ) :
 		if ( $keka_rel ) :
 			?>
 			<section class="sec" aria-labelledby="more-h">
-				<div class="sec-row"><h2 class="t-m rv-line" id="more-h"><?php esc_html_e( 'You may also like', 'keka' ); ?></h2><a class="link rv" href="<?php echo esc_url( (string) get_permalink( wc_get_page_id( 'shop' ) ) ); ?>"><?php esc_html_e( 'All pieces', 'keka' ); ?></a></div>
+				<div class="sec-row"><h2 class="t-m rv-line" id="more-h"><?php keka_e( 'related' ); ?></h2><a class="link rv" href="<?php echo esc_url( $keka_shop ); ?>"><?php keka_e( 'all_pieces' ); ?></a></div>
 				<div class="pgrid"><?php array_map( 'keka_pcard', $keka_rel ); ?></div>
 			</section>
 		<?php endif; ?>
+		<?php do_action( 'woocommerce_after_single_product' ); ?>
 	</main>
 	<?php
 	if ( WC()->structured_data instanceof WC_Structured_Data ) {

@@ -3,7 +3,7 @@
   'use strict';
   var log = document.querySelector('.keka-log');
   var buttons = document.querySelectorAll('.keka-run-one, .keka-run-all');
-  var ORDER = ['film', 'collections', 'products', 'looks', 'news', 'pages', 'menus'];
+  var ORDER = window.kekaSteps || ['film', 'collections', 'products', 'looks', 'news', 'pages', 'forms', 'theme', 'menus', 'plugins', 'finish'];
   function write(line) { log.hidden = false; log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; }
   function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
   async function runStep(step) {

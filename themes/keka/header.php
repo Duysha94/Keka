@@ -30,16 +30,19 @@ defined( 'ABSPATH' ) || exit;
 		);
 		?>
 	</nav>
-	<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu"><?php esc_html_e( 'Menu', 'keka' ); ?></button>
-	<a class="mark" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: site name */ __( '%s, home', 'keka' ), get_bloginfo( 'name' ) ) ); ?>">KEKA</a>
+	<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu"><?php keka_e( 'menu' ); ?></button>
+	<a class="mark" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: site name */ __( '%s, home', 'keka' ), get_bloginfo( 'name' ) ) ); ?>"><?php bloginfo( 'name' ); ?></a>
 	<div class="top-r">
+		<?php if ( keka_shop_on() && function_exists( 'wc_get_page_permalink' ) ) : ?>
+			<a class="acc-link" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>"><?php keka_e( 'account' ); ?></a>
+		<?php endif; ?>
 		<?php if ( keka_shop_on() ) : ?>
-			<button type="button" class="bag-btn" aria-haspopup="dialog"><?php esc_html_e( 'Bag', 'keka' ); ?> (<span class="bag-n"><?php echo esc_html( (string) ( function_exists( 'keka_bag_count' ) ? keka_bag_count() : 0 ) ); ?></span>)</button>
+			<button type="button" class="bag-btn" aria-haspopup="dialog"><?php keka_e( 'bag' ); ?> (<span class="bag-n"><?php echo esc_html( (string) ( function_exists( 'keka_bag_count' ) ? keka_bag_count() : 0 ) ); ?></span>)</button>
 		<?php endif; ?>
 	</div>
 </header>
 <nav id="menu" class="menu" aria-label="<?php esc_attr_e( 'Main', 'keka' ); ?>" hidden>
-	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Home', 'keka' ); ?></a>
+	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php keka_e( 'home' ); ?></a>
 	<?php
 	wp_nav_menu(
 		array(
@@ -51,4 +54,7 @@ defined( 'ABSPATH' ) || exit;
 		)
 	);
 	?>
+	<?php if ( keka_shop_on() && function_exists( 'wc_get_page_permalink' ) ) : ?>
+		<a class="menu-acc" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>"><?php keka_e( 'account' ); ?></a>
+	<?php endif; ?>
 </nav>

@@ -74,7 +74,7 @@ final class Rest {
 	}
 
 	/**
-	 * Newsletter sign-up when no newsletter plugin form is set: the address is kept and sent to the site e-mail.
+	 * Newsletter sign-up from the site's own form (MailPoet list, or kept by the site).
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
@@ -95,16 +95,7 @@ final class Rest {
 			return new \WP_REST_Response( array( 'ok' => false ), 429 );
 		}
 		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
-		$list = (array) get_option( 'keka_subscribers', array() );
-		if ( ! isset( $list[ $email ] ) ) {
-			$list[ $email ] = gmdate( 'c' );
-			update_option( 'keka_subscribers', $list, false );
-			wp_mail(
-				(string) get_option( 'admin_email' ),
-				'KEKA newsletter: ' . $email,
-				sprintf( "A new sign-up for the KEKA newsletter:\n\n%s\n\nAll sign-ups are kept under KEKA → Setup.", $email )
-			);
-		}
+		\Keka\Core\Newsletter::subscribe( $email );
 		return new \WP_REST_Response( array( 'ok' => true ) );
 	}
 }

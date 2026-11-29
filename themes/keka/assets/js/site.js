@@ -130,6 +130,10 @@
   // quick sizes on product cards: Add opens the sizes, a size goes to the bag
   document.addEventListener('click', async e => {
     const add = e.target.closest('.pcard-add');
+    if (add && add.dataset.simple && K.store) {
+      try { await addToBag(add.dataset.simple); add.firstChild.textContent = T.added || 'Added'; } catch (err) { add.firstChild.textContent = T.error || 'Error'; }
+      return;
+    }
     if (add) { const sizes = add.nextElementSibling; const open = sizes.hidden; sizes.hidden = !open; add.setAttribute('aria-expanded', String(open)); if (open) { const first = $('button:not(:disabled)', sizes); if (first) first.focus(); } return; }
     const size = e.target.closest('.pcard-sizes button');
     if (size && K.store) {
@@ -297,7 +301,8 @@
     }
     const pieceRow = p => `<li class="piece" data-id="${p.id}"><a class="piece-img" href="${esc(p.url)}" tabindex="-1" aria-hidden="true">${p.img ? `<img src="${esc(p.img[0])}" alt="" width="${p.img[1]}" height="${p.img[2]}">` : ''}</a>
       <div class="piece-info"><a class="piece-name" href="${esc(p.url)}">${esc(p.name)}</a><span class="piece-price">${esc(p.price)}</span>
-      ${data.shop ? `<button type="button" class="piece-add" aria-expanded="false" ${p.simple ? 'data-simple="1"' : ''}>${esc(T.add || 'Add to bag')}<span class="vh"> ${esc(p.name)}</span></button>
+      ${data.shop && !p.quick ? `<a class="piece-add" href="${esc(p.url)}">${esc(T.view || 'View')}<span class="vh"> ${esc(p.name)}</span></a>` : ''}
+      ${data.shop && p.quick ? `<button type="button" class="piece-add" aria-expanded="false" ${p.simple ? 'data-simple="1"' : ''}>${esc(T.add || 'Add to bag')}<span class="vh"> ${esc(p.name)}</span></button>
       <div class="piece-sizes" role="group" aria-label="${esc(T.size || 'Size')}" hidden>${(p.sizes || []).map(s => `<button type="button" data-id="${s.id}" data-attr="${esc(s.attr)}" data-value="${esc(s.value)}"${s.stock ? '' : ' disabled'}>${esc(s.label)}</button>`).join('')}</div>` : ''}</div></li>`;
     function setLook(i) {
       cur = i; const l = looks[i];

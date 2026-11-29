@@ -39,7 +39,8 @@ final class Content {
 					'all_items'     => __( 'All collections', 'keka-core' ),
 				),
 				'public'        => true,
-				'has_archive'   => 'collections',
+				// A Collections page built in the editor takes the address; without one the archive shows them.
+				'has_archive'   => (int) get_option( 'keka_collections_page' ) ? false : 'collections',
 				'rewrite'       => array(
 					'slug'       => 'collections',
 					'with_front' => false,

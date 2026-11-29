@@ -19,7 +19,7 @@ while ( have_posts() ) :
 				<?php
 				if ( $keka_news ) :
 					?>
-					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php esc_html_e( 'News', 'keka' ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
+					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php echo esc_html( get_the_title( $keka_news ) ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
 				<h1><?php the_title(); ?></h1>
 				<?php if ( $keka_thumb ) : ?>
 					<figure>
@@ -54,11 +54,11 @@ while ( have_posts() ) :
 		if ( $keka_more ) :
 			?>
 			<section class="sec" aria-labelledby="more-news-h">
-				<div class="sec-row"><h2 class="t-m rv-line" id="more-news-h"><?php esc_html_e( 'More news', 'keka' ); ?></h2>
+				<div class="sec-row"><h2 class="t-m rv-line" id="more-news-h"><?php keka_e( 'more_news' ); ?></h2>
 				<?php
 				if ( $keka_news ) :
 					?>
-					<a class="link rv" href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php esc_html_e( 'All news', 'keka' ); ?></a><?php endif; ?></div>
+					<a class="link rv" href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php keka_e( 'all_news' ); ?></a><?php endif; ?></div>
 				<div class="ngrid"><?php array_map( 'keka_news_card', $keka_more ); ?></div>
 			</section>
 		<?php endif; ?>

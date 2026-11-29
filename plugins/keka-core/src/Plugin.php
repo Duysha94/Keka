@@ -32,6 +32,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();
+			Admin\Texts::register();
 		}
 		Setup\Rest::register();
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {

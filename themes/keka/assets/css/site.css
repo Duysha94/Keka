@@ -642,3 +642,111 @@ body.keka-dark-page { background: var(--night); }
 body.admin-bar .top { top: 32px; }
 @media (max-width: 782px) { body.admin-bar .top { top: 46px; } }
 @media (max-width: 600px) { body.admin-bar .top { top: 0; } }
+
+/* ================================================================= PAGES BUILT IN THE EDITOR
+   Every page is made of KEKA blocks and ordinary blocks; these keep them in the house manner. */
+.page-head { padding-bottom: clamp(48px, 6vw, 80px); }
+.block-page > .page-head:not(:first-child) { padding-top: clamp(88px, 10vw, 150px); }
+.page-head .txt p, .sec-txt p { margin: 0 0 12px; color: var(--soft); font-size: 14px; line-height: 1.85; }
+.sec-txt { max-width: 58ch; margin: -6px var(--gr) 48px var(--gl); }
+.block-page > :is(p, h2, h3, h4, ul, ol, blockquote, .wp-block-quote, .wp-block-buttons, .wp-block-separator, .wp-block-table, .wp-block-embed, .wp-block-video, .wp-block-columns, .wp-block-pullquote) { max-width: 720px; margin-left: auto; margin-right: auto; padding-left: var(--g); padding-right: var(--g); }
+.block-page > p, .block-page > ul li, .block-page > ol li { color: var(--soft); font-size: 15px; line-height: 1.85; }
+.block-page > p { margin-top: 0; margin-bottom: 20px; }
+.block-page > :is(h2, h3, h4) { margin-top: clamp(64px, 8vw, 110px); margin-bottom: 22px; text-align: center; font: 500 13px/1.4 var(--font); letter-spacing: .24em; text-transform: uppercase; }
+.block-page > :is(.wp-block-image, .wp-block-gallery, .keka-gallery) { max-width: 1180px; margin: clamp(48px, 6vw, 90px) auto; padding: 0 var(--g); }
+.block-page > .wp-block-image img { margin: 0 auto; width: auto; max-height: 90svh; }
+.block-page > .wp-block-image.alignfull { max-width: none; padding: 0; }
+.block-page > .wp-block-separator { border: 0; border-top: 1px solid var(--rule); margin-top: 48px; margin-bottom: 48px; }
+.block-page > .wp-block-buttons { display: flex; justify-content: center; gap: 14px; }
+.wp-block-button__link, .wp-element-button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 30px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: 500 11px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
+.wp-block-button.is-style-outline .wp-block-button__link { background: transparent; color: var(--ink); }
+.block-page > blockquote, .block-page > .wp-block-quote { margin-top: 48px; margin-bottom: 48px; border: 0; text-align: center; font: italic 300 clamp(18px, 1.8vw, 24px)/1.55 var(--font); }
+.block-page:has(> :is(.statement, .soon, .band):last-child) { padding-bottom: 0; }
+
+/* photographs from galleries: rows of whole photographs, never cropped */
+.keka-gallery { display: grid; gap: 2px; margin: 36px 0; }
+.keka-gallery .row > * { position: relative; }
+.keka-gallery figcaption { position: absolute; left: 10px; bottom: 8px; color: #fff; font-size: 11px; text-shadow: 0 0 12px rgba(0,0,0,.4); }
+.entry .keka-gallery img { height: 100%; }
+@media (max-width: 599px) { .keka-gallery .row { flex-wrap: wrap; } .keka-gallery .row > * { flex-basis: 100%; } }
+.wp-block-gallery.is-cropped img, .wp-block-gallery figure img { object-fit: contain !important; }
+
+/* designer */
+.designer-in { display: grid; gap: 40px; align-items: center; padding: 0 var(--gr) 0 var(--gl); }
+@media (min-width: 900px) { .designer-in { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 6vw, 110px); } }
+.designer-ph, .pillars-ph, .soon-ph { margin: 0; justify-self: center; aspect-ratio: var(--ar); width: min(100%, calc(84svh * var(--ar))); background: var(--wash); }
+.designer-ph img, .pillars-ph img, .soon-ph img { width: 100%; height: 100%; }
+.designer-txt { display: grid; gap: 22px; align-content: start; max-width: 520px; }
+.designer-txt .body p, .designer .more p { margin: 0 0 14px; color: var(--soft); font-size: 14px; line-height: 1.85; }
+.designer .more { padding-top: 20px; border-top: 1px solid var(--rule); }
+.designer .more .t-xs { margin-bottom: 12px; }
+.designer-q { display: grid; justify-items: center; gap: 26px; max-width: 980px; margin: clamp(90px, 10vw, 150px) auto 0; padding: 0 var(--g); text-align: center; }
+.designer-q blockquote { margin: 0; font: 300 clamp(20px, 2.4vw, 34px)/1.45 var(--font); }
+.designer-q blockquote::before { content: '\201C'; display: block; margin-bottom: 14px; color: var(--grey); font: 200 clamp(60px, 7vw, 110px)/.6 var(--font); }
+.designer-q blockquote p { margin: 0 0 .7em; }
+.designer-q blockquote p:last-child { margin: 0; }
+
+/* a photograph beside numbered points */
+.pillars-in { display: grid; gap: 40px; align-items: center; padding: 0 var(--gr) 0 var(--gl); }
+@media (min-width: 900px) { .pillars-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); } }
+.pillars-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.pillars-list li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px 18px; padding: 28px 0; border-bottom: 1px solid var(--rule); }
+.pillars-list .n { grid-row: span 2; padding-top: 3px; }
+.pillars-list p { margin: 0; max-width: 46ch; color: var(--soft); }
+
+/* a statement on black */
+.statement { margin-top: clamp(100px, 12vw, 170px); padding: clamp(90px, 11vw, 170px) var(--g); background: var(--night); color: #fff; text-align: center; }
+.statement-in { display: grid; justify-items: center; gap: 26px; max-width: 1100px; margin: 0 auto; }
+.statement .t-xs { color: var(--night-grey); }
+.statement-t { margin: 0; font: 200 clamp(38px, 7vw, 112px)/1.05 var(--font); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; text-wrap: balance; }
+.statement-x { max-width: 52ch; margin: 0; color: #bdbdbd; }
+.statement .links { margin-top: 10px; }
+.statement-n { max-width: 60ch; margin-top: clamp(40px, 5vw, 70px); line-height: 1.9; }
+
+/* a form beside its words */
+.formsec-in { display: grid; gap: 48px; padding: 0 var(--gr) 0 var(--gl); }
+@media (min-width: 900px) { .formsec-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 7vw, 130px); } }
+.formsec-txt { display: grid; gap: 22px; align-content: start; max-width: 460px; }
+.formsec-txt .body p { margin: 0 0 12px; color: var(--soft); }
+.formsec .note { margin: 0; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 12px; }
+
+/* Contact Form 7 (and other form plugins) in the house manner */
+.wpcf7 form, .keka-contact-form { display: grid; gap: 28px; }
+.wpcf7 form > p { margin: 0; }
+.keka-contact-form__row { display: grid; gap: 28px; }
+@media (min-width: 700px) { .keka-contact-form__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.wpcf7 label, .keka-contact-form label { display: block; margin-bottom: 8px; color: var(--grey); font: 500 10px/1.5 var(--font); letter-spacing: .16em; text-transform: uppercase; }
+.wpcf7 :is(input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], select, textarea) { width: 100%; min-height: 46px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); font: 400 15px/1.5 var(--font); -webkit-appearance: none; appearance: none; }
+.wpcf7 select { padding-right: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111'/%3E%3C/svg%3E") no-repeat right 4px center; cursor: pointer; }
+.wpcf7 textarea { min-height: 140px; resize: vertical; }
+.wpcf7 :is(input, select, textarea):focus-visible { outline: none; border-bottom-width: 2px; }
+.wpcf7 ::placeholder { color: #a8a8a8; }
+.wpcf7 .wpcf7-list-item { margin: 0; }
+.wpcf7-acceptance label, .wpcf7-checkbox label, .wpcf7-radio label { display: flex; align-items: flex-start; gap: 12px; margin: 0; color: var(--soft); font: 400 12px/1.65 var(--font); letter-spacing: .01em; text-transform: none; }
+.wpcf7-acceptance input, .wpcf7-checkbox input, .wpcf7-radio input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--ink); }
+.wpcf7 a { text-decoration: underline; text-underline-offset: 3px; }
+.wpcf7 .wpcf7-submit, .wpcf7 button[type="submit"] { min-height: 48px; padding: 0 30px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: 500 11px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: background .4s, color .4s; }
+.wpcf7 .wpcf7-submit:hover, .wpcf7 button[type="submit"]:hover { background: transparent; color: var(--ink); }
+.keka-contact-form__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }
+.wpcf7-not-valid-tip { margin-top: 6px; color: #b3261e; font-size: 12px; }
+.wpcf7 form .wpcf7-response-output { margin: 0; padding: 12px 14px; border: 1px solid var(--rule); font-size: 13px; }
+.wpcf7 form.invalid .wpcf7-response-output, .wpcf7 form.failed .wpcf7-response-output { border-color: #b3261e; }
+
+/* coming soon */
+.soon { display: grid; align-items: center; gap: 40px; min-height: 100svh; padding: calc(var(--hh) + 40px) var(--gr) 64px var(--gl); }
+@media (min-width: 900px) { .soon { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); } }
+.soon-ph { width: min(100%, calc((100svh - var(--hh) - 110px) * var(--ar))); }
+@media (max-width: 899px) { .soon-ph { width: min(100%, calc(52svh * var(--ar))); } }
+.soon-txt { display: grid; justify-items: start; gap: 22px; max-width: 480px; }
+.soon.no-ph { justify-items: center; text-align: center; }
+.soon.no-ph .soon-txt { justify-items: center; }
+.soon-t { margin: 0; font: 300 clamp(28px, 3.6vw, 56px)/1.15 var(--font); letter-spacing: .2em; text-transform: uppercase; text-wrap: balance; }
+.soon-txt .body p { margin: 0 0 12px; color: var(--soft); }
+.soon .notify { width: min(100%, 440px); margin-top: 4px; }
+
+/* header: the account link sits by the bag (in the menu on phones) */
+.acc-link { font: 500 11px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; padding: 8px 0; }
+@media (max-width: 899px) { .acc-link { display: none; } }
+.menu .menu-acc { font-size: 14px; letter-spacing: .24em; color: var(--grey); }
+.bag-more { margin: 0; text-align: center; }
+.pcard-price .sold, .panel .note { color: var(--grey); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }

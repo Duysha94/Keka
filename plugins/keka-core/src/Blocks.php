@@ -17,7 +17,7 @@ final class Blocks {
 
 	/**
 	 * Every block: title, icon, a short note for the editor, and its fields.
-	 * Field: [type, label, default]. Types: text, textarea, url, number, image, images, collection, products.
+	 * Field: [type, label, default]. Types: text, textarea, url, number, image, images, collection, products, toggle.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -151,6 +151,113 @@ final class Blocks {
 					'rows' => array( 'textarea', __( 'Facts', 'keka-core' ), '' ),
 				),
 			),
+			'pagehead'   => array(
+				'title'  => __( 'Page title', 'keka-core' ),
+				'icon'   => 'heading',
+				'note'   => __( 'The opening of a page: a small label, the title and a few words.', 'keka-core' ),
+				'fields' => array(
+					'label' => array( 'text', __( 'Label above', 'keka-core' ), '' ),
+					'title' => array( 'text', __( 'Title (empty: the page title)', 'keka-core' ), '' ),
+					'text'  => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+				),
+			),
+			'collections' => array(
+				'title'  => __( 'Collections: flight and list', 'keka-core' ),
+				'icon'   => 'images-alt',
+				'note'   => __( 'A flight through every collection, then each collection as a row of photographs. Collections are edited in Collections.', 'keka-core' ),
+				'fields' => array(
+					'title'     => array( 'text', __( 'Title', 'keka-core' ), 'Collections' ),
+					'hint'      => array( 'text', __( 'Hint', 'keka-core' ), 'Scroll to travel through' ),
+					'listTitle' => array( 'text', __( 'Title of the list', 'keka-core' ), 'All collections' ),
+					'text'      => array( 'textarea', __( 'Text under the list title', 'keka-core' ), '' ),
+				),
+			),
+			'newslist'   => array(
+				'title'  => __( 'News: all stories', 'keka-core' ),
+				'icon'   => 'admin-post',
+				'note'   => __( 'Every story as a card laid over the last, page by page. Stories are edited in Posts.', 'keka-core' ),
+				'fields' => array(
+					'title' => array( 'text', __( 'Title', 'keka-core' ), 'News' ),
+					'meta'  => array( 'text', __( 'Line on the right', 'keka-core' ), 'From the runway' ),
+				),
+			),
+			'shopgrid'   => array(
+				'title'  => __( 'Shop: pieces and filters', 'keka-core' ),
+				'icon'   => 'store',
+				'note'   => __( 'Categories and collections as filters, the pieces in a grid. Pieces are edited in Products.', 'keka-core' ),
+				'fields' => array(
+					'title'      => array( 'text', __( 'Title (empty: Shop, or the category name)', 'keka-core' ), '' ),
+					'collection' => array( 'collection', __( 'Collection shown between the pieces', 'keka-core' ), 0 ),
+					'interlude'  => array( 'text', __( 'Line under it', 'keka-core' ), 'Every piece here walked the runway first' ),
+				),
+			),
+			'comingsoon' => array(
+				'title'  => __( 'Shop coming soon', 'keka-core' ),
+				'icon'   => 'clock',
+				'note'   => __( 'What visitors see on the shop pages while the shop is closed (WooCommerce → Settings → Site visibility).', 'keka-core' ),
+				'fields' => array(
+					'image'      => array( 'image', __( 'Photograph', 'keka-core' ), 0 ),
+					'label'      => array( 'text', __( 'Label above', 'keka-core' ), 'KEKA / Shop' ),
+					'title'      => array( 'text', __( 'Title', 'keka-core' ), 'Online store, coming soon' ),
+					'text'       => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'newsletter' => array( 'toggle', __( 'Show the newsletter sign-up', 'keka-core' ), true ),
+					'linkText'   => array( 'text', __( 'Link text', 'keka-core' ), 'Explore the collections' ),
+					'linkUrl'    => array( 'url', __( 'Link address', 'keka-core' ), '' ),
+				),
+			),
+			'designer'   => array(
+				'title'  => __( 'Designer', 'keka-core' ),
+				'icon'   => 'admin-users',
+				'note'   => __( 'Portrait, name, a few words, a link and a quote.', 'keka-core' ),
+				'fields' => array(
+					'image'      => array( 'image', __( 'Portrait', 'keka-core' ), 0 ),
+					'label'      => array( 'text', __( 'Label above', 'keka-core' ), 'Designer / KEKA' ),
+					'name'       => array( 'text', __( 'Name', 'keka-core' ), '' ),
+					'text'       => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'moreLabel'  => array( 'text', __( 'Second label', 'keka-core' ), '' ),
+					'more'       => array( 'textarea', __( 'Second text', 'keka-core' ), '' ),
+					'linkText'   => array( 'text', __( 'Link text', 'keka-core' ), '' ),
+					'linkUrl'    => array( 'url', __( 'Link address', 'keka-core' ), '' ),
+					'quoteLabel' => array( 'text', __( 'Quote label', 'keka-core' ), 'In his words' ),
+					'quote'      => array( 'textarea', __( 'Quote (paragraphs on new lines)', 'keka-core' ), '' ),
+					'author'     => array( 'text', __( 'Under the quote', 'keka-core' ), '' ),
+				),
+			),
+			'pillars'    => array(
+				'title'  => __( 'Photograph and numbered points', 'keka-core' ),
+				'icon'   => 'editor-ol',
+				'note'   => __( 'A photograph beside numbered points. One point per line: title | text', 'keka-core' ),
+				'fields' => array(
+					'image' => array( 'image', __( 'Photograph', 'keka-core' ), 0 ),
+					'label' => array( 'text', __( 'Label above', 'keka-core' ), '' ),
+					'title' => array( 'text', __( 'Title', 'keka-core' ), '' ),
+					'rows'  => array( 'textarea', __( 'Points', 'keka-core' ), '' ),
+				),
+			),
+			'statement'  => array(
+				'title'  => __( 'Statement on black', 'keka-core' ),
+				'icon'   => 'megaphone',
+				'note'   => __( 'A large statement on a black band with links. One link per line: text | address', 'keka-core' ),
+				'fields' => array(
+					'label' => array( 'text', __( 'Label above', 'keka-core' ), '' ),
+					'title' => array( 'text', __( 'Statement', 'keka-core' ), '' ),
+					'text'  => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'links' => array( 'textarea', __( 'Links', 'keka-core' ), '' ),
+					'note'  => array( 'textarea', __( 'Last line', 'keka-core' ), '' ),
+				),
+			),
+			'form'       => array(
+				'title'  => __( 'Form', 'keka-core' ),
+				'icon'   => 'feedback',
+				'note'   => __( 'A form from a form plugin (for example Contact Form 7) with a title and a note.', 'keka-core' ),
+				'fields' => array(
+					'label'     => array( 'text', __( 'Label above', 'keka-core' ), '' ),
+					'title'     => array( 'text', __( 'Title', 'keka-core' ), '' ),
+					'text'      => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'shortcode' => array( 'text', __( 'Form shortcode', 'keka-core' ), '' ),
+					'note'      => array( 'textarea', __( 'Note beside the form', 'keka-core' ), '' ),
+				),
+			),
 		);
 	}
 
@@ -183,7 +290,8 @@ final class Blocks {
 	 * Register the blocks and the editor script.
 	 */
 	public static function register_blocks(): void {
-		wp_register_script( 'keka-blocks', url( 'assets/blocks.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), VERSION, true );
+		wp_register_script( 'keka-blocks', url( 'assets/blocks.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n' ), VERSION, true );
+		wp_register_style( 'keka-blocks', url( 'assets/blocks.css' ), array(), VERSION );
 		$editor = array();
 		foreach ( self::schema() as $name => $block ) {
 			$attributes = array();
@@ -192,6 +300,7 @@ final class Blocks {
 					'type'    => match ( $type ) {
 						'number', 'image', 'collection' => 'integer',
 						'images' => 'array',
+						'toggle' => 'boolean',
 						default => 'string',
 					},
 					'default' => $default,
@@ -210,6 +319,7 @@ final class Blocks {
 						'reusable' => false,
 					),
 					'editor_script_handles' => array( 'keka-blocks' ),
+					'editor_style_handles'  => array( 'keka-blocks' ),
 					'render_callback'       => static fn( array $attrs ): string => self::render( $name, $attrs ),
 				)
 			);

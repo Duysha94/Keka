@@ -10,7 +10,7 @@ get_header();
 ?>
 <main id="content" data-page="list" class="list-page">
 	<header class="coll-head">
-		<h1 class="t-m"><?php echo esc_html( wp_strip_all_tags( is_search() ? sprintf( /* translators: %s: search terms */ __( 'Search: %s', 'keka' ), get_search_query() ) : get_the_archive_title() ) ); ?></h1>
+		<h1 class="t-m"><?php echo esc_html( wp_strip_all_tags( is_search() ? sprintf( keka_t( 'search' ), get_search_query() ) : get_the_archive_title() ) ); ?></h1>
 	</header>
 	<?php if ( have_posts() ) : ?>
 		<div class="news-grid">
@@ -21,9 +21,9 @@ get_header();
 			endwhile;
 			?>
 		</div>
-		<?php get_template_part( 'template-parts/pagination' ); ?>
+		<?php keka_pager(); ?>
 	<?php else : ?>
-		<p class="cap grey"><?php esc_html_e( 'Nothing here yet.', 'keka' ); ?></p>
+		<p class="cap grey"><?php keka_e( 'nothing' ); ?></p>
 	<?php endif; ?>
 </main>
 <?php

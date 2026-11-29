@@ -10,16 +10,16 @@ defined( 'ABSPATH' ) || exit;
 <footer class="foot">
 	<div class="foot-grid">
 		<div class="news-l">
-			<p class="t-s"><?php esc_html_e( 'Newsletter', 'keka' ); ?></p>
-			<p><?php esc_html_e( 'New collections, runway shows and the opening of the store.', 'keka' ); ?></p>
+			<p class="t-s"><?php keka_e( 'foot_news' ); ?></p>
+			<p><?php keka_e( 'foot_news_txt' ); ?></p>
 			<?php keka_newsletter_form( 'foot' ); ?>
 		</div>
 		<?php if ( keka_shop_on() && taxonomy_exists( 'product_cat' ) ) : ?>
 			<div>
-				<p class="t-s"><?php esc_html_e( 'Shop', 'keka' ); ?></p>
+				<p class="t-s"><?php keka_e( 'foot_shop' ); ?></p>
 				<ul>
 					<?php if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) > 0 ) : ?>
-						<li><a href="<?php echo esc_url( (string) get_permalink( wc_get_page_id( 'shop' ) ) ); ?>"><?php esc_html_e( 'All pieces', 'keka' ); ?></a></li>
+						<li><a href="<?php echo esc_url( (string) get_permalink( wc_get_page_id( 'shop' ) ) ); ?>"><?php keka_e( 'all_pieces' ); ?></a></li>
 					<?php endif; ?>
 					<?php
 					$keka_cats = get_terms(
@@ -37,7 +37,7 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 		<?php endif; ?>
 		<div>
-			<p class="t-s">KEKA</p>
+			<p class="t-s"><?php keka_e( 'foot_brand' ); ?></p>
 			<?php
 			wp_nav_menu(
 				array(
@@ -53,7 +53,7 @@ defined( 'ABSPATH' ) || exit;
 		<?php $keka_social = keka_social(); ?>
 		<?php if ( $keka_social ) : ?>
 			<div>
-				<p class="t-s"><?php esc_html_e( 'Follow', 'keka' ); ?></p>
+				<p class="t-s"><?php keka_e( 'foot_follow' ); ?></p>
 				<ul>
 					<?php foreach ( $keka_social as $keka_label => $keka_href ) : ?>
 						<li><a href="<?php echo esc_url( $keka_href ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $keka_label ); ?></a></li>
@@ -62,20 +62,21 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 		<?php endif; ?>
 	</div>
-	<p class="foot-mark" aria-hidden="true">KEKA</p>
-	<div class="foot-row"><p class="t-xs"><?php esc_html_e( 'Be like KEKA', 'keka' ); ?></p><p class="t-xs">© KEKA <?php echo esc_html( gmdate( 'Y' ) ); ?></p></div>
+	<p class="foot-mark" aria-hidden="true"><?php bloginfo( 'name' ); ?></p>
+	<div class="foot-row"><p class="t-xs"><?php keka_e( 'foot_motto' ); ?></p><p class="t-xs"><?php echo esc_html( str_replace( '{year}', wp_date( 'Y' ), keka_t( 'foot_copy' ) ) ); ?></p></div>
 </footer>
 
 <?php if ( keka_shop_on() ) : ?>
 	<dialog id="bag" aria-labelledby="bag-title">
-		<button type="button" class="dlg-close" data-close><?php esc_html_e( 'Close', 'keka' ); ?></button>
+		<button type="button" class="dlg-close" data-close><?php keka_e( 'close' ); ?></button>
 		<div class="dlg-body bag-body">
-			<h2 class="t-m" id="bag-title"><?php esc_html_e( 'Bag', 'keka' ); ?></h2>
+			<h2 class="t-m" id="bag-title"><?php keka_e( 'bag' ); ?></h2>
 			<ul class="bag-list"></ul>
-			<p class="bag-empty"><?php esc_html_e( 'Your bag is empty.', 'keka' ); ?></p>
-			<p class="bag-sum t-s" hidden><span><?php esc_html_e( 'Total', 'keka' ); ?></span><span class="bag-total"></span></p>
-			<a class="btn wide bag-checkout" href="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '#' ); ?>" hidden><?php esc_html_e( 'Checkout', 'keka' ); ?></a>
-			<p class="bag-note"><?php esc_html_e( 'Delivery and returns are shown at checkout.', 'keka' ); ?></p>
+			<p class="bag-empty"><?php keka_e( 'bag_empty' ); ?></p>
+			<p class="bag-sum t-s" hidden><span><?php keka_e( 'total' ); ?></span><span class="bag-total"></span></p>
+			<a class="btn wide bag-checkout" href="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '#' ); ?>" hidden><?php keka_e( 'checkout' ); ?></a>
+			<p class="bag-note"><?php keka_e( 'bag_note' ); ?></p>
+			<p class="bag-more"><a class="link" href="<?php echo esc_url( function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '#' ); ?>"><?php keka_e( 'view_bag' ); ?></a></p>
 		</div>
 	</dialog>
 <?php endif; ?>

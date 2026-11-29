@@ -9,9 +9,10 @@ defined( 'ABSPATH' ) || exit;
 get_header();
 ?>
 <main id="content" data-page="404" class="closed">
-	<h1 class="t-m"><?php esc_html_e( 'Not found', 'keka' ); ?></h1>
-	<p class="t-l"><?php esc_html_e( 'This page has walked off', 'keka' ); ?></p>
-	<p><a class="link" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Back to the home page', 'keka' ); ?></a></p>
+	<p class="t-xs grey">404</p>
+	<h1 class="t-l"><?php keka_e( 'nf_title' ); ?></h1>
+	<p class="grey"><?php keka_e( 'nf_text' ); ?></p>
+	<p class="links"><a class="link" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php keka_e( 'back_home' ); ?></a><a class="link" href="<?php echo esc_url( keka_collections_url() ); ?>"><?php keka_e( 'all_colls' ); ?></a></p>
 </main>
 <?php
 get_footer();

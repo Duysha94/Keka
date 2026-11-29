@@ -32,7 +32,7 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 		<svg class="runway" aria-hidden="true"><path d=""/></svg>
 		<div class="film">
 			<video muted playsinline loop preload="metadata" poster="<?php echo esc_url( $keka_film['posterDesktop'] ); ?>" aria-label="<?php esc_attr_e( 'Runway film', 'keka' ); ?>"></video>
-			<button type="button" class="film-btn" aria-pressed="false"><?php esc_html_e( 'Pause', 'keka' ); ?></button>
+			<button type="button" class="film-btn" aria-pressed="false"><?php keka_e( 'pause' ); ?></button>
 		</div>
 		<div class="intro">
 			<?php
@@ -50,13 +50,13 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 		</div>
 		<?php if ( $keka_looks ) : ?>
 			<div class="line"></div>
-			<aside class="look off" aria-label="<?php esc_attr_e( 'The front look', 'keka' ); ?>">
-				<div class="look-head"><p class="t-xs grey"><?php esc_html_e( 'The line-up', 'keka' ); ?></p><p class="t-s look-no"></p></div>
+			<aside class="look off" aria-label="<?php echo esc_attr( keka_t( 'front_look' ) ); ?>">
+				<div class="look-head"><p class="t-xs grey"><?php keka_e( 'lineup' ); ?></p><p class="t-s look-no"></p></div>
 				<h2 class="look-name"></h2>
 				<ul class="pieces"></ul>
-				<div class="look-nav"><button type="button" class="js-prev"><?php esc_html_e( 'Previous', 'keka' ); ?></button><button type="button" class="js-next"><?php esc_html_e( 'Next', 'keka' ); ?></button></div>
+				<div class="look-nav"><button type="button" class="js-prev"><?php keka_e( 'prev' ); ?></button><button type="button" class="js-next"><?php keka_e( 'next' ); ?></button></div>
 			</aside>
-			<ol class="index off" aria-label="<?php esc_attr_e( 'All looks', 'keka' ); ?>"></ol>
+			<ol class="index off" aria-label="<?php echo esc_attr( keka_t( 'all_looks' ) ); ?>"></ol>
 			<?php
 			if ( '' !== (string) $args['hint'] ) :
 				?>

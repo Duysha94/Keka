@@ -1,6 +1,7 @@
 <?php
 /**
- * KEKA → Setup: what is in place, a button to bring in the rest, and the newsletter sign-ups.
+ * KEKA → Setup: what is in place, a button to move the site over, a button to put the previous
+ * site back, and the newsletter sign-ups kept by the site.
  *
  * @package Keka\Core
  */
@@ -25,8 +26,7 @@ final class Setup {
 	 */
 	public static function register(): void {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-		add_action( 'admin_post_keka_restore_about', array( self::class, 'restore_about' ) );
-		add_action( 'admin_post_keka_restore_reading', array( self::class, 'restore_reading' ) );
+		add_action( 'admin_post_keka_restore', array( self::class, 'restore' ) );
 	}
 
 	/**
@@ -40,6 +40,7 @@ final class Setup {
 		}
 		wp_enqueue_style( 'keka-admin', url( 'assets/admin.css' ), array(), VERSION );
 		wp_enqueue_script( 'keka-setup', url( 'assets/setup.js' ), array( 'wp-api-fetch' ), VERSION, true );
+		wp_add_inline_script( 'keka-setup', 'window.kekaSteps = ' . wp_json_encode( Importer::STEPS ) . ';', 'before' );
 	}
 
 	/**
@@ -50,12 +51,16 @@ final class Setup {
 	private static function steps(): array {
 		return array(
 			'film'        => array( __( 'Film of the home page', 'keka-core' ), __( 'The line-up film, horizontal and vertical, into the media library and KEKA → Settings.', 'keka-core' ) ),
-			'collections' => array( __( 'Collections', 'keka-core' ), __( 'TRACE, Tudor and the lookbooks with their photographs. Photographs already in the media library are reused.', 'keka-core' ) ),
-			'products'    => array( __( 'Shop pieces', 'keka-core' ), __( '16 pieces in sizes XS–XL with sample prices, while the shop stays closed to visitors.', 'keka-core' ) ),
+			'collections' => array( __( 'Collections', 'keka-core' ), __( 'TRACE, Tudor and every lookbook, with all their photographs and words. Photographs already in the media library are reused; old lookbook addresses lead to the collections.', 'keka-core' ) ),
+			'products'    => array( __( 'Shop pieces', 'keka-core' ), __( '16 pieces in sizes XS–XL with sample prices. Visitors see the Coming soon page until the shop opens.', 'keka-core' ) ),
 			'looks'       => array( __( 'Line-up', 'keka-core' ), __( 'Eight looks with their cut-outs and pieces.', 'keka-core' ) ),
-			'news'        => array( __( 'News', 'keka-core' ), __( 'The four runway stories; stories already on the site are left as they are.', 'keka-core' ) ),
-			'pages'       => array( __( 'Pages', 'keka-core' ), __( 'Home and About from KEKA blocks; Home becomes the front page. The previous About content is kept.', 'keka-core' ) ),
+			'news'        => array( __( 'News', 'keka-core' ), __( 'Every story on the site stays as it is; the four runway stories are added only if missing.', 'keka-core' ) ),
+			'pages'       => array( __( 'Pages', 'keka-core' ), __( 'Home, About, Collections, News, Contact, Shop, Coming soon and the legal pages from KEKA blocks, with the texts of the site. Existing pages keep their address; their previous content is kept. Compare and Wishlist go to the bin.', 'keka-core' ) ),
+			'forms'       => array( __( 'Forms and letters', 'keka-core' ), __( 'The contact form\'s reply in the KEKA letter, newsletter sign-ups to MailPoet, WooCommerce letters in black and white.', 'keka-core' ) ),
+			'theme'       => array( __( 'Theme', 'keka-core' ), __( 'Switches to the KEKA theme. The previous theme stays installed.', 'keka-core' ) ),
 			'menus'       => array( __( 'Menus', 'keka-core' ), __( 'Main and footer menu of the KEKA theme, if their places are empty.', 'keka-core' ) ),
+			'plugins'     => array( __( 'Previous theme\'s plugins', 'keka-core' ), __( 'Switches off Konte Addons, Kirki, Slider Revolution, Meta Box, Elementor and the compare, wishlist and swatches add-ons. Nothing is deleted.', 'keka-core' ) ),
+			'finish'      => array( __( 'Finish', 'keka-core' ), __( 'Refreshes the addresses and empties the caches.', 'keka-core' ) ),
 		);
 	}
 
@@ -67,14 +72,10 @@ final class Setup {
 			return;
 		}
 		$status = ( new Importer() )->status();
-		$theme  = 'keka' === get_template();
 		?>
 		<div class="wrap keka-admin">
 			<h1><?php esc_html_e( 'KEKA setup', 'keka-core' ); ?></h1>
-			<p class="keka-note"><?php esc_html_e( 'Make a full backup of the site first (files and database). The setup only adds: nothing is deleted, and content already on the site is kept. You can run it again at any time; it continues where it stopped.', 'keka-core' ); ?></p>
-			<?php if ( ! $theme ) : ?>
-				<p class="keka-note"><?php esc_html_e( 'The KEKA theme is not active yet. Content can be brought in now; the menus step waits for the theme.', 'keka-core' ); ?></p>
-			<?php endif; ?>
+			<p class="keka-note"><?php esc_html_e( 'Make a full backup of the site first (files and database). The setup deletes nothing: pages it rebuilds keep their previous content, plugins it switches off stay installed, and everything can be put back with the button at the bottom. You can run it again at any time; it continues where it stopped.', 'keka-core' ); ?></p>
 			<table class="keka-steps">
 				<thead><tr><th><?php esc_html_e( 'Step', 'keka-core' ); ?></th><th><?php esc_html_e( 'What it does', 'keka-core' ); ?></th><th><?php esc_html_e( 'In place', 'keka-core' ); ?></th><th></th></tr></thead>
 				<tbody>
@@ -95,42 +96,21 @@ final class Setup {
 			<p><button type="button" class="button button-primary button-hero keka-run-all"><?php esc_html_e( 'Run all steps', 'keka-core' ); ?></button></p>
 			<pre class="keka-log" aria-live="polite" hidden></pre>
 
-			<?php if ( get_post_meta( (int) self::about_id(), '_keka_old_content', true ) ) : ?>
-				<h2><?php esc_html_e( 'Previous About page', 'keka-core' ); ?></h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<?php wp_nonce_field( 'keka_restore_about' ); ?>
-					<input type="hidden" name="action" value="keka_restore_about">
-					<p><?php esc_html_e( 'The About page was switched to KEKA blocks. Its previous content and page-builder data are kept and can be put back.', 'keka-core' ); ?></p>
-					<?php submit_button( __( 'Restore the previous About page', 'keka-core' ), 'secondary', 'submit', false ); ?>
-				</form>
-			<?php endif; ?>
-
-			<?php $prev = get_option( 'keka_previous_reading' ); ?>
-			<?php if ( is_array( $prev ) ) : ?>
-				<h2><?php esc_html_e( 'Previous front page', 'keka-core' ); ?></h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<?php wp_nonce_field( 'keka_restore_reading' ); ?>
-					<input type="hidden" name="action" value="keka_restore_reading">
-					<p>
-						<?php
-						$front = (int) ( $prev['page_on_front'] ?? 0 );
-						$posts = (int) ( $prev['page_for_posts'] ?? 0 );
-						printf(
-							/* translators: 1: previous front page, 2: previous posts page */
-							esc_html__( 'Before the setup the front page was %1$s and the posts page was %2$s. Nothing was deleted; this puts both back.', 'keka-core' ),
-							'<strong>' . esc_html( 'page' === ( $prev['show_on_front'] ?? '' ) && $front ? get_the_title( $front ) : __( 'the latest posts', 'keka-core' ) ) . '</strong>',
-							'<strong>' . esc_html( $posts ? get_the_title( $posts ) : __( 'not set', 'keka-core' ) ) . '</strong>'
-						);
-						?>
-					</p>
-					<?php submit_button( __( 'Restore the previous front page', 'keka-core' ), 'secondary', 'submit', false ); ?>
+			<?php if ( self::anything_to_restore() ) : ?>
+				<h2><?php esc_html_e( 'Put the previous site back', 'keka-core' ); ?></h2>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="keka-restore">
+					<?php wp_nonce_field( 'keka_restore' ); ?>
+					<input type="hidden" name="action" value="keka_restore">
+					<p><?php esc_html_e( 'Switches the previous theme and its plugins on again, puts the previous content of every rebuilt page back (with its page-builder data), returns the front page, the Compare and Wishlist pages, the contact form\'s reply and the colours of the WooCommerce letters. The collections, the pieces and the new pages stay, unused.', 'keka-core' ); ?></p>
+					<p><label><input type="checkbox" name="sure" value="1" required> <?php esc_html_e( 'Yes, put the previous site back', 'keka-core' ); ?></label></p>
+					<?php submit_button( __( 'Put the previous site back', 'keka-core' ), 'secondary', 'submit', false ); ?>
 				</form>
 			<?php endif; ?>
 
 			<?php $subs = (array) get_option( 'keka_subscribers', array() ); ?>
 			<?php if ( $subs ) : ?>
-				<h2><?php esc_html_e( 'Newsletter sign-ups', 'keka-core' ); ?></h2>
-				<p class="description"><?php esc_html_e( 'Addresses left through the site form while no newsletter plugin form is set.', 'keka-core' ); ?></p>
+				<h2><?php esc_html_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?></h2>
+				<p class="description"><?php esc_html_e( 'Addresses left through the site\'s field while no MailPoet list is chosen in KEKA → Settings.', 'keka-core' ); ?></p>
 				<textarea class="large-text code" rows="6" readonly><?php echo esc_textarea( implode( "\n", array_keys( $subs ) ) ); ?></textarea>
 			<?php endif; ?>
 		</div>
@@ -138,67 +118,33 @@ final class Setup {
 	}
 
 	/**
-	 * The About page made by the setup.
+	 * The setup changed something that can be put back.
 	 */
-	private static function about_id(): int {
-		$found = get_posts(
+	private static function anything_to_restore(): bool {
+		return false !== get_option( 'keka_previous_theme' ) || false !== get_option( 'keka_previous_reading' ) || (bool) get_option( 'keka_deactivated_plugins' ) || (bool) get_posts(
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'any',
-				'meta_key'       => '_keka_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- admin screen only.
-				'meta_value'     => 'about', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- admin screen only.
+				'meta_key'       => '_keka_old_content', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- admin screen only.
 				'fields'         => 'ids',
 				'posts_per_page' => 1,
 			)
 		);
-		return $found ? (int) $found[0] : 0;
 	}
 
 	/**
-	 * Put the front page and the posts page back as they were before the setup.
+	 * Put the previous site back.
 	 */
-	public static function restore_reading(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+	public static function restore(): void {
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'switch_themes' ) || ! current_user_can( 'activate_plugins' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'keka-core' ), 403 );
 		}
-		check_admin_referer( 'keka_restore_reading' );
-		$prev = get_option( 'keka_previous_reading' );
-		if ( is_array( $prev ) ) {
-			update_option( 'show_on_front', 'page' === ( $prev['show_on_front'] ?? '' ) ? 'page' : 'posts' );
-			update_option( 'page_on_front', (int) ( $prev['page_on_front'] ?? 0 ) );
-			update_option( 'page_for_posts', (int) ( $prev['page_for_posts'] ?? 0 ) );
-			delete_option( 'keka_previous_reading' );
+		check_admin_referer( 'keka_restore' );
+		if ( empty( $_POST['sure'] ) ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
+			exit;
 		}
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
-		exit;
-	}
-
-	/**
-	 * Put the previous About content and its page-builder data back.
-	 */
-	public static function restore_about(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'keka-core' ), 403 );
-		}
-		check_admin_referer( 'keka_restore_about' );
-		$id = self::about_id();
-		if ( $id ) {
-			wp_update_post(
-				array(
-					'ID'           => $id,
-					'post_content' => wp_slash( (string) get_post_meta( $id, '_keka_old_content', true ) ),
-				)
-			);
-			foreach ( array( '_elementor_edit_mode', '_elementor_data', '_wp_page_template' ) as $meta ) {
-				$old = get_post_meta( $id, '_keka_old' . $meta, true );
-				if ( '' !== $old ) {
-					update_post_meta( $id, $meta, wp_slash( $old ) );
-				}
-				delete_post_meta( $id, '_keka_old' . $meta );
-			}
-			delete_post_meta( $id, '_keka_old_content' );
-			delete_post_meta( $id, '_keka_page' );
-		}
+		Importer::restore();
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 		exit;
 	}

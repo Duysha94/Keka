@@ -47,7 +47,9 @@ function keka_pcard( WC_Product $product ): void {
 	$gal   = $product->get_gallery_image_ids();
 	$alt   = $gal ? (int) $gal[0] : 0;
 	$link  = (string) get_permalink( $id );
-	$sizes = keka_shop_on() && $product->is_purchasable() ? keka_sizes( $product ) : array();
+	$piece = keka_shop_on() && $product->is_purchasable() && class_exists( '\Keka\Core\Shop' ) ? \Keka\Core\Shop::piece( $id ) : null;
+	$quick = $piece && $piece['quick'];
+	$sizes = $quick ? (array) $piece['sizes'] : array();
 	?>
 	<article class="pcard rv" data-product="<?php echo esc_attr( (string) $id ); ?>">
 		<div class="pcard-media">
@@ -75,9 +77,13 @@ function keka_pcard( WC_Product $product ): void {
 				}
 				?>
 			</a>
-			<?php if ( $sizes ) : ?>
+			<?php if ( $quick && ! $sizes ) : ?>
 				<div class="pcard-quick">
-					<button type="button" class="pcard-add" aria-expanded="false"><?php esc_html_e( 'Add', 'keka' ); ?><span class="vh"> <?php echo esc_html( $product->get_name() ); ?></span></button>
+					<button type="button" class="pcard-add" data-simple="<?php echo esc_attr( (string) $id ); ?>"><?php keka_e( 'add' ); ?><span class="vh"> <?php echo esc_html( $product->get_name() ); ?></span></button>
+				</div>
+			<?php elseif ( $sizes ) : ?>
+				<div class="pcard-quick">
+					<button type="button" class="pcard-add" aria-expanded="false"><?php keka_e( 'add' ); ?><span class="vh"> <?php echo esc_html( $product->get_name() ); ?></span></button>
 					<div class="pcard-sizes" role="group" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: piece name */ __( 'Size of %s', 'keka' ), $product->get_name() ) ); ?>" hidden>
 						<?php foreach ( $sizes as $s ) : ?>
 							<button type="button" data-id="<?php echo esc_attr( (string) $s['id'] ); ?>" data-attr="<?php echo esc_attr( (string) $s['attr'] ); ?>" data-value="<?php echo esc_attr( (string) $s['value'] ); ?>"<?php disabled( ! $s['stock'] ); ?>><?php echo esc_html( (string) $s['label'] ); ?></button>
@@ -89,7 +95,7 @@ function keka_pcard( WC_Product $product ): void {
 		<a class="pcard-info" href="<?php echo esc_url( $link ); ?>">
 			<h3 class="pcard-name"><?php echo esc_html( $product->get_name() ); ?></h3>
 			<?php if ( keka_shop_on() ) : ?>
-				<p class="pcard-price"><?php echo wp_kses_post( $product->get_price_html() ); ?></p>
+				<p class="pcard-price"><?php echo wp_kses_post( $product->get_price_html() ); ?><?php echo $product->is_in_stock() ? '' : ' <span class="sold">' . esc_html( keka_t( 'sold_out' ) ) . '</span>'; ?></p>
 			<?php endif; ?>
 		</a>
 	</article>

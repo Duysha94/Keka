@@ -1,0 +1,86 @@
+<?php
+/**
+ * Block: the shop, categories and collections as quiet text filters, the pieces in a grid,
+ * a collection between them. It draws the pieces WordPress asked for (shop, category, tag).
+ *
+ * @package Keka
+ */
+
+defined( 'ABSPATH' ) || exit;
+if ( ! function_exists( 'wc_get_page_id' ) ) {
+	return;
+}
+$keka_shop    = (string) get_permalink( wc_get_page_id( 'shop' ) );
+$keka_current = get_queried_object();
+$keka_cats    = get_terms(
+	array(
+		'taxonomy'   => 'product_cat',
+		'hide_empty' => true,
+		'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
+	)
+);
+$keka_tags    = get_terms(
+	array(
+		'taxonomy'   => 'product_tag',
+		'hide_empty' => true,
+	)
+);
+$keka_is      = static fn( WP_Term $t ): bool => $keka_current instanceof WP_Term && $keka_current->term_id === $t->term_id;
+$keka_title   = is_product_taxonomy() ? (string) single_term_title( '', false ) : ( '' !== (string) $args['title'] ? (string) $args['title'] : get_the_title( wc_get_page_id( 'shop' ) ) );
+$keka_query   = $GLOBALS['wp_query'];
+$keka_total   = (int) $keka_query->found_posts;
+$keka_coll    = (int) $args['collection'];
+$keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
+?>
+<header class="shop-head">
+	<h1 class="t-m"><?php echo esc_html( $keka_title ); ?></h1>
+	<nav class="filters" aria-label="<?php esc_attr_e( 'Category', 'keka' ); ?>">
+		<a href="<?php echo esc_url( $keka_shop ); ?>"<?php echo is_shop() ? ' aria-current="page"' : ''; ?>><?php keka_e( 'all' ); ?></a>
+		<?php foreach ( is_array( $keka_cats ) ? $keka_cats : array() as $keka_t ) : ?>
+			<a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
+		<?php endforeach; ?>
+	</nav>
+</header>
+<div class="shop-bar">
+	<p class="t-xs grey"><?php echo esc_html( sprintf( keka_t( 'pieces' ), $keka_total ) ); ?></p>
+	<?php if ( is_array( $keka_tags ) && $keka_tags ) : ?>
+		<nav class="filters" aria-label="<?php esc_attr_e( 'Collection', 'keka' ); ?>">
+			<?php foreach ( $keka_tags as $keka_t ) : ?>
+				<a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+	<?php endif; ?>
+	<p class="t-xs grey"><?php echo class_exists( '\Keka\Core\Shop' ) && ! \Keka\Core\Shop::open() ? esc_html( keka_t( 'preview' ) ) : '&nbsp;'; ?></p>
+</div>
+<?php woocommerce_output_all_notices(); ?>
+<?php if ( $keka_query->have_posts() ) : ?>
+	<div class="shop-grid"><div class="pgrid">
+		<?php
+		$keka_n = 0;
+		while ( $keka_query->have_posts() ) :
+			$keka_query->the_post();
+			$keka_product = wc_get_product( get_the_ID() );
+			if ( $keka_product ) {
+				keka_pcard( $keka_product );
+			}
+			++$keka_n;
+			if ( 8 === $keka_n && is_shop() && 3 === count( $keka_ph ) ) :
+				?>
+				<div class="interlude">
+					<a class="row" data-stagger href="<?php echo esc_url( (string) get_permalink( $keka_coll ) ); ?>" tabindex="-1" aria-hidden="true">
+						<?php foreach ( $keka_ph as $keka_id ) : ?>
+							<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => '' ) ); ?></span>
+						<?php endforeach; ?>
+					</a>
+					<div class="cap"><p class="t-xs grey"><?php echo esc_html( (string) $args['interlude'] ); ?></p><a class="link" href="<?php echo esc_url( keka_collections_url() ); ?>"><?php keka_e( 'the_colls' ); ?></a></div>
+				</div>
+				<?php
+			endif;
+		endwhile;
+		wp_reset_postdata();
+		?>
+	</div></div>
+	<?php keka_pager(); ?>
+<?php else : ?>
+	<p class="cap grey"><?php keka_e( 'empty' ); ?></p>
+<?php endif; ?>

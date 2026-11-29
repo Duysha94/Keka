@@ -18,6 +18,17 @@ if ( is_dir( $keka_file ) && is_file( rtrim( $keka_file, '/' ) . '/index.php' ) 
 if ( is_file( $keka_file ) && ! str_ends_with( $keka_path, '.php' ) ) {
 	return false;
 }
+// Stand copies of the live site hold the original photographs only: a missing size serves the original.
+if ( ! is_file( $keka_file ) && preg_match( '#^(/wp-content/uploads/.+)-\d+x\d+(\.(?:jpe?g|png|webp|gif))$#i', $keka_path, $keka_m ) ) {
+	$keka_orig = $keka_root . $keka_m[1] . $keka_m[2];
+	foreach ( array( $keka_orig, preg_replace( '#-scaled(\.\w+)$#', '$1', $keka_orig ) ) as $keka_try ) {
+		if ( is_file( (string) $keka_try ) ) {
+			header( 'Content-Type: ' . mime_content_type( (string) $keka_try ) );
+			readfile( (string) $keka_try );
+			return;
+		}
+	}
+}
 if ( is_file( $keka_file ) && str_ends_with( $keka_path, '.php' ) ) {
 	$_SERVER['SCRIPT_NAME']     = $keka_path;
 	$_SERVER['PHP_SELF']        = $keka_path;

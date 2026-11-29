@@ -23,7 +23,23 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Importer {
 
-	public const STEPS = array( 'film', 'collections', 'products', 'looks', 'news', 'pages', 'menus' );
+	public const STEPS = array( 'film', 'collections', 'products', 'looks', 'news', 'pages', 'forms', 'theme', 'menus', 'plugins', 'finish' );
+
+	/**
+	 * Plugins of the previous theme (Konte) that the KEKA theme does not use. They are switched off,
+	 * never deleted, and KEKA → Setup can switch them on again.
+	 */
+	public const OLD_PLUGINS = array(
+		'konte-addons/konte-addons.php',
+		'kirki/kirki.php',
+		'revslider/revslider.php',
+		'meta-box/meta-box.php',
+		'elementor/elementor.php',
+		'elementor-pro/elementor-pro.php',
+		'wcboost-products-compare/wcboost-products-compare.php',
+		'wcboost-wishlist/wcboost-wishlist.php',
+		'wcboost-variation-swatches/wcboost-variation-swatches.php',
+	);
 
 	/**
 	 * Seed data.
@@ -48,6 +64,7 @@ final class Importer {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
 
 	/**
@@ -88,10 +105,24 @@ final class Importer {
 				}
 				break;
 			case 'pages':
-				$this->pages();
+				$pages = new Pages( fn( string $url ): int => $this->photo( array( 'url' => $url, 'file' => basename( $url ) ) ), fn( string $slug ): int => $this->collection_id( $slug ) );
+				$pages->run();
+				$this->log = array_merge( $this->log, $pages->log );
+				break;
+			case 'forms':
+				$this->forms();
+				break;
+			case 'theme':
+				$this->theme();
 				break;
 			case 'menus':
 				$this->menus();
+				break;
+			case 'plugins':
+				$this->old_plugins();
+				break;
+			case 'finish':
+				$this->finish();
 				break;
 			default:
 				$this->log[] = 'Unknown step.';
@@ -129,8 +160,12 @@ final class Importer {
 			'products'    => array( function_exists( 'wc_get_product_id_by_sku' ) ? $count( $this->seed['products'] ?? array(), static fn( array $p ): bool => (bool) wc_get_product_id_by_sku( $p['sku'] ) ) : 0, count( $this->seed['products'] ?? array() ) ),
 			'looks'       => array( $count( $this->seed['looks'] ?? array(), static fn( array $l ): bool => (bool) $have( Content::LOOK, 'look:' . $l['key'] ) ), count( $this->seed['looks'] ?? array() ) ),
 			'news'        => array( $count( $this->seed['news'] ?? array(), static fn( array $n ): bool => (bool) get_page_by_path( $n['slug'], OBJECT, 'post' ) ), count( $this->seed['news'] ?? array() ) ),
-			'pages'       => array( ( $this->page_id( 'home' ) ? 1 : 0 ) + ( $this->page_id( 'about' ) ? 1 : 0 ), 2 ),
-			'menus'       => array( has_nav_menu( 'primary' ) ? 1 : 0, 1 ),
+			'pages'       => array( count( array_filter( array_map( array( Pages::class, 'id' ), array_keys( Pages::ROLES ) ) ) ), count( Pages::ROLES ) ),
+			'forms'       => array( get_option( 'keka_forms_done' ) ? 1 : 0, 1 ),
+			'theme'       => array( 'keka' === get_template() ? 1 : 0, 1 ),
+			'menus'       => array( 'keka' === get_template() && has_nav_menu( 'primary' ) ? 1 : 0, 1 ),
+			'plugins'     => array( count( array_filter( self::OLD_PLUGINS, static fn( string $p ): bool => ! is_plugin_active( $p ) ) ), count( self::OLD_PLUGINS ) ),
+			'finish'      => array( get_option( 'keka_setup_finished' ) ? 1 : 0, 1 ),
 		);
 		return $out;
 	}
@@ -315,12 +350,113 @@ final class Importer {
 	}
 
 	/**
-	 * One collection with its photographs.
+	 * Where each collection lives on the site today: a lookbook of the previous theme (all its photographs
+	 * and its words), or a news story (its photographs; the words are written for the collection).
+	 */
+	private const SOURCES = array(
+		'trace'  => array( 'post', 'keka-presented-trace-at-london-fashion-day-season-7' ),
+		'tudor'  => array( 'post', 'keka-brings-tudor-inspired-fashion-to-life-at-london-fashion-day' ),
+		'ss24'   => array( 'portfolio', 'keka-ss24' ),
+		'ss18'   => array( 'portfolio', 'keka-ss18' ),
+		'cruise' => array( 'portfolio', '%d0%ba%d0%b5%d0%ba%d0%b0-cruise' ),
+		'fw1617' => array( 'portfolio', 'keka-fall-winter-16-17' ),
+		'pugs'   => array( 'portfolio', 'pugs-ss16' ),
+		'moon'   => array( 'portfolio', 'keka-to-the-moon-fw15-16' ),
+		'fw1415' => array( 'portfolio', 'fall-winter-14-15' ),
+	);
+
+	/**
+	 * The lookbook or story a collection comes from, if the site has it.
+	 *
+	 * @param string $slug Seed slug.
+	 */
+	private function source( string $slug ): ?\WP_Post {
+		if ( ! isset( self::SOURCES[ $slug ] ) ) {
+			return null;
+		}
+		[ $type, $name ] = self::SOURCES[ $slug ];
+		$found           = get_posts(
+			array(
+				'post_type'        => $type,
+				'post_status'      => 'publish',
+				'name'             => $name,
+				'posts_per_page'   => 1,
+				'suppress_filters' => true,
+			)
+		);
+		if ( $found ) {
+			return $found[0];
+		}
+		foreach ( 'portfolio' === $type ? get_posts(
+			array(
+				'post_type'        => 'portfolio',
+				'post_status'      => 'publish',
+				'posts_per_page'   => 100,
+				'suppress_filters' => true,
+			)
+		) : array() as $post ) {
+			if ( strtolower( $post->post_name ) === $name ) {
+				return $post;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Every photograph in a post, in order: images, galleries, Simply Gallery galleries.
+	 *
+	 * @param string $content Post content.
+	 * @return int[]
+	 */
+	private static function content_photos( string $content ): array {
+		$ids  = array();
+		$walk = static function ( array $blocks ) use ( &$walk, &$ids ): void {
+			foreach ( $blocks as $block ) {
+				$name = (string) $block['blockName'];
+				if ( 'core/image' === $name && ! empty( $block['attrs']['id'] ) ) {
+					$ids[] = (int) $block['attrs']['id'];
+				} elseif ( 'core/gallery' === $name && ! empty( $block['attrs']['ids'] ) ) {
+					$ids = array_merge( $ids, array_map( 'intval', (array) $block['attrs']['ids'] ) );
+				} elseif ( str_starts_with( $name, 'pgcsimplygalleryblock/' ) ) {
+					foreach ( (array) ( $block['attrs']['images'] ?? array() ) as $image ) {
+						if ( is_array( $image ) && ! empty( $image['id'] ) ) {
+							$ids[] = (int) $image['id'];
+						}
+					}
+				}
+				$walk( (array) $block['innerBlocks'] );
+			}
+		};
+		$walk( parse_blocks( $content ) );
+		return array_values( array_unique( array_filter( $ids, static fn( int $id ): bool => (bool) wp_attachment_is_image( $id ) ) ) );
+	}
+
+	/**
+	 * The words of a lookbook: its paragraphs, headings and lists, without its photographs.
+	 *
+	 * @param string $content Post content.
+	 */
+	private static function content_words( string $content ): string {
+		$keep = array( 'core/paragraph', 'core/heading', 'core/list', 'core/quote' );
+		$out  = '';
+		foreach ( parse_blocks( $content ) as $block ) {
+			if ( in_array( $block['blockName'], $keep, true ) && '' !== trim( wp_strip_all_tags( render_block( $block ) ) ) ) {
+				$out .= serialize_block( $block ) . "\n\n";
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * One collection with its photographs: from the site's lookbook when there is one (every photograph,
+	 * its own words), else from the seed. A collection already there is left as it is.
 	 *
 	 * @param array<string, mixed> $c Seed collection.
 	 */
 	private function collection( array $c ): void {
-		$id = $this->find( Content::COLLECTION, 'collection:' . $c['slug'], $c['postSlug'] );
+		$source = $this->source( (string) $c['slug'] );
+		$words  = $source && 'portfolio' === $source->post_type ? self::content_words( $source->post_content ) : '';
+		$id     = $this->find( Content::COLLECTION, 'collection:' . $c['slug'], $c['postSlug'] );
 		if ( ! $id ) {
 			$id          = (int) wp_insert_post(
 				array(
@@ -328,11 +464,12 @@ final class Importer {
 					'post_status'  => 'publish',
 					'post_title'   => $c['title'],
 					'post_name'    => $c['postSlug'],
-					'post_content' => wp_slash( self::paragraphs( array( $c['text'] ) ) ),
+					'post_content' => wp_slash( '' !== $words ? $words : self::paragraphs( array( $c['text'] ) ) ),
+					'post_excerpt' => $c['text'],
 					'menu_order'   => (int) $c['order'],
 				)
 			);
-			$this->log[] = sprintf( 'Collection %s created.', $c['title'] );
+			$this->log[] = sprintf( 'Collection %s created%s.', $c['title'], $source ? ' from "' . $source->post_title . '"' : '' );
 		} else {
 			$this->log[] = sprintf( 'Collection %s already there.', $c['title'] );
 		}
@@ -346,16 +483,23 @@ final class Importer {
 				update_post_meta( $id, $key, $value );
 			}
 		}
-		if ( ! Content::gallery( $id ) || ! get_post_meta( $id, 'keka_gallery', true ) ) {
-			$ids = array_values( array_filter( array_map( fn( array $m ): int => $this->photo( $m, $id ), $c['photos'] ) ) );
+		if ( ! get_post_meta( $id, 'keka_gallery', true ) ) {
+			$ids = $source ? self::content_photos( $source->post_content ) : array();
+			if ( ! $ids ) {
+				$ids = array_values( array_filter( array_map( fn( array $m ): int => $this->photo( $m, $id ), $c['photos'] ) ) );
+			}
 			update_post_meta( $id, 'keka_gallery', $ids );
 			if ( $ids && ! has_post_thumbnail( $id ) ) {
 				set_post_thumbnail( $id, $ids[0] );
 			}
 			$this->log[] = sprintf( '  %d photographs.', count( $ids ) );
 		}
-		if ( ! empty( $c['legacy'] ) ) {
-			Redirects::add( $c['legacy'], $id );
+		// Old addresses of the lookbook lead to the collection.
+		$old = array_filter( array( (string) ( $c['legacy'] ?? '' ), $source && 'portfolio' === $source->post_type ? $source->post_name : '' ) );
+		foreach ( array_unique( $old ) as $slug ) {
+			Redirects::add( $slug, $id );
+			Redirects::add( 'lookbook/' . $slug, $id );
+			Redirects::add( 'portfolio/' . $slug, $id );
 		}
 	}
 
@@ -542,180 +686,148 @@ final class Importer {
 	}
 
 	/**
-	 * A page made by the setup.
-	 *
-	 * @param string $role home or about.
+	 * Forms and letters: the contact form's reply drawn in the KEKA letter, the newsletter list,
+	 * WooCommerce's letters in black and white. Everything changed is kept to put back.
 	 */
-	private function page_id( string $role ): int {
-		$found = get_posts(
-			array(
-				'post_type'      => 'page',
-				'post_status'    => 'any',
-				'meta_key'       => '_keka_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-off setup.
-				'meta_value'     => $role, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one-off setup.
-				'fields'         => 'ids',
-				'posts_per_page' => 1,
-			)
-		);
-		return $found ? (int) $found[0] : 0;
-	}
-
-	/**
-	 * A block comment.
-	 *
-	 * @param string               $name  Block name without namespace.
-	 * @param array<string, mixed> $attrs Attributes.
-	 */
-	private static function block( string $name, array $attrs = array() ): string {
-		return serialize_block(
-			array(
-				'blockName'    => 'keka/' . $name,
-				'attrs'        => $attrs,
-				'innerBlocks'  => array(),
-				'innerHTML'    => '',
-				'innerContent' => array(),
-			)
-		) . "\n\n";
-	}
-
-	/**
-	 * Home, About and the news page; the home page becomes the front page.
-	 */
-	private function pages(): void {
-		$trace = $this->collection_id( 'trace' );
-		$tudor = $this->collection_id( 'tudor' );
-		$home  = $this->page_id( 'home' );
-		if ( ! $home ) {
-			$content = self::block( 'walk', array( 'linkUrl' => $trace ? (string) get_permalink( $trace ) : '' ) )
-				. self::block(
-					'campaign',
+	private function forms(): void {
+		// The contact form's reply to the visitor: the words only, the KEKA letter draws the rest.
+		$form = $this->contact_form_id();
+		if ( $form ) {
+			$mail = get_post_meta( $form, '_mail_2', true );
+			if ( is_array( $mail ) && ! get_post_meta( $form, '_keka_old_mail_2', true ) ) {
+				update_post_meta( $form, '_keka_old_mail_2', wp_slash( $mail ) );
+				$mail['active']   = true;
+				$mail['use_html'] = true;
+				$mail['body']     = implode(
+					"\n",
 					array(
-						'collection' => $trace,
-						'meta'       => 'Collection 2026, London Fashion Day Season 7',
-						'text'       => 'Form, clarity of line and the quiet presence of memory. Classic tailoring meets softer volumes, pleating and light layers.',
-					)
-				)
-				. self::block( 'newin' ) . self::block( 'categories' )
-				. self::block(
-					'duo',
-					array(
-						'collection' => $tudor,
-						'title'      => 'Tudor',
-						'meta'       => 'Collection AW25-26, London Fashion Day Season 5',
-						'text'       => 'Tudor tailoring and its decorative details, reinterpreted in contemporary silhouettes.',
-					)
-				)
-				. self::block( 'news' ) . self::block( 'newsletter' );
-			$home    = (int) wp_insert_post(
-				array(
-					'post_type'    => 'page',
-					'post_status'  => 'publish',
-					'post_title'   => 'Home',
-					'post_name'    => 'home',
-					'post_content' => wp_slash( $content ),
-				)
-			);
-			update_post_meta( $home, '_keka_page', 'home' );
-			$this->log[] = __( 'Home page created from KEKA blocks.', 'keka-core' );
-		}
-		if ( false === get_option( 'keka_previous_reading' ) ) {
-			// The front page and the posts page as they were, so KEKA → Setup can put them back.
-			add_option(
-				'keka_previous_reading',
-				array(
-					'show_on_front'  => (string) get_option( 'show_on_front' ),
-					'page_on_front'  => (int) get_option( 'page_on_front' ),
-					'page_for_posts' => (int) get_option( 'page_for_posts' ),
-				),
-				'',
-				false
-			);
-		}
-		update_option( 'show_on_front', 'page' );
-		update_option( 'page_on_front', $home );
-
-		if ( ! $this->page_id( 'about' ) ) {
-			$news_link = static function ( string $slug ): string {
-				$post = get_page_by_path( $slug, OBJECT, 'post' );
-				return $post instanceof \WP_Post ? (string) get_permalink( $post ) : '';
-			};
-			$photos    = $this->seed['photos'] ?? array();
-			$content   = self::block(
-				'abouthero',
-				array( 'image' => isset( $photos['photo-229'] ) ? $this->photo( $photos['photo-229'] ) : 0 )
-			)
-				. self::block( 'manifesto', array( 'text' => 'KEKA treats clothing as a *visual language.* Precise construction and contemporary tailoring meet softer silhouettes, *masculine* meets *feminine,* history meets the present. Every piece begins as a sketch by Kostiantyn Lieontiev, designer of KEKA and founder of London Fashion Day, and is made with Atelier Novikova in Ukraine, in wool, linen, cotton, knitwear and organza. _Who wears it, of whatever gender or age, is not the question. How it holds the body is._' ) )
-				. self::block(
-					'zoom',
-					array(
-						'image' => isset( $photos['DSC02726'] ) ? $this->photo( $photos['DSC02726'] ) : 0,
-						'quote' => '“Minimalism is not the absence of detail. It is the decision to leave only what matters.” KEKA',
-					)
-				)
-				. self::block(
-					'runs',
-					array(
-						'rows' => implode(
-							"\n",
-							array(
-								'May 2026 | TRACE | London Fashion Day, Season 7 | ' . $news_link( 'keka-presented-trace-at-london-fashion-day-season-7' ),
-								'Jan 2026 | Harbin Fashion Week | The first visit to China | ' . $news_link( 'keka-at-harbin-fashion-week-first-visit-to-china-and-a-new-international-chapter' ),
-								'Apr 2025 | Tudor, AW25-26 | London Fashion Day, Season 5 | ' . $news_link( 'keka-brings-tudor-inspired-fashion-to-life-at-london-fashion-day' ),
-								'Apr 2024 | The debut men’s collection | London Fashion Day, Season 3 | ' . $news_link( 'keka-brand-unveils-debut-mens-collection-at-london-fashion-day' ),
-								'Earlier | Odessa and Lviv Fashion Weeks | |',
-							)
-						),
-					)
-				)
-				. self::block( 'facts', array( 'rows' => "Designer | Kostiantyn Lieontiev\nMade with | Atelier Novikova, Ukraine\nFabrics | Wool, linen, cotton, knitwear, organza\nSignature | Be like KEKA" ) );
-			$about     = get_page_by_path( 'about', OBJECT, 'page' );
-			if ( $about instanceof \WP_Post ) {
-				// The existing About page keeps its address; its old content is kept to restore.
-				update_post_meta( $about->ID, '_keka_old_content', wp_slash( $about->post_content ) );
-				foreach ( array( '_elementor_edit_mode', '_elementor_data', '_wp_page_template' ) as $meta ) {
-					$old = get_post_meta( $about->ID, $meta, true );
-					if ( '' !== $old ) {
-						update_post_meta( $about->ID, '_keka_old' . $meta, wp_slash( $old ) );
-					}
-				}
-				delete_post_meta( $about->ID, '_elementor_edit_mode' );
-				delete_post_meta( $about->ID, '_wp_page_template' );
-				wp_update_post(
-					array(
-						'ID'           => $about->ID,
-						'post_content' => wp_slash( $content ),
+						'<p class="label">KEKA / Message received</p>',
+						'<h1>Thank you, [your-name].</h1>',
+						'<p>We’ve received your message and a member of the KEKA team will review your enquiry.</p>',
+						'<p>If a response is required, we’ll get back to you using the email address provided in your message.</p>',
+						'<table class="summary"><tr><th>Your enquiry</th></tr><tr><td><strong>Subject:</strong> [your-topic]</td></tr><tr><td>[your-message]</td></tr></table>',
+						'<p class="note">This is an automated message from KEKA. Please do not reply to this email, as this inbox is not monitored.</p>',
 					)
 				);
-				$id          = $about->ID;
-				$this->log[] = __( 'About page now uses KEKA blocks; its previous content is kept and can be restored.', 'keka-core' );
+				update_post_meta( $form, '_mail_2', wp_slash( $mail ) );
+				$this->log[] = __( 'Contact form: the reply to the visitor now uses the KEKA letter (the previous one is kept).', 'keka-core' );
 			} else {
-				$id          = (int) wp_insert_post(
-					array(
-						'post_type'    => 'page',
-						'post_status'  => 'publish',
-						'post_title'   => 'About',
-						'post_name'    => 'about',
-						'post_content' => wp_slash( $content ),
-					)
-				);
-				$this->log[] = __( 'About page created.', 'keka-core' );
+				$this->log[] = __( 'Contact form already set.', 'keka-core' );
 			}
-			update_post_meta( $id, '_keka_page', 'about' );
 		}
-
-		if ( ! (int) get_option( 'page_for_posts' ) ) {
-			$news = get_page_by_path( 'news', OBJECT, 'page' );
-			$id   = $news instanceof \WP_Post ? $news->ID : (int) wp_insert_post(
-				array(
-					'post_type'   => 'page',
-					'post_status' => 'publish',
-					'post_title'  => 'News',
-					'post_name'   => 'news',
-				)
+		// The newsletter: sign-ups from the site go to MailPoet's newsletter list, when MailPoet is there.
+		if ( ! \Keka\Core\Settings::get( 'mailpoet_list' ) ) {
+			$list = \Keka\Core\Newsletter::default_list();
+			if ( $list ) {
+				\Keka\Core\Settings::update( array( 'mailpoet_list' => $list ) );
+				$this->log[] = __( 'Newsletter: sign-ups go to the MailPoet newsletter list.', 'keka-core' );
+			} else {
+				$this->log[] = __( 'Newsletter: sign-ups are kept in KEKA → Setup (no MailPoet list found).', 'keka-core' );
+			}
+		}
+		// WooCommerce letters in black and white (the KEKA theme draws them; these are its settings).
+		if ( class_exists( 'WooCommerce' ) && false === get_option( 'keka_old_wc_email' ) ) {
+			$colours = array(
+				'woocommerce_email_base_color'            => '#111111',
+				'woocommerce_email_background_color'      => '#f3f3f2',
+				'woocommerce_email_body_background_color' => '#ffffff',
+				'woocommerce_email_text_color'            => '#111111',
+				'woocommerce_email_footer_text_color'     => '#7a7a7a',
+				'woocommerce_email_header_alignment'      => 'center',
 			);
-			update_option( 'page_for_posts', $id );
-			$this->log[] = __( 'News page set as the page for posts.', 'keka-core' );
+			$old     = array();
+			foreach ( $colours as $option => $value ) {
+				$old[ $option ] = get_option( $option );
+				update_option( $option, $value );
+			}
+			add_option( 'keka_old_wc_email', $old, '', false );
+			$this->log[] = __( 'WooCommerce letters: black and white, as the KEKA letters.', 'keka-core' );
 		}
+		update_option( 'keka_forms_done', 1, false );
+	}
+
+	/**
+	 * The site's contact form (Contact Form 7).
+	 */
+	private function contact_form_id(): int {
+		if ( ! post_type_exists( 'wpcf7_contact_form' ) ) {
+			return 0;
+		}
+		foreach ( get_posts(
+			array(
+				'post_type'      => 'wpcf7_contact_form',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+			)
+		) as $form ) {
+			if ( str_contains( strtolower( $form->post_title ), 'contact' ) ) {
+				return $form->ID;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * Switch to the KEKA theme (the previous one stays installed and can be switched back).
+	 */
+	private function theme(): void {
+		if ( 'keka' === get_template() ) {
+			$this->log[] = __( 'The KEKA theme is active.', 'keka-core' );
+			return;
+		}
+		$theme = wp_get_theme( 'keka' );
+		if ( ! $theme->exists() ) {
+			$this->log[] = __( 'Install the KEKA theme first (Appearance → Themes → Add → Upload), then run this step again.', 'keka-core' );
+			return;
+		}
+		if ( false === get_option( 'keka_previous_theme' ) ) {
+			add_option( 'keka_previous_theme', get_stylesheet(), '', false );
+		}
+		switch_theme( 'keka' );
+		/* translators: %s: previous theme */
+		$this->log[] = sprintf( __( 'The KEKA theme is now active (the previous theme, %s, stays installed).', 'keka-core' ), (string) get_option( 'keka_previous_theme' ) );
+	}
+
+	/**
+	 * Switch off the previous theme's plugins (never deleted).
+	 */
+	private function old_plugins(): void {
+		if ( 'keka' !== get_template() ) {
+			$this->log[] = __( 'This step waits for the KEKA theme: run the Theme step first.', 'keka-core' );
+			return;
+		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$off  = array_values( array_filter( self::OLD_PLUGINS, 'is_plugin_active' ) );
+		$done = (array) get_option( 'keka_deactivated_plugins', array() );
+		if ( $off ) {
+			deactivate_plugins( $off );
+			update_option( 'keka_deactivated_plugins', array_values( array_unique( array_merge( $done, $off ) ) ), false );
+			foreach ( $off as $plugin ) {
+				$data        = get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin, false, false );
+				$this->log[] = sprintf( 'Switched off: %s.', $data['Name'] ? $data['Name'] : $plugin );
+			}
+		} else {
+			$this->log[] = __( 'The previous theme\'s plugins are already off.', 'keka-core' );
+		}
+	}
+
+	/**
+	 * Fresh addresses and empty caches, so visitors see the new site at once.
+	 */
+	private function finish(): void {
+		flush_rewrite_rules( false );
+		wp_cache_flush();
+		if ( function_exists( 'w3tc_flush_all' ) ) {
+			w3tc_flush_all();
+			$this->log[] = __( 'W3 Total Cache emptied.', 'keka-core' );
+		}
+		if ( function_exists( 'wc_delete_product_transients' ) ) {
+			wc_delete_product_transients();
+		}
+		update_option( 'keka_setup_finished', time(), false );
+		$this->log[] = __( 'Addresses refreshed and caches emptied. If the site sits behind Cloudflare, purge its cache too.', 'keka-core' );
 	}
 
 	/**
@@ -723,27 +835,26 @@ final class Importer {
 	 */
 	private function menus(): void {
 		if ( 'keka' !== get_template() ) {
-			$this->log[] = __( 'Menus wait for the KEKA theme: activate it, then run this step again.', 'keka-core' );
+			$this->log[] = __( 'Menus wait for the KEKA theme: run the Theme step first.', 'keka-core' );
 			return;
 		}
 		$locations = (array) get_theme_mod( 'nav_menu_locations', array() );
-		$about     = $this->page_id( 'about' );
-		$news      = (int) get_option( 'page_for_posts' );
-		$items     = array();
+		$page      = static fn( string $role ): int => Pages::id( $role );
+		$main      = array();
 		if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) > 0 ) {
-			$items[] = array( 'Shop', (string) get_permalink( wc_get_page_id( 'shop' ) ), 'shop-only' );
+			$main[] = wc_get_page_id( 'shop' );
 		}
-		$items[] = array( 'Collections', (string) get_post_type_archive_link( Content::COLLECTION ), '' );
-		if ( $about ) {
-			$items[] = array( 'About', (string) get_permalink( $about ), '' );
+		foreach ( array( 'collections', 'about', 'news', 'contact' ) as $role ) {
+			$main[] = $page( $role );
 		}
-		if ( $news ) {
-			$items[] = array( 'News', (string) get_permalink( $news ), '' );
+		$foot = array();
+		foreach ( array( 'collections', 'about', 'news', 'contact', 'privacy', 'cookies', 'terms', 'disclaimer' ) as $role ) {
+			$foot[] = $page( $role );
 		}
 		foreach ( array(
-			'primary' => 'KEKA main',
-			'footer'  => 'KEKA footer',
-		) as $location => $name ) {
+			'primary' => array( 'KEKA main', $main ),
+			'footer'  => array( 'KEKA footer', $foot ),
+		) as $location => [ $name, $ids ] ) {
 			if ( ! empty( $locations[ $location ] ) && wp_get_nav_menu_object( $locations[ $location ] ) ) {
 				$this->log[] = sprintf( 'Menu for "%s" already set.', $location );
 				continue;
@@ -751,18 +862,15 @@ final class Importer {
 			$menu = wp_get_nav_menu_object( $name );
 			$id   = $menu ? (int) $menu->term_id : (int) wp_create_nav_menu( $name );
 			if ( ! $menu ) {
-				foreach ( $items as [ $title, $link, $class ] ) {
-					if ( 'footer' === $location && 'shop-only' === $class ) {
-						continue;
-					}
+				foreach ( array_filter( $ids ) as $object ) {
 					wp_update_nav_menu_item(
 						$id,
 						0,
 						array(
-							'menu-item-title'   => $title,
-							'menu-item-url'     => $link,
-							'menu-item-classes' => $class,
-							'menu-item-status'  => 'publish',
+							'menu-item-object-id' => $object,
+							'menu-item-object'    => 'page',
+							'menu-item-type'      => 'post_type',
+							'menu-item-status'    => 'publish',
 						)
 					);
 				}
@@ -771,5 +879,46 @@ final class Importer {
 			$this->log[]            = sprintf( 'Menu "%s" set.', $name );
 		}
 		set_theme_mod( 'nav_menu_locations', $locations );
+	}
+
+	/**
+	 * Put the previous site back: pages, front page, theme, plugins, the contact form's reply, letter colours.
+	 * Nothing the setup made is deleted (collections, pieces, the Coming soon page stay, unpublished or unused).
+	 */
+	public static function restore(): void {
+		Pages::restore();
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$plugins = array_filter( (array) get_option( 'keka_deactivated_plugins', array() ), static fn( $p ): bool => is_string( $p ) && file_exists( WP_PLUGIN_DIR . '/' . $p ) );
+		if ( $plugins ) {
+			activate_plugins( $plugins );
+		}
+		delete_option( 'keka_deactivated_plugins' );
+		$theme = (string) get_option( 'keka_previous_theme' );
+		if ( '' !== $theme && wp_get_theme( $theme )->exists() ) {
+			switch_theme( $theme );
+		}
+		delete_option( 'keka_previous_theme' );
+		foreach ( get_posts(
+			array(
+				'post_type'      => 'wpcf7_contact_form',
+				'post_status'    => 'any',
+				'meta_key'       => '_keka_old_mail_2', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- restore only.
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+			)
+		) as $form ) {
+			update_post_meta( (int) $form, '_mail_2', wp_slash( get_post_meta( (int) $form, '_keka_old_mail_2', true ) ) );
+			delete_post_meta( (int) $form, '_keka_old_mail_2' );
+		}
+		$old = get_option( 'keka_old_wc_email' );
+		if ( is_array( $old ) ) {
+			foreach ( $old as $option => $value ) {
+				false === $value ? delete_option( (string) $option ) : update_option( (string) $option, $value );
+			}
+		}
+		delete_option( 'keka_old_wc_email' );
+		delete_option( 'keka_forms_done' );
+		delete_option( 'keka_setup_finished' );
+		wp_cache_flush();
 	}
 }
