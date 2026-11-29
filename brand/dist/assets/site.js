@@ -31,6 +31,12 @@
   const navKey = { product: 'shop', lookbook: 'lookbooks', article: 'news' }[page] || page;
   $$(`[data-nav="${navKey}"]`).forEach(a => a.setAttribute('aria-current', 'page'));
   if (page === 'news') top.classList.add('dark');
+  const darks = $$('[data-dark]');
+  const headerFrame = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    top.style.setProperty('--prog', max > 0 ? (scrollY / max).toFixed(4) : 0);
+    if (page !== 'news') top.classList.toggle('dark', darks.some(d => { const r = d.getBoundingClientRect(); return r.top <= 60 && r.bottom > 60; }));
+  };
   const menuBtn = $('.menu-btn'), menu = $('#menu');
   function setMenu(o) { if (menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? 'Close' : 'Menu'; document.body.classList.toggle('lock', o); }
   menuBtn.addEventListener('click', () => setMenu(menu.hidden));
@@ -80,7 +86,7 @@
   // ------------------------------------------------------------ cards
   function pcard(p) {
     const on = bag.includes(p.key);
-    return `<article class="pcard" data-key="${p.key}"><div class="pcard-media"><a class="pcard-ph" href="${link.product(p.key)}" tabindex="-1" aria-hidden="true">
+    return `<article class="pcard rv" data-key="${p.key}"><div class="pcard-media"><a class="pcard-ph" href="${link.product(p.key)}" tabindex="-1" aria-hidden="true">
         <img class="main" src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}" loading="lazy" decoding="async">
         <img class="alt" src="${p.cut[0]}" alt="" width="${p.cut[1]}" height="${p.cut[2]}" loading="lazy" decoding="async"></a>
         <button type="button" class="pcard-add shop-only" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(p.name)} ${on ? 'from' : 'to'} bag">${on ? 'Added' : 'Add'}</button></div>
@@ -93,7 +99,7 @@
     b.setAttribute('aria-label', `${on ? 'Remove' : 'Add'} ${PBY[k].name} ${on ? 'from' : 'to'} bag`);
   }));
   const excerpt = s => (s.length > 200 ? s.slice(0, s.lastIndexOf(' ', 196)) + '…' : s);
-  const ncard = (n, long) => `<a class="ncard" href="${link.article(n.id)}"><span class="ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="lazy" decoding="async"></span><span class="txt"><span class="t-xs grey">${esc(n.label)}</span><h3>${esc(n.title)}</h3></span>${long ? `<p>${esc(excerpt(n.body[0]))}</p>` : ''}</a>`;
+  const ncard = (n, long) => `<a class="ncard rv" href="${link.article(n.id)}"><span class="ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="lazy" decoding="async"></span><span class="txt"><span class="t-xs grey">${esc(n.label)}</span><h3>${esc(n.title)}</h3></span>${long ? `<p>${esc(excerpt(n.body[0]))}</p>` : ''}</a>`;
 
   // ------------------------------------------------------------ forms and slow fades
   $$('.notify').forEach(f => f.addEventListener('submit', e => {
@@ -101,8 +107,13 @@
     if (!em.checkValidity()) { out.textContent = 'Enter an email address like name@example.com.'; out.dataset.state = 'error'; em.focus(); return; }
     out.textContent = 'Thank you. This prototype sends nothing; the live site will write to you.'; out.dataset.state = 'ok';
   }));
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
-  const watchFades = () => $$('.fade:not(.in)').forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+  // a photograph is unveiled only once it has arrived, so the reveal never shows an empty frame
+  const show = el => { const img = el.matches('.rv-up, .card') && $('img', el); if (img && !img.complete) { const go = () => el.classList.add('in'); img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; } else el.classList.add('in'); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  const REVEAL = '.fade, .rv, .rv-line, .rv-up, .camp-ph, .card';
+  const stagger = (root, step = .09, per = 0) => $$(':scope > *', root).forEach((el, i) => el.style.setProperty('--d', ((per ? i % per : i) * step).toFixed(2) + 's'));
+  const watchFadesSoon = () => setTimeout(() => watchFades(), 0);
+  const watchFades = () => { $$('[data-stagger]').forEach(g => stagger(g)); $$(REVEAL).filter(el => !el.classList.contains('in')).forEach(el => (io ? io.observe(el) : el.classList.add('in'))); };
 
   // a running line that follows the scroll: faster as you scroll, backwards when you scroll up
   const marq = $('.marq-in');
@@ -313,14 +324,23 @@
 
     // shop by category: words, and the piece follows the cursor
     const catImg = { outerwear: 'photo-225-0', tailoring: 'photo-223-0', trousers: 'photo-223-1', tops: 'DSC02700-0' };
-    $('.js-cats').innerHTML = cats.map(([id, name]) => { const n = products.filter(p => p.cat === id).length, p = PBY[catImg[id]]; return `<li><a href="shop.html#${id}" data-peek="${p.img[0]}"><span class="ct">${esc(name)}</span><span class="cr"><span class="t-xs grey">${pad(n)} pieces</span><span class="cthumb" aria-hidden="true"><img src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}" loading="lazy"></span></span></a></li>`; }).join('');
+    $('.js-cats').innerHTML = cats.map(([id, name]) => { const n = products.filter(p => p.cat === id).length, p = PBY[catImg[id]]; return `<li class="rv"><a href="shop.html#${id}" data-peek="${p.img[0]}"><span class="ct">${esc(name)}</span><span class="cr"><span class="t-xs grey">${pad(n)} pieces</span><span class="cthumb" aria-hidden="true"><img src="${p.img[0]}" alt="" width="${p.img[1]}" height="${p.img[2]}" loading="lazy"></span></span></a></li>`; }).join('');
     peekFollow($('.js-cats'), $('.js-cats').parentElement.querySelector('.peek'), a => a.dataset.peek);
 
     // Tudor: the two photographs drift at different speeds
     const drifts = $$('.drift');
     onScroll.push(() => { if (RM) return; drifts.forEach((el, k) => { const r = el.parentElement.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; const off = (r.top + r.height / 2 - innerHeight / 2) * (k ? -.1 : .05); el.style.transform = `translate3d(0,${off.toFixed(1)}px,0)`; }); });
 
-    $('.js-news').innerHTML = news.slice(0, 3).map(n => ncard(n)).join('');
+    newsStack($('.js-news'), news.slice(0, 3));
+    stagger($('.js-newin'), .08); stagger($('.js-cats'), .08);
+    const ct = $('.camp-t .w'); ct.innerHTML = [...ct.textContent].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
+    const curtain = $('.curtain');
+    let seen = false; try { seen = sessionStorage.getItem('keka-curtain') === '1'; sessionStorage.setItem('keka-curtain', '1'); } catch {}
+    if (curtain && !RM && !seen) {
+      curtain.hidden = false;
+      setTimeout(() => curtain.classList.add('out'), 1500);
+      setTimeout(() => curtain.remove(), 2600);
+    } else if (curtain) curtain.remove();
   }
 
   // ================================================================= SHOP
@@ -336,6 +356,7 @@
       if (list.length > 8) html.splice(8, 0, `<div class="interlude"><div class="row"><a href="lookbook.html#trace" style="--ar:.6667"><img src="media/photos/photo-226.jpg" alt="TRACE on the runway" width="800" height="1200" loading="lazy"></a><a href="lookbook.html#trace" style="--ar:.6667"><img src="media/photos/photo-216.jpg" alt="TRACE on the runway" width="800" height="1200" loading="lazy"></a><a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02700.jpg" alt="Tudor on the runway" width="800" height="1200" loading="lazy"></a></div><div class="cap"><p class="t-xs grey">Every piece here walked the runway first</p><a class="link" href="lookbooks.html">The collections</a></div></div>`);
       grid.innerHTML = html.join('') || '<p class="cap grey">Nothing here yet.</p>';
       count.textContent = `${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`;
+      $$('.pcard', grid).forEach((c, i) => c.style.setProperty('--d', ((i % 4) * .08).toFixed(2) + 's')); watchFades();
       $$('[data-cat]', catF).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === fCat)));
       $$('[data-coll]', collF).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.coll === fColl)));
     }
@@ -367,7 +388,7 @@
       const m = PBY[looks.find(l => l.id === p.look).pieces.find(k => k !== p.key)];
       const mate = $('.js-mate'); mate.href = link.product(m.key);
       mate.innerHTML = `<span class="ph"><img src="${m.img[0]}" alt="" width="${m.img[1]}" height="${m.img[2]}"></span><span><span class="t-xs grey">Complete the look</span><b>${esc(m.name)}</b><span>${money(m.price)}</span></span>`;
-      $('.js-more').innerHTML = products.filter(x => x.book === p.book && x.key !== p.key && x.key !== m.key).slice(0, 4).map(pcard).join('');
+      watchFadesSoon(); $('.js-more').innerHTML = products.filter(x => x.book === p.book && x.key !== p.key && x.key !== m.key).slice(0, 4).map(pcard).join('');
       $('.add-msg').textContent = '';
       sync(); scrollTo(0, 0);
     }
@@ -453,7 +474,7 @@
     });
     onLayout.push(layout);
     $('.js-colls').innerHTML = books.map(b => `<section class="coll" aria-labelledby="c-${b.id}">
-        <a class="row fade" href="${link.book(b.id)}" tabindex="-1" aria-hidden="true">${b.photos.slice(0, 3).map(([src, w, h]) => `<span style="--ar:${(w / h).toFixed(4)}"><img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`).join('')}</a>
+        <a class="row" data-stagger href="${link.book(b.id)}" tabindex="-1" aria-hidden="true">${b.photos.slice(0, 3).map(([src, w, h]) => `<span class="rv-up" style="--ar:${(w / h).toFixed(4)}"><img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`).join('')}</a>
         <div class="coll-cap"><p><a class="t-m" id="c-${b.id}" href="${link.book(b.id)}">${esc(b.title)}</a><span class="t-xs grey">${esc(where(b))}</span></p><a class="link" href="${link.book(b.id)}">View the collection</a></div></section>`).join('');
   }
 
@@ -470,7 +491,7 @@
       $('.js-meta').textContent = where(b);
       $('.js-text').textContent = b.text;
       const sh = $('.js-shop'); sh.hidden = !(b.id === 'trace' || b.id === 'tudor'); sh.href = `shop.html#${b.id}`;
-      $('.js-looks').innerHTML = b.photos.map(([src, w, h], k) => `<figure class="fade" data-k="${k}"><button type="button" class="ph" style="--ar:${(w / h).toFixed(4)}" aria-label="Open look ${k + 1}"><img src="${src}" alt="${esc(b.title)}, look ${k + 1}" width="${w}" height="${h}" loading="lazy" decoding="async"></button><figcaption class="t-xs grey">Look ${pad(k + 1)}</figcaption></figure>`).join('');
+      $('.js-looks').innerHTML = b.photos.map(([src, w, h], k) => `<figure class="rv" style="--d:${((k % 3) * .09).toFixed(2)}s" data-k="${k}"><button type="button" class="ph" style="--ar:${(w / h).toFixed(4)}" aria-label="Open look ${k + 1}"><img src="${src}" alt="${esc(b.title)}, look ${k + 1}" width="${w}" height="${h}" loading="lazy" decoding="async"></button><figcaption class="t-xs grey">Look ${pad(k + 1)}</figcaption></figure>`).join('');
       const nb = books[(i + 1) % books.length]; $('.js-next').href = link.book(nb.id); $('.js-next-t').textContent = nb.title;
       watchFades(); scrollTo(0, 0);
     }
@@ -527,21 +548,22 @@
   // ================================================================= NEWS: every story is a full-screen card laid over the last
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dateHtml = d => { const [y, m, dd] = d.split('-'); return `${dd ? `${dd}.${m}` : MON[+m - 1]}<br>${y}`; };
-  function newsPage() {
-    $('.stack').innerHTML = news.map((n, i) => `<li class="card"><article class="card-in" aria-labelledby="nt-${i}">
-        <div class="card-text"><p class="t-xs card-no">${pad(i + 1)} / ${pad(news.length)}</p>
+  function newsStack(root, list) {
+    root.innerHTML = list.map((n, i) => `<li class="card"><article class="card-in" aria-labelledby="nt-${n.id}">
+        <div class="card-text"><p class="t-xs card-no">${pad(i + 1)} / ${pad(list.length)}</p>
           <p class="card-date"><time datetime="${n.date}">${dateHtml(n.date)}</time></p>
-          <h2 class="card-t" id="nt-${i}"><a href="${link.article(n.id)}">${esc(n.title)}</a></h2>
+          <h2 class="card-t" id="nt-${n.id}"><a href="${link.article(n.id)}">${esc(n.title)}</a></h2>
           <p class="card-x">${esc(excerpt(n.body[0]))}</p>
           <a class="btn" href="${link.article(n.id)}" tabindex="-1" aria-hidden="true">Read the story</a></div>
-        <figure class="card-ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="${i ? 'lazy' : 'eager'}" decoding="async"></figure></article></li>`).join('');
-    const cards = $$('.card-in');
+        <figure class="card-ph"><img src="${n.cover}" alt="" width="800" height="1200" loading="lazy" decoding="async"></figure></article></li>`).join('');
+    const cards = $$('.card-in', root);
     onScroll.push(() => cards.forEach((c, k) => {
       const next = cards[k + 1]; if (!next) return;
       const p = clamp(1 - next.getBoundingClientRect().top / innerHeight, 0, 1);
       c.style.transform = p > 0 ? `scale(${(1 - .06 * p).toFixed(4)})` : ''; c.style.setProperty('--dim', (.65 * p).toFixed(3));
     }));
   }
+  function newsPage() { newsStack($('.stack'), news); }
   function article() {
     function draw() {
       const n = NEWS[hashId()] || news[0];
@@ -551,7 +573,7 @@
       const c = $('.js-cover'); c.src = n.cover; c.alt = n.title;
       $('.js-cap').textContent = n.label;
       $('.js-text').innerHTML = n.body.map(p => `<p>${esc(p)}</p>`).join('') + `<p class="art-src t-xs"><a href="${n.url}" target="_blank" rel="noopener">Read on keka.design</a></p>`;
-      $('.js-more').innerHTML = news.filter(x => x.id !== n.id).map(x => ncard(x)).join('');
+      $('.js-more').innerHTML = news.filter(x => x.id !== n.id).map(x => ncard(x)).join(''); watchFadesSoon();
       scrollTo(0, 0);
     }
     addEventListener('hashchange', draw);
@@ -563,6 +585,7 @@
   watchFades();
   let lastY = scrollY, sraf = 0;
   addEventListener('scroll', () => { const dy = scrollY - lastY; lastY = scrollY; if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; onScroll.forEach(f => f(dy)); }); }, { passive: true });
+  onScroll.push(headerFrame);
   const relayout = () => { onLayout.forEach(f => f()); onScroll.forEach(f => f(0)); };
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 80); });
