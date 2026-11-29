@@ -214,9 +214,9 @@ main { position: relative; z-index: 1; background: var(--paper); }
 .arch-t span { color: var(--grey); font-size: 13px; }
 .arch-list { position: absolute; right: max(var(--g), env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; text-align: right; }
 .arch-list button { padding: 6px 0; border: 0; background: none; color: var(--grey); font: 500 12px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; transition: color .3s; }
-.arch-list button::after { content: ''; display: inline-block; vertical-align: middle; width: 0; height: 1px; margin-left: 0; background: currentColor; transition: width .4s var(--ease), margin .4s var(--ease); }
+.arch-list button::after { content: ''; display: inline-block; vertical-align: middle; width: 28px; height: 1px; margin-left: 10px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
 .arch-list button[aria-current="true"] { color: var(--ink); font-weight: 700; }
-.arch-list button[aria-current="true"]::after { width: 28px; margin-left: 10px; }
+.arch-list button[aria-current="true"]::after { transform: scaleX(1); }
 .arch-bar { position: absolute; left: max(var(--g), env(safe-area-inset-left, 0px)); right: max(var(--g), env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: 1px; background: var(--rule); }
 .arch-bar span { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); }
 @media (max-width: 819px) { .arch-list { display: none; } .arch-head { top: 72px; } .arch-now .pill { min-height: 44px; padding: 0 18px; } }
