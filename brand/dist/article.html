@@ -14,48 +14,40 @@
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
-  <a class="mark" href="index.html">KEKA</a>
   <nav class="nav" aria-label="Main"><a class="shop-only" href="shop.html" data-nav="shop">Shop</a><a href="lookbooks.html" data-nav="lookbooks">Collections</a><a href="about.html" data-nav="about">About</a><a href="news.html" data-nav="news">News</a></nav>
   <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
-  <button type="button" class="bag-btn nav-r shop-only" aria-haspopup="dialog">Bag <span class="bag-n">0</span><span class="vh"> pieces</span></button>
+  <a class="mark" href="index.html" aria-label="KEKA, home">KEKA</a>
+  <div class="top-r"><button type="button" class="bag-btn shop-only" aria-haspopup="dialog">Bag (<span class="bag-n">0</span>)</button></div>
 </header>
-<nav id="menu" class="menu" aria-label="Main" hidden><a href="index.html">Home</a><a class="shop-only" href="shop.html">Shop</a><a href="lookbooks.html">Collections</a><a href="about.html">About</a><a href="news.html">News</a><p class="lbl muted">Be like KEKA</p></nav>
+<nav id="menu" class="menu" aria-label="Main" hidden><a href="index.html">Home</a><a class="shop-only" href="shop.html">Shop</a><a href="lookbooks.html">Collections</a><a href="about.html">About</a><a href="news.html">News</a></nav>
 <main id="content" data-page="article">
-  <article class="art">
-    <div class="art-head"><p class="lbl muted"><a href="news.html">News</a></p><time class="js-date"></time><h1 class="js-title"></h1></div>
-    <div class="art-body"><figure><img class="js-cover" src="media/photos/photo-229.jpg" alt="" width="800" height="1200"><figcaption class="js-cap"></figcaption></figure><div class="art-text js-text"></div></div>
+  <article>
+    <header class="art"><p class="t-xs grey"><a href="news.html">News</a> / <time class="js-date"></time></p><h1 class="js-title"></h1><figure><img class="js-cover" src="media/photos/photo-229.jpg" alt="" width="800" height="1200"><figcaption class="t-xs grey js-cap"></figcaption></figure></header>
+    <div class="art-text js-text"></div>
   </article>
-  <section class="home-sec" aria-labelledby="more-news-h">
-    <div class="row-label"><h2 class="lbl" id="more-news-h">More news</h2><a class="lbl" href="news.html">All news</a></div>
-    <div class="jgrid js-more"></div>
-  </section>
-  <div style="height:clamp(80px,10vw,150px)"></div>
+  <section class="sec" aria-labelledby="more-news-h"><div class="sec-head"><h2 class="t-m" id="more-news-h">More news</h2></div><div class="ngrid js-more"></div></section>
 </main>
 <footer class="foot">
-  <div class="foot-cols">
-    <div class="shop-only"><p class="lbl">Shop</p><ul><li><a href="shop.html">All pieces</a></li><li><a href="shop.html#outerwear">Outerwear</a></li><li><a href="shop.html#tailoring">Tailoring</a></li><li><a href="shop.html#trousers">Trousers</a></li><li><a href="shop.html#tops">Tops and knitwear</a></li></ul></div>
-    <div><p class="lbl">Collections</p><ul><li><a href="lookbook.html#trace">TRACE, 2026</a></li><li><a href="lookbook.html#tudor">Tudor, AW25-26</a></li><li><a href="lookbooks.html">All lookbooks</a></li></ul></div>
-    <div><p class="lbl">KEKA</p><ul><li><a href="about.html">About</a></li><li><a href="news.html">News</a></li></ul></div>
-    <div><p class="lbl">Follow</p><ul><li><a href="https://www.instagram.com/keka_fashion/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://www.facebook.com/kekabrand" target="_blank" rel="noopener">Facebook</a></li></ul></div>
+  <div class="foot-grid">
+    <div class="news-l"><p class="t-s">Newsletter</p><p>New collections, runway shows and the opening of the store.</p>
+      <form class="notify" novalidate><label class="vh" for="foot-email">Email</label><input id="foot-email" type="email" name="email" autocomplete="email" required placeholder="Email address"><button type="submit">Subscribe</button><p class="status" role="status"></p></form></div>
+    <div class="shop-only"><p class="t-s">Shop</p><ul><li><a href="shop.html">All pieces</a></li><li><a href="shop.html#outerwear">Outerwear</a></li><li><a href="shop.html#tailoring">Tailoring</a></li><li><a href="shop.html#trousers">Trousers</a></li><li><a href="shop.html#tops">Tops and knitwear</a></li></ul></div>
+    <div><p class="t-s">KEKA</p><ul><li><a href="lookbooks.html">Collections</a></li><li><a href="about.html">About</a></li><li><a href="news.html">News</a></li></ul></div>
+    <div><p class="t-s">Follow</p><ul><li><a href="https://www.instagram.com/keka_fashion/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://www.facebook.com/kekabrand" target="_blank" rel="noopener">Facebook</a></li></ul></div>
   </div>
-  <p class="foot-mark" aria-label="KEKA"><span aria-hidden="true">KEKA</span></p>
-  <div class="foot-row"><p class="lbl">Be like KEKA</p><p>© KEKA 2026. Concept prototype.</p></div>
+  <p class="foot-mark" aria-hidden="true">KEKA</p>
+  <div class="foot-row"><p class="t-xs">Be like KEKA</p><p class="t-xs">© KEKA 2026. Concept prototype</p></div>
 </footer>
 
-<dialog id="bag" aria-labelledby="bag-title"><button type="button" class="dlg-close" data-close aria-label="Close bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+<dialog id="bag" aria-labelledby="bag-title"><button type="button" class="dlg-close" data-close>Close</button>
   <div class="dlg-body bag-body">
-    <h2 id="bag-title">Bag</h2>
+    <h2 class="t-m" id="bag-title">Bag</h2>
     <ul class="bag-list"></ul>
     <p class="bag-empty">Your bag is empty.</p>
-    <p class="bag-sum"><span>Total, sample prices</span><span class="bag-total">£0</span></p>
-    <button type="button" class="pill" disabled style="opacity:.35">Checkout opens with the store</button>
-    <p class="bag-note">The KEKA store opens soon. Leave your email and we will write when these pieces can be ordered.</p>
-    <form class="notify" novalidate>
-      <label class="lbl" for="bag-email">Email</label>
-      <input id="bag-email" type="email" name="email" autocomplete="email" required placeholder="name@example.com">
-      <button type="submit" class="pill">Notify me</button>
-      <p class="status" role="status"></p>
-    </form>
+    <p class="bag-sum t-s"><span>Total</span><span class="bag-total">£0</span></p>
+    <button type="button" class="btn wide" disabled>Checkout opens with the store</button>
+    <p class="bag-note">Prices are samples. The KEKA store opens soon; leave your email and we will write when these pieces can be ordered.</p>
+    <form class="notify" novalidate><label class="vh" for="bag-email">Email</label><input id="bag-email" type="email" name="email" autocomplete="email" required placeholder="Email address"><button type="submit">Notify me</button><p class="status" role="status"></p></form>
   </div>
 </dialog>
 <script src="assets/data.js"></script>

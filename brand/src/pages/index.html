@@ -1,86 +1,71 @@
-<!--page|home|KEKA|KEKA, unisex fashion by Kostiantyn Lieontiev: the TRACE collection, the line-up, the new pieces.-->
+<!--page|home|KEKA|KEKA, unisex fashion by Kostiantyn Lieontiev: the TRACE collection, the line-up and the new pieces.-->
 <main id="content" data-page="home">
 <section id="walk" class="walk" aria-label="The line-up, eight looks from TRACE and Tudor">
   <div class="stage">
     <svg class="runway" aria-hidden="true"><path d=""/></svg>
     <div class="film">
       <video muted playsinline loop preload="auto" poster="media/lineup-desktop.jpg" aria-label="Runway film"></video>
-      <button type="button" class="film-btn" aria-pressed="false"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor"/></svg><span class="vh">Pause film</span></button>
+      <button type="button" class="film-btn" aria-pressed="false">Pause</button>
     </div>
     <div class="intro">
-      <h1><span>KEKA</span></h1>
-      <div class="intro-row"><p class="intro-line"><b>Fashion as identity.</b><br>Form as freedom.</p><p class="intro-cue lbl">Scroll, the line-up walks to you</p></div>
+      <p class="t-l">TRACE</p>
+      <p class="t-xs">Collection 2026</p>
+      <a class="link" href="lookbook.html#trace">Discover the collection</a>
     </div>
     <div class="line"></div>
     <aside class="look off" aria-label="Pieces in the front look">
-      <p class="count"><span class="digits" aria-hidden="true"></span><span class="of">/ 08</span><span class="vh js-count"></span></p>
-      <p class="look-coll lbl"></p>
+      <div class="look-head"><p class="t-xs grey">The line-up</p><p class="t-s look-no"></p></div>
       <h2 class="look-name"></h2>
       <ul class="pieces"></ul>
-      <button type="button" class="pill add-look shop-only">Add the look <span class="js-sum"></span></button>
-      <div class="look-nav">
-        <button type="button" class="ico js-prev" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
-        <button type="button" class="ico js-next" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
-        <p class="hint">Scroll, drag the line<br>or use the arrow keys</p>
-      </div>
+      <button type="button" class="btn outline wide add-look shop-only">Add the look, <span class="js-sum"></span></button>
+      <div class="look-nav"><button type="button" class="js-prev">Previous</button><button type="button" class="js-next">Next</button></div>
     </aside>
     <ol class="index off" aria-label="All looks"></ol>
+    <p class="walk-hint t-xs off">Scroll or drag to walk the line</p>
     <p class="vh" aria-live="polite" id="look-live"></p>
   </div>
 </section>
 
-<section class="camp" aria-labelledby="camp-h">
-  <div class="camp-ph">
-  <div class="jrow reveal">
+<section class="sec" aria-labelledby="camp-h">
+  <div class="row fade">
     <a href="lookbook.html#trace" style="--ar:.6667"><img src="media/photos/photo-229.jpg" alt="TRACE, the trench in matte organza" width="800" height="1200" loading="lazy" decoding="async"></a>
     <a href="lookbook.html#trace" style="--ar:.6667"><img src="media/photos/photo-209.jpg" alt="TRACE, the belted trench" width="800" height="1200" loading="lazy" decoding="async"></a>
     <a href="lookbook.html#trace" style="--ar:.6667"><img src="media/photos/photo-223.jpg" alt="TRACE, the cropped jacket over pinstripe" width="800" height="1200" loading="lazy" decoding="async"></a>
   </div>
-  <p class="camp-t" aria-hidden="true"><span>TRACE</span></p>
+  <div class="cap">
+    <h2 class="t-l" id="camp-h">TRACE</h2>
+    <p class="t-xs grey">Collection 2026, London Fashion Day Season 7</p>
+    <p>Form, clarity of line and the quiet presence of memory. Classic tailoring meets softer volumes, pleating and light layers.</p>
+    <div class="links"><a class="link shop-only" href="shop.html#trace">Shop the collection</a><a class="link" href="lookbook.html#trace">View the lookbook</a></div>
   </div>
-  <div class="camp-cap">
-    <div><p class="lbl muted">The new collection, 2026</p><h2 id="camp-h"><b>TRACE.</b> Form, clarity of line and the quiet presence of memory.</h2></div>
-    <div class="camp-links"><a class="pill shop-only" href="shop.html#trace">Shop the collection</a><a class="ul" href="lookbook.html#trace">View the lookbook</a></div>
-  </div>
 </section>
 
-<section class="home-sec shop-only" aria-labelledby="new-h">
-  <div class="row-label"><h2 class="lbl" id="new-h">New in</h2><a class="lbl" href="shop.html">View all 16 pieces</a></div>
-  <div class="rail js-newin"></div>
+<section class="sec shop-only" aria-labelledby="new-h">
+  <div class="sec-head"><h2 class="t-m" id="new-h">New in</h2></div>
+  <div class="pgrid js-newin"></div>
+  <div class="cap"><a class="btn outline" href="shop.html">View all pieces</a></div>
 </section>
 
-<section class="home-sec" aria-labelledby="cats-h">
-  <div class="row-label"><h2 class="lbl" id="cats-h">Shop by piece</h2><span class="lbl muted">Unisex sizing</span></div>
-  <ul class="cats js-cats"></ul>
-  <div class="peek" aria-hidden="true"><img src="media/piece/photo-209-0.webp" alt="" width="385" height="720"></div>
-</section>
-
-<section class="home-sec" aria-labelledby="tudor-h">
-  <div class="jrow stack-m reveal">
-    <a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02744.jpg" alt="Tudor, the satin pinafore and organza sleeves" width="800" height="1200" loading="lazy" decoding="async"></a>
+<section class="sec" aria-labelledby="tudor-h">
+  <div class="duo fade">
+    <a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02744.jpg" alt="Tudor, the satin pinafore with organza sleeves" width="800" height="1200" loading="lazy" decoding="async"></a>
     <a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02700.jpg" alt="Tudor, the corset and ruff" width="800" height="1200" loading="lazy" decoding="async"></a>
-    <a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02596.jpg" alt="Tudor, the balloon-sleeve shirt" width="800" height="1200" loading="lazy" decoding="async"></a>
-    <a href="lookbook.html#tudor" style="--ar:.6667"><img src="media/photos/DSC02620.jpg" alt="Tudor, a look from the runway" width="800" height="1200" loading="lazy" decoding="async"></a>
   </div>
-  <div class="strip-cap"><h3 id="tudor-h"><b>Tudor,</b> AW25-26. Tudor tailoring in contemporary silhouettes.</h3><a class="ul" href="lookbook.html#tudor">View the lookbook</a></div>
+  <div class="cap">
+    <h2 class="t-l" id="tudor-h">Tudor</h2>
+    <p class="t-xs grey">Collection AW25-26, London Fashion Day Season 5</p>
+    <div class="links"><a class="link" href="lookbook.html#tudor">View the lookbook</a></div>
+  </div>
 </section>
 
-<section class="home-sec" aria-labelledby="journal-h">
-  <div class="row-label"><h2 class="lbl" id="journal-h">News</h2><a class="lbl" href="news.html">All news</a></div>
-  <div class="jgrid js-journal"></div>
+<section class="sec shop-only" aria-labelledby="cat-h">
+  <div class="sec-head"><h2 class="t-m" id="cat-h">Shop by category</h2></div>
+  <div class="tiles js-tiles"></div>
 </section>
 
-<section class="news-band home-sec" aria-labelledby="band-h">
-  <div class="marq" aria-hidden="true"><div class="marq-in"></div></div>
-  <div class="band-in wrap">
-    <h2 class="band-t" id="band-h">Hear first about <b>new pieces and shows.</b></h2>
-    <form class="notify big" novalidate>
-      <label class="lbl" for="band-email">Email</label>
-      <input id="band-email" type="email" name="email" autocomplete="email" required placeholder="name@example.com">
-      <button type="submit" class="pill light">Sign up</button>
-      <p class="status" role="status"></p>
-    </form>
-  </div>
+<section class="sec" aria-labelledby="news-h">
+  <div class="sec-head"><h2 class="t-m" id="news-h">News</h2></div>
+  <div class="ngrid js-news"></div>
+  <div class="cap"><a class="link" href="news.html">All news</a></div>
 </section>
 </main>
-<div class="ring" aria-hidden="true"><span class="r-up">Drag</span><span class="r-down">Walk</span></div>
