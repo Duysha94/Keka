@@ -1,2 +1,8 @@
 .impeccable/review/
 __pycache__/
+.wp/
+vendor/
+node_modules/
+dist/*.zip
+.tools/
+composer.lock

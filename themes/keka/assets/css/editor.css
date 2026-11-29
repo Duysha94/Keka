@@ -1,0 +1,4 @@
+/* KEKA in the editor: Montserrat, and the KEKA blocks as quiet cards. */
+.editor-styles-wrapper { font-family: Montserrat, 'Helvetica Neue', Arial, sans-serif; color: #111; }
+.editor-styles-wrapper .keka-block-card .components-placeholder { min-height: 96px; border: 1px solid #e6e6e6; box-shadow: none; background: #fafafa; }
+.editor-styles-wrapper .keka-block-card .components-placeholder__label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }

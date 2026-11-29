@@ -1,0 +1,91 @@
+<?php
+/**
+ * Theme setup: supports, menus, image sizes (never cropped).
+ *
+ * @package Keka
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action(
+	'after_setup_theme',
+	static function (): void {
+		load_theme_textdomain( 'keka', get_template_directory() . '/languages' );
+		add_theme_support( 'title-tag' );
+		add_theme_support( 'post-thumbnails' );
+		add_theme_support( 'automatic-feed-links' );
+		add_theme_support( 'responsive-embeds' );
+		add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
+		add_theme_support( 'editor-styles' );
+		add_editor_style( 'assets/css/editor.css' );
+		add_theme_support(
+			'woocommerce',
+			array(
+				'thumbnail_image_width' => 700,
+				'single_image_width'    => 1200,
+				'product_grid'          => array(
+					'default_columns' => 4,
+					'min_columns'     => 2,
+					'max_columns'     => 4,
+				),
+			)
+		);
+		register_nav_menus(
+			array(
+				'primary' => __( 'Main menu', 'keka' ),
+				'footer'  => __( 'Footer menu', 'keka' ),
+			)
+		);
+	}
+);
+
+// Photographs are never cropped: shop images keep their own proportions.
+foreach ( array( 'woocommerce_get_image_size_thumbnail', 'woocommerce_get_image_size_single', 'woocommerce_get_image_size_gallery_thumbnail' ) as $keka_hook ) {
+	add_filter(
+		$keka_hook,
+		static function ( array $size ): array {
+			$size['height'] = 0;
+			$size['crop']   = 0;
+			return $size;
+		}
+	);
+}
+
+/**
+ * Pages that are built from KEKA blocks draw edge to edge; ordinary pages get a reading column.
+ *
+ * @param int|null $post_id Post.
+ */
+function keka_is_block_page( ?int $post_id = null ): bool {
+	$post = get_post( $post_id );
+	return $post instanceof WP_Post && str_contains( $post->post_content, '<!-- wp:keka/' );
+}
+
+/**
+ * Dark header over pages that are dark throughout.
+ *
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function keka_body_class( array $classes ): array {
+	if ( is_home() || ( is_archive() && 'post' === get_post_type() ) ) {
+		$classes[] = 'keka-dark-page';
+	}
+	if ( ! function_exists( 'keka_shop_visible' ) ) {
+		$classes[] = 'keka-shop-off';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'keka_body_class' );
+
+/**
+ * News archive: room for a long stack of cards.
+ *
+ * @param WP_Query $query Query.
+ */
+function keka_news_query( WP_Query $query ): void {
+	if ( ! is_admin() && $query->is_main_query() && $query->is_home() ) {
+		$query->set( 'posts_per_page', 12 );
+	}
+}
+add_action( 'pre_get_posts', 'keka_news_query' );

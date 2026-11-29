@@ -1,0 +1,14 @@
+/* KEKA admin */
+.keka-media { display: flex; align-items: center; gap: 10px; }
+.keka-media-preview img { width: 64px; height: 64px; object-fit: contain; background: #f3f3f2; }
+.keka-gallery-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.keka-gallery-list li { position: relative; margin: 0; cursor: move; }
+.keka-gallery-list img { display: block; width: 90px; height: 120px; object-fit: contain; background: #f3f3f2; }
+.keka-gallery-remove { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #111; color: #fff; cursor: pointer; line-height: 1; }
+.keka-steps { max-width: 820px; border-collapse: collapse; }
+.keka-steps td, .keka-steps th { padding: 10px 12px; border-bottom: 1px solid #e2e2e2; text-align: left; vertical-align: top; }
+.keka-state { font-weight: 600; }
+.keka-state.ok { color: #1a7f37; }
+.keka-state.todo { color: #9a6700; }
+.keka-log { max-width: 820px; max-height: 320px; overflow: auto; padding: 12px; background: #111; color: #e6e6e6; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
+.keka-note { max-width: 820px; padding: 12px 14px; border-left: 3px solid #111; background: #fff; }

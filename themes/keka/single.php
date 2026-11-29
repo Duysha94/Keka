@@ -1,0 +1,68 @@
+<?php
+/**
+ * A story.
+ *
+ * @package Keka
+ */
+
+defined( 'ABSPATH' ) || exit;
+get_header();
+while ( have_posts() ) :
+	the_post();
+	$keka_thumb = (int) get_post_thumbnail_id();
+	$keka_news  = (int) get_option( 'page_for_posts' );
+	?>
+	<main id="content" data-page="article">
+		<article <?php post_class(); ?>>
+			<header class="art">
+				<p class="t-xs grey">
+				<?php
+				if ( $keka_news ) :
+					?>
+					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php esc_html_e( 'News', 'keka' ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
+				<h1><?php the_title(); ?></h1>
+				<?php if ( $keka_thumb ) : ?>
+					<figure>
+					<?php
+					keka_the_image(
+						$keka_thumb,
+						'large',
+						array(
+							'loading'       => 'eager',
+							'fetchpriority' => 'high',
+						)
+					);
+					?>
+						<?php $keka_caption = wp_get_attachment_caption( $keka_thumb ); ?>
+						<?php
+						if ( $keka_caption ) :
+							?>
+							<figcaption class="t-xs grey"><?php echo esc_html( $keka_caption ); ?></figcaption><?php endif; ?>
+					</figure>
+				<?php endif; ?>
+			</header>
+			<div class="art-text entry"><?php the_content(); ?></div>
+		</article>
+		<?php
+		$keka_more = get_posts(
+			array(
+				'post_type'      => 'post',
+				'posts_per_page' => 3,
+				'post__not_in'   => array( get_the_ID() ),
+			)
+		);
+		if ( $keka_more ) :
+			?>
+			<section class="sec" aria-labelledby="more-news-h">
+				<div class="sec-row"><h2 class="t-m rv-line" id="more-news-h"><?php esc_html_e( 'More news', 'keka' ); ?></h2>
+				<?php
+				if ( $keka_news ) :
+					?>
+					<a class="link rv" href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php esc_html_e( 'All news', 'keka' ); ?></a><?php endif; ?></div>
+				<div class="ngrid"><?php array_map( 'keka_news_card', $keka_more ); ?></div>
+			</section>
+		<?php endif; ?>
+	</main>
+	<?php
+endwhile;
+get_footer();

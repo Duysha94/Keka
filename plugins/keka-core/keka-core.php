@@ -1,0 +1,60 @@
+<?php
+/**
+ * Plugin Name:       KEKA Core
+ * Description:       Collections, the runway line-up, page blocks, the shop switch and the site setup for the KEKA theme.
+ * Version:           1.0.0
+ * Requires at least: 7.1
+ * Requires PHP:      8.3
+ * Author:            KEKA
+ * Author URI:        https://keka.design/
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       keka-core
+ * Domain Path:       /languages
+ *
+ * @package Keka\Core
+ */
+
+namespace Keka\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+const VERSION = '1.0.0';
+const FILE    = __FILE__;
+
+/**
+ * Absolute path inside the plugin.
+ *
+ * @param string $rel Relative path.
+ */
+function path( string $rel = '' ): string {
+	return plugin_dir_path( FILE ) . ltrim( $rel, '/' );
+}
+
+/**
+ * URL inside the plugin.
+ *
+ * @param string $rel Relative path.
+ */
+function url( string $rel = '' ): string {
+	return plugin_dir_url( FILE ) . ltrim( $rel, '/' );
+}
+
+spl_autoload_register(
+	static function ( string $class_name ): void {
+		$prefix = __NAMESPACE__ . '\\';
+		if ( ! str_starts_with( $class_name, $prefix ) ) {
+			return;
+		}
+		$file = path( 'src/' . str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php' );
+		if ( is_file( $file ) ) {
+			require $file;
+		}
+	}
+);
+
+require path( 'src/functions.php' );
+
+add_action( 'plugins_loaded', array( Plugin::class, 'boot' ) );
+register_activation_hook( FILE, array( Plugin::class, 'activate' ) );
+register_deactivation_hook( FILE, array( Plugin::class, 'deactivate' ) );

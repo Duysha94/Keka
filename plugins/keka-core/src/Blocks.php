@@ -1,0 +1,285 @@
+<?php
+/**
+ * KEKA blocks for the editor. Each block keeps its fields here; the theme draws it
+ * (template-parts/blocks/{name}.php), so the look stays in the theme and the content in the editor.
+ *
+ * @package Keka\Core
+ */
+
+namespace Keka\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Block registry.
+ */
+final class Blocks {
+
+	/**
+	 * Every block: title, icon, a short note for the editor, and its fields.
+	 * Field: [type, label, default]. Types: text, textarea, url, number, image, images, collection, products.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function schema(): array {
+		return array(
+			'walk'       => array(
+				'title'  => __( 'Film and line-up', 'keka-core' ),
+				'icon'   => 'video-alt3',
+				'note'   => __( 'The full-screen film, then the models walking out of it. The films are set in KEKA → Settings, the looks in KEKA → Line-up.', 'keka-core' ),
+				'fields' => array(
+					'title'    => array( 'text', __( 'Title over the film', 'keka-core' ), 'TRACE' ),
+					'subtitle' => array( 'text', __( 'Line under the title', 'keka-core' ), 'Collection 2026' ),
+					'linkText' => array( 'text', __( 'Link text', 'keka-core' ), 'Discover the collection' ),
+					'linkUrl'  => array( 'url', __( 'Link address', 'keka-core' ), '' ),
+					'hint'     => array( 'text', __( 'Hint under the line-up', 'keka-core' ), 'Scroll or drag to walk the line' ),
+				),
+			),
+			'campaign'   => array(
+				'title'  => __( 'Collection campaign', 'keka-core' ),
+				'icon'   => 'format-image',
+				'note'   => __( 'Three photographs with the collection name laid over them.', 'keka-core' ),
+				'fields' => array(
+					'collection' => array( 'collection', __( 'Collection', 'keka-core' ), 0 ),
+					'images'     => array( 'images', __( 'Photographs (three; empty: the first three of the collection)', 'keka-core' ), array() ),
+					'overlay'    => array( 'text', __( 'Word over the photographs', 'keka-core' ), 'Trace' ),
+					'title'      => array( 'text', __( 'Title', 'keka-core' ), 'TRACE' ),
+					'meta'       => array( 'text', __( 'Season line', 'keka-core' ), '' ),
+					'text'       => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'shopText'   => array( 'text', __( 'Shop link text', 'keka-core' ), 'Shop the collection' ),
+					'bookText'   => array( 'text', __( 'Collection link text', 'keka-core' ), 'View the lookbook' ),
+				),
+			),
+			'newin'      => array(
+				'title'  => __( 'New in', 'keka-core' ),
+				'icon'   => 'products',
+				'note'   => __( 'A rail of pieces you can drag. Shown only while the shop shows.', 'keka-core' ),
+				'fields' => array(
+					'title'    => array( 'text', __( 'Title', 'keka-core' ), 'New in' ),
+					'products' => array( 'products', __( 'Pieces (product IDs, comma separated; empty: the newest)', 'keka-core' ), '' ),
+					'count'    => array( 'number', __( 'How many', 'keka-core' ), 8 ),
+					'allText'  => array( 'text', __( 'Link to the shop', 'keka-core' ), 'View all' ),
+				),
+			),
+			'categories' => array(
+				'title'  => __( 'Shop by category', 'keka-core' ),
+				'icon'   => 'list-view',
+				'note'   => __( 'Category names; the piece follows the cursor. Shown only while the shop shows.', 'keka-core' ),
+				'fields' => array(
+					'title' => array( 'text', __( 'Title', 'keka-core' ), 'Shop by category' ),
+					'meta'  => array( 'text', __( 'Line on the right', 'keka-core' ), 'Unisex sizing' ),
+					'cats'  => array( 'text', __( 'Category slugs, comma separated (empty: all)', 'keka-core' ), '' ),
+				),
+			),
+			'duo'        => array(
+				'title'  => __( 'Two photographs', 'keka-core' ),
+				'icon'   => 'images-alt2',
+				'note'   => __( 'Two photographs set off-beat, drifting at different speeds, with a caption.', 'keka-core' ),
+				'fields' => array(
+					'collection' => array( 'collection', __( 'Collection', 'keka-core' ), 0 ),
+					'images'     => array( 'images', __( 'Photographs (two; empty: the first two of the collection)', 'keka-core' ), array() ),
+					'title'      => array( 'text', __( 'Title', 'keka-core' ), '' ),
+					'meta'       => array( 'text', __( 'Season line', 'keka-core' ), '' ),
+					'text'       => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+					'shopText'   => array( 'text', __( 'Shop link text', 'keka-core' ), 'Shop the collection' ),
+					'bookText'   => array( 'text', __( 'Collection link text', 'keka-core' ), 'View the lookbook' ),
+				),
+			),
+			'news'       => array(
+				'title'  => __( 'News cards', 'keka-core' ),
+				'icon'   => 'admin-post',
+				'note'   => __( 'The latest news as full-screen cards laid one over the other.', 'keka-core' ),
+				'fields' => array(
+					'title'   => array( 'text', __( 'Title', 'keka-core' ), 'News' ),
+					'count'   => array( 'number', __( 'How many', 'keka-core' ), 3 ),
+					'allText' => array( 'text', __( 'Link to all news', 'keka-core' ), 'All news' ),
+				),
+			),
+			'newsletter' => array(
+				'title'  => __( 'Newsletter', 'keka-core' ),
+				'icon'   => 'email',
+				'note'   => __( 'Black band with a running line and the sign-up. The form is set in KEKA → Settings.', 'keka-core' ),
+				'fields' => array(
+					'title' => array( 'text', __( 'Title', 'keka-core' ), 'Newsletter' ),
+					'text'  => array( 'textarea', __( 'Text', 'keka-core' ), 'New collections, runway shows and the opening of the store.' ),
+					'words' => array( 'text', __( 'Running line, phrases separated by /', 'keka-core' ), 'Be like KEKA / New collections / Runway shows' ),
+				),
+			),
+			'abouthero'  => array(
+				'title'  => __( 'About: photograph and statement', 'keka-core' ),
+				'icon'   => 'format-quote',
+				'note'   => '',
+				'fields' => array(
+					'image'     => array( 'image', __( 'Photograph', 'keka-core' ), 0 ),
+					'title'     => array( 'text', __( 'Title', 'keka-core' ), 'About KEKA' ),
+					'statement' => array( 'text', __( 'Statement', 'keka-core' ), 'Fashion as identity. Form as freedom.' ),
+				),
+			),
+			'manifesto'  => array(
+				'title'  => __( 'Text that inks itself in', 'keka-core' ),
+				'icon'   => 'editor-paragraph',
+				'note'   => __( 'Words turn from grey to black as you read. *Bold* and _italic_ as marked.', 'keka-core' ),
+				'fields' => array(
+					'text' => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
+				),
+			),
+			'zoom'       => array(
+				'title'  => __( 'Leave only what matters', 'keka-core' ),
+				'icon'   => 'search',
+				'note'   => __( 'A photograph grows while four words move to the corners.', 'keka-core' ),
+				'fields' => array(
+					'image' => array( 'image', __( 'Photograph', 'keka-core' ), 0 ),
+					'words' => array( 'text', __( 'Four words', 'keka-core' ), 'Leave only what matters' ),
+					'quote' => array( 'textarea', __( 'Quote', 'keka-core' ), '' ),
+				),
+			),
+			'runs'       => array(
+				'title'  => __( 'Shows list', 'keka-core' ),
+				'icon'   => 'calendar-alt',
+				'note'   => __( 'One show per line: date | title | place | link', 'keka-core' ),
+				'fields' => array(
+					'title' => array( 'text', __( 'Title', 'keka-core' ), 'On the runway' ),
+					'meta'  => array( 'text', __( 'Line on the right', 'keka-core' ), 'Shows' ),
+					'rows'  => array( 'textarea', __( 'Shows', 'keka-core' ), '' ),
+				),
+			),
+			'facts'      => array(
+				'title'  => __( 'Facts', 'keka-core' ),
+				'icon'   => 'editor-table',
+				'note'   => __( 'One fact per line: label | text', 'keka-core' ),
+				'fields' => array(
+					'rows' => array( 'textarea', __( 'Facts', 'keka-core' ), '' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'register_blocks' ) );
+		add_filter( 'block_categories_all', array( self::class, 'category' ) );
+	}
+
+	/**
+	 * The KEKA block category.
+	 *
+	 * @param array<int, array<string, string>> $cats Categories.
+	 * @return array<int, array<string, string>>
+	 */
+	public static function category( array $cats ): array {
+		array_unshift(
+			$cats,
+			array(
+				'slug'  => 'keka',
+				'title' => 'KEKA',
+			)
+		);
+		return $cats;
+	}
+
+	/**
+	 * Register the blocks and the editor script.
+	 */
+	public static function register_blocks(): void {
+		wp_register_script( 'keka-blocks', url( 'assets/blocks.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), VERSION, true );
+		$editor = array();
+		foreach ( self::schema() as $name => $block ) {
+			$attributes = array();
+			foreach ( $block['fields'] as $key => [ $type, , $default ] ) {
+				$attributes[ $key ] = array(
+					'type'    => match ( $type ) {
+						'number', 'image', 'collection' => 'integer',
+						'images' => 'array',
+						default => 'string',
+					},
+					'default' => $default,
+				);
+			}
+			register_block_type(
+				'keka/' . $name,
+				array(
+					'api_version'           => '3',
+					'title'                 => (string) $block['title'],
+					'category'              => 'keka',
+					'icon'                  => (string) $block['icon'],
+					'attributes'            => $attributes,
+					'supports'              => array(
+						'html'     => false,
+						'reusable' => false,
+					),
+					'editor_script_handles' => array( 'keka-blocks' ),
+					'render_callback'       => static fn( array $attrs ): string => self::render( $name, $attrs ),
+				)
+			);
+			$editor[ $name ] = array(
+				'title'  => $block['title'],
+				'icon'   => $block['icon'],
+				'note'   => $block['note'],
+				'fields' => array_map(
+					static fn( array $f ): array => array(
+						'type'  => $f[0],
+						'label' => $f[1],
+					),
+					$block['fields']
+				),
+			);
+		}
+		$collections = array_map(
+			static fn( \WP_Post $p ): array => array(
+				'value' => $p->ID,
+				'label' => get_the_title( $p ),
+			),
+			Content::collections()
+		);
+		wp_add_inline_script(
+			'keka-blocks',
+			'window.kekaBlocks = ' . wp_json_encode(
+				array(
+					'blocks'      => $editor,
+					'collections' => $collections,
+				)
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * Draw a block with the theme's template part.
+	 *
+	 * @param string               $name  Block name without the namespace.
+	 * @param array<string, mixed> $attrs Attributes.
+	 */
+	public static function render( string $name, array $attrs ): string {
+		$defaults = array();
+		foreach ( self::schema()[ $name ]['fields'] ?? array() as $key => $field ) {
+			$defaults[ $key ] = $field[2];
+		}
+		$attrs = wp_parse_args( $attrs, $defaults );
+		if ( ! locate_template( 'template-parts/blocks/' . $name . '.php' ) ) {
+			return '';
+		}
+		ob_start();
+		get_template_part( 'template-parts/blocks/' . $name, null, $attrs );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Lines of "a | b | c" text into rows.
+	 *
+	 * @param string $text Text.
+	 * @return array<int, string[]>
+	 */
+	public static function rows( string $text ): array {
+		$rows  = array();
+		$lines = preg_split( '/\R/', $text );
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
+			$line = trim( $line );
+			if ( '' !== $line ) {
+				$rows[] = array_map( 'trim', explode( '|', $line ) );
+			}
+		}
+		return $rows;
+	}
+}

@@ -1,0 +1,214 @@
+<?php
+/**
+ * Content types: collections (each with its photographs) and the looks of the runway line-up.
+ *
+ * @package Keka\Core
+ */
+
+namespace Keka\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Collections and looks.
+ */
+final class Content {
+
+	public const COLLECTION = 'keka_collection';
+	public const LOOK       = 'keka_look';
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'register_types' ) );
+	}
+
+	/**
+	 * Post types and their fields.
+	 */
+	public static function register_types(): void {
+		register_post_type(
+			self::COLLECTION,
+			array(
+				'labels'        => array(
+					'name'          => __( 'Collections', 'keka-core' ),
+					'singular_name' => __( 'Collection', 'keka-core' ),
+					'add_new_item'  => __( 'Add collection', 'keka-core' ),
+					'edit_item'     => __( 'Edit collection', 'keka-core' ),
+					'all_items'     => __( 'All collections', 'keka-core' ),
+				),
+				'public'        => true,
+				'has_archive'   => 'collections',
+				'rewrite'       => array(
+					'slug'       => 'collections',
+					'with_front' => false,
+				),
+				'menu_icon'     => 'dashicons-format-gallery',
+				'menu_position' => 21,
+				'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes', 'revisions' ),
+				'show_in_rest'  => true,
+			)
+		);
+		register_post_type(
+			self::LOOK,
+			array(
+				'labels'              => array(
+					'name'               => __( 'Line-up', 'keka-core' ),
+					'singular_name'      => __( 'Look', 'keka-core' ),
+					'add_new_item'       => __( 'Add look', 'keka-core' ),
+					'edit_item'          => __( 'Edit look', 'keka-core' ),
+					'all_items'          => __( 'All looks', 'keka-core' ),
+					'featured_image'     => __( 'Cut-out of the look (transparent PNG or WebP)', 'keka-core' ),
+					'set_featured_image' => __( 'Set the cut-out', 'keka-core' ),
+				),
+				'public'              => false,
+				'show_ui'             => true,
+				'show_in_rest'        => true,
+				'exclude_from_search' => true,
+				'menu_icon'           => 'dashicons-groups',
+				'menu_position'       => 22,
+				'supports'            => array( 'title', 'thumbnail', 'page-attributes' ),
+			)
+		);
+
+		$auth = static fn(): bool => current_user_can( 'edit_posts' );
+		foreach ( array( 'keka_season', 'keka_place', 'keka_kind' ) as $key ) {
+			register_post_meta(
+				self::COLLECTION,
+				$key,
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'auth_callback'     => $auth,
+				)
+			);
+		}
+		register_post_meta(
+			self::COLLECTION,
+			'keka_gallery',
+			array(
+				'type'              => 'array',
+				'single'            => true,
+				'show_in_rest'      => array( 'schema' => array( 'items' => array( 'type' => 'integer' ) ) ),
+				'sanitize_callback' => array( self::class, 'sanitize_ids' ),
+				'auth_callback'     => $auth,
+			)
+		);
+		register_post_meta(
+			self::LOOK,
+			'keka_collection',
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
+				'auth_callback'     => $auth,
+			)
+		);
+		register_post_meta(
+			self::LOOK,
+			'keka_products',
+			array(
+				'type'              => 'array',
+				'single'            => true,
+				'show_in_rest'      => array( 'schema' => array( 'items' => array( 'type' => 'integer' ) ) ),
+				'sanitize_callback' => array( self::class, 'sanitize_ids' ),
+				'auth_callback'     => $auth,
+			)
+		);
+	}
+
+	/**
+	 * A list of positive integers, from an array or a comma-separated string.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int[]
+	 */
+	public static function sanitize_ids( mixed $value ): array {
+		if ( is_string( $value ) ) {
+			$value = explode( ',', $value );
+		}
+		return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
+	}
+
+	/**
+	 * Photographs of a collection: its gallery, else its featured image.
+	 *
+	 * @param int $collection_id Collection ID.
+	 * @return int[]
+	 */
+	public static function gallery( int $collection_id ): array {
+		$ids = self::sanitize_ids( get_post_meta( $collection_id, 'keka_gallery', true ) );
+		$ids = array_values( array_filter( $ids, static fn( int $id ): bool => 'attachment' === get_post_type( $id ) ) );
+		if ( ! $ids && has_post_thumbnail( $collection_id ) ) {
+			$ids = array( (int) get_post_thumbnail_id( $collection_id ) );
+		}
+		return $ids;
+	}
+
+	/**
+	 * Collections in their set order (menu order, then newest first).
+	 *
+	 * @return \WP_Post[]
+	 */
+	public static function collections(): array {
+		return get_posts(
+			array(
+				'post_type'      => self::COLLECTION,
+				'post_status'    => 'publish',
+				'posts_per_page' => 100,
+				'orderby'        => array(
+					'menu_order' => 'ASC',
+					'date'       => 'DESC',
+				),
+			)
+		);
+	}
+
+	/**
+	 * The line-up, ready for the theme: each look with its cut-out and its pieces.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function looks(): array {
+		$posts = get_posts(
+			array(
+				'post_type'      => self::LOOK,
+				'post_status'    => 'publish',
+				'posts_per_page' => 24,
+				'orderby'        => array(
+					'menu_order' => 'ASC',
+					'date'       => 'ASC',
+				),
+			)
+		);
+		$out   = array();
+		foreach ( $posts as $post ) {
+			$img = wp_get_attachment_image_src( (int) get_post_thumbnail_id( $post ), 'full' );
+			if ( ! $img ) {
+				continue;
+			}
+			$collection = (int) get_post_meta( $post->ID, 'keka_collection', true );
+			$pieces     = array();
+			foreach ( self::sanitize_ids( get_post_meta( $post->ID, 'keka_products', true ) ) as $product_id ) {
+				$piece = Shop::piece( $product_id );
+				if ( $piece ) {
+					$pieces[] = $piece;
+				}
+			}
+			$out[] = array(
+				'id'         => $post->ID,
+				'name'       => get_the_title( $post ),
+				'collection' => $collection ? get_the_title( $collection ) : '',
+				'season'     => $collection ? (string) get_post_meta( $collection, 'keka_season', true ) : '',
+				'link'       => $collection ? get_permalink( $collection ) : '',
+				'cut'        => array( $img[0], (int) $img[1], (int) $img[2] ),
+				'pieces'     => $pieces,
+			);
+		}
+		return $out;
+	}
+}

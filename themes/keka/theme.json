@@ -1,0 +1,46 @@
+{
+	"$schema": "https://schemas.wp.org/wp/7.1/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": false,
+		"color": {
+			"custom": false,
+			"customGradient": false,
+			"defaultGradients": false,
+			"defaultPalette": false,
+			"defaultDuotone": false,
+			"palette": [
+				{ "slug": "paper", "name": "Paper", "color": "#ffffff" },
+				{ "slug": "ink", "name": "Ink", "color": "#111111" },
+				{ "slug": "grey", "name": "Grey", "color": "#7a7a7a" },
+				{ "slug": "wash", "name": "Wash", "color": "#f3f3f2" }
+			]
+		},
+		"typography": {
+			"customFontSize": false,
+			"defaultFontSizes": false,
+			"fontFamilies": [
+				{
+					"slug": "montserrat",
+					"name": "Montserrat",
+					"fontFamily": "Montserrat, 'Helvetica Neue', Arial, sans-serif",
+					"fontFace": [
+						{ "fontFamily": "Montserrat", "fontWeight": "100 900", "fontStyle": "normal", "fontDisplay": "swap", "src": [ "file:./assets/fonts/montserrat-latin.woff2" ] },
+						{ "fontFamily": "Montserrat", "fontWeight": "100 900", "fontStyle": "italic", "fontDisplay": "swap", "src": [ "file:./assets/fonts/montserrat-italic-latin.woff2" ] }
+					]
+				}
+			],
+			"fontSizes": [
+				{ "slug": "small", "name": "Small", "size": "13px" },
+				{ "slug": "medium", "name": "Medium", "size": "15px" },
+				{ "slug": "large", "name": "Large", "size": "22px" }
+			]
+		},
+		"layout": { "contentSize": "720px", "wideSize": "1200px" },
+		"spacing": { "customSpacingSize": false }
+	},
+	"styles": {
+		"typography": { "fontFamily": "var(--wp--preset--font-family--montserrat)", "fontSize": "15px", "lineHeight": "1.8" },
+		"color": { "background": "#ffffff", "text": "#111111" }
+	}
+}

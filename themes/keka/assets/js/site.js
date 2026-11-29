@@ -1,0 +1,498 @@
+/* KEKA theme script. Every part looks for its own markup and does nothing when it is absent.
+   The bag talks to WooCommerce through its Store API. */
+(() => {
+  'use strict';
+  const K = window.KEKA || { text: {} };
+  const T = K.text || {};
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pad = n => String(n).padStart(2, '0');
+  const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const json = sel => { const el = $(sel); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } };
+  const main = $('main');
+  const top = $('.top');
+  const onScroll = [], onLayout = [];
+
+  // ------------------------------------------------------------ header and menu
+  const menuBtn = $('.menu-btn'), menu = $('#menu');
+  function setMenu(o) { if (!menu || menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? (T.close || 'Close') : (T.menu || 'Menu'); document.body.classList.toggle('lock', o); }
+  if (menuBtn && menu) {
+    T.menu = menuBtn.textContent;
+    menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+    menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+  }
+  const darkPage = document.body.classList.contains('keka-dark-page');
+  if (darkPage) top.classList.add('dark');
+  const darks = $$('[data-dark]');
+  onScroll.push(() => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    top.style.setProperty('--prog', max > 0 ? (scrollY / max).toFixed(4) : 0);
+    if (!darkPage && darks.length) top.classList.toggle('dark', darks.some(d => { const r = d.getBoundingClientRect(); return r.top <= 60 && r.bottom > 60; }));
+  });
+
+  // ------------------------------------------------------------ reveals
+  const show = el => {
+    const img = el.matches('.rv-up, .card') && $('img', el);
+    if (img && !img.complete) { const go = () => el.classList.add('in'); img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; }
+    else el.classList.add('in');
+  };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  const stagger = (root, step = .09, per = 0) => $$(':scope > *', root).forEach((el, i) => el.style.setProperty('--d', ((per ? i % per : i) * step).toFixed(2) + 's'));
+  function watch() {
+    $$('[data-stagger]').forEach(g => stagger(g, .09, g.classList.contains('pgrid') ? 4 : 0));
+    $$('.pgrid').forEach(g => stagger(g, .08, 4));
+    $$('.fade, .rv, .rv-line, .rv-up, .camp-ph, .card').filter(el => !el.classList.contains('in')).forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+  }
+
+  // ------------------------------------------------------------ the running line and the footer logo
+  const marq = $('.marq-in');
+  if (marq && !RM) {
+    let anim = null, mv = 1, mraf = 0;
+    onScroll.push(dy => {
+      anim = anim || marq.getAnimations()[0]; if (!anim) return;
+      const r = marq.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      mv = clamp(1 + dy * .12, -5, 7);
+      if (!mraf) mraf = requestAnimationFrame(function step() { mv += (1 - mv) * .05; anim.playbackRate = mv; if (Math.abs(mv - 1) > .02) mraf = requestAnimationFrame(step); else { anim.playbackRate = 1; mraf = 0; } });
+    });
+  }
+  const footMark = $('.foot-mark'), foot = $('.foot');
+  if (footMark && main) onScroll.push(() => { const rev = clamp((innerHeight - main.getBoundingClientRect().bottom) / foot.offsetHeight, 0, 1); footMark.style.fontWeight = Math.round(200 + 400 * (RM ? 1 : rev)); });
+
+  // ------------------------------------------------------------ dialogs
+  function Dlg(el) {
+    if (!el) return null;
+    let opener = null;
+    const close = () => {
+      if (!el.open) return;
+      const done = () => { el.close(); document.body.classList.remove('lock'); if (opener && opener.focus) opener.focus({ preventScroll: true }); };
+      if (RM) return done();
+      el.classList.add('is-closing'); setTimeout(() => { el.classList.remove('is-closing'); done(); }, 300);
+    };
+    el.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    el.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === el) close(); });
+    return { el, close, open() { opener = document.activeElement; if (!el.open) { el.showModal(); document.body.classList.add('lock'); } const c = $('.dlg-close', el); if (c) c.focus({ preventScroll: true }); } };
+  }
+
+  // ------------------------------------------------------------ the bag (WooCommerce Store API)
+  const bagBtn = $('.bag-btn'), bagN = $('.bag-n'), bagDlg = Dlg($('#bag'));
+  let nonce = K.nonce || '';
+  async function store(path, body) {
+    const res = await fetch(K.store + path, {
+      method: body ? 'POST' : 'GET', credentials: 'same-origin',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, nonce ? { Nonce: nonce } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const n = res.headers.get('Nonce'); if (n) nonce = n;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data && data.message ? data.message : res.statusText);
+    return data;
+  }
+  const money = (minor, t) => {
+    const u = +t.currency_minor_unit || 0, v = (+minor || 0) / Math.pow(10, u);
+    const [i, d] = v.toFixed(u).split('.');
+    return (t.currency_prefix || '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, t.currency_thousand_separator || ',') + (d ? (t.currency_decimal_separator || '.') + d : '') + (t.currency_suffix || '');
+  };
+  function bump() { if (!bagBtn) return; bagBtn.classList.remove('bump'); void bagBtn.offsetWidth; bagBtn.classList.add('bump'); }
+  function count(cart) { if (bagN && cart) bagN.textContent = cart.items_count || 0; }
+  async function addToBag(id, attr, value) {
+    const body = { id: +id, quantity: 1 };
+    if (attr) body.variation = [{ attribute: attr, value: value }];
+    const cart = await store('cart/add-item', body);
+    count(cart); bump();
+    return cart;
+  }
+  function renderBag(cart) {
+    const list = $('.bag-list', bagDlg.el), items = cart.items || [];
+    list.innerHTML = items.map(it => {
+      const img = it.images && it.images[0] ? `<img src="${esc(it.images[0].thumbnail || it.images[0].src)}" alt="" loading="lazy">` : '';
+      const size = (it.variation || []).map(v => esc(v.value)).join(', ');
+      return `<li data-key="${esc(it.key)}"><a class="ph" href="${esc(it.permalink)}" tabindex="-1" aria-hidden="true">${img}</a><div><a href="${esc(it.permalink)}"><b>${esc(it.name)}</b></a><span>${size ? (T.size || 'Size') + ' ' + size + (it.quantity > 1 ? ' × ' + it.quantity : '') : (it.quantity > 1 ? '× ' + it.quantity : '')}</span><br><span>${money(it.prices.price * it.quantity, it.prices)}</span></div><button type="button" class="rm">${esc(T.remove || 'Remove')}<span class="vh"> ${esc(it.name)}</span></button></li>`;
+    }).join('');
+    $('.bag-empty', bagDlg.el).hidden = items.length > 0;
+    $('.bag-sum', bagDlg.el).hidden = items.length === 0;
+    $('.bag-checkout', bagDlg.el).hidden = items.length === 0;
+    if (cart.totals) $('.bag-total', bagDlg.el).textContent = money(cart.totals.total_items, cart.totals);
+    count(cart);
+  }
+  if (bagBtn && bagDlg && K.store) {
+    bagBtn.addEventListener('click', async () => { bagDlg.open(); try { renderBag(await store('cart')); } catch (e) { /* the drawer still opens */ } });
+    $('.bag-list', bagDlg.el).addEventListener('click', async e => {
+      const li = e.target.closest('li'); if (!li || !e.target.closest('.rm')) return;
+      try { renderBag(await store('cart/remove-item', { key: li.dataset.key })); $('.dlg-close', bagDlg.el).focus(); } catch (err) { /* keep the line */ }
+    });
+  }
+
+  // quick sizes on product cards: Add opens the sizes, a size goes to the bag
+  document.addEventListener('click', async e => {
+    const add = e.target.closest('.pcard-add');
+    if (add) { const sizes = add.nextElementSibling; const open = sizes.hidden; sizes.hidden = !open; add.setAttribute('aria-expanded', String(open)); if (open) { const first = $('button:not(:disabled)', sizes); if (first) first.focus(); } return; }
+    const size = e.target.closest('.pcard-sizes button');
+    if (size && K.store) {
+      const wrap = size.closest('.pcard-quick'), btn = $('.pcard-add', wrap);
+      try { await addToBag(size.dataset.id, size.dataset.attr, size.dataset.value); btn.firstChild.textContent = (T.added || 'Added') + ' ' + size.textContent; }
+      catch (err) { btn.firstChild.textContent = T.error || 'Error'; }
+      size.parentElement.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // the product form: the chosen size goes to the bag without leaving the page
+  const cartForm = $('.keka-cart');
+  if (cartForm && K.store) {
+    const msg = $('.add-msg', cartForm);
+    cartForm.addEventListener('change', e => { const r = e.target.closest('input[type=radio]'); if (r) { cartForm.variation_id && (cartForm.variation_id.value = r.dataset.id); msg.textContent = ''; } });
+    cartForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const r = $('input[type=radio]:checked', cartForm);
+      if ($('input[type=radio]', cartForm) && !r) { msg.textContent = T.choose || 'Choose a size'; const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus(); return; }
+      try {
+        await addToBag(r ? r.dataset.id : cartForm.elements['add-to-cart'].value, r ? r.name.replace(/^attribute_/, '') : '', r ? r.value : '');
+        msg.textContent = (T.added || 'Added') + (r ? ', ' + (T.size || 'size') + ' ' + r.nextElementSibling.textContent : '') + '.';
+      } catch (err) { msg.textContent = err.message || T.error; }
+    });
+  }
+
+  // ------------------------------------------------------------ newsletter (when no plugin form is set)
+  $$('form.notify').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const em = $('input[type=email]', f), out = $('.status', f);
+    if (!em.checkValidity()) { out.textContent = T.bademail; out.dataset.state = 'error'; em.focus(); return; }
+    try {
+      const res = await fetch(K.subscribe, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em.value, website: (f.elements.website || {}).value || '' }) });
+      if (!res.ok) throw new Error();
+      out.textContent = T.thanks; out.dataset.state = 'ok'; em.value = '';
+    } catch (err) { out.textContent = T.error; out.dataset.state = 'error'; }
+  }));
+
+  // ------------------------------------------------------------ a picture that follows the cursor over a list
+  $$('.cats').forEach(list => {
+    const peek = list.parentElement.querySelector('.peek'); if (!FINE || !peek) return;
+    const img = $('img', peek); let px = 0, py = 0, tx = 0, ty = 0, raf = 0;
+    const off = () => peek.classList.remove('on');
+    list.addEventListener('pointermove', e => {
+      const a = e.target.closest('a[data-peek]'); if (!a || !a.dataset.peek) return off();
+      if (img.getAttribute('src') !== a.dataset.peek) img.src = a.dataset.peek;
+      tx = e.clientX + 32; ty = e.clientY - peek.offsetHeight / 2;
+      if (!peek.classList.contains('on')) { px = tx; py = ty; peek.classList.add('on'); }
+      if (!raf) raf = requestAnimationFrame(function step() { const k = RM ? 1 : .16; px += (tx - px) * k; py += (ty - py) * k; peek.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`; raf = Math.abs(tx - px) + Math.abs(ty - py) > .5 ? requestAnimationFrame(step) : 0; });
+    });
+    list.addEventListener('pointerleave', off);
+  });
+
+  // ------------------------------------------------------------ rails you can drag
+  $$('.rail').forEach(rail => {
+    const sec = rail.closest('section'), bar = sec && $('.rail-bar span', sec), prev = sec && $('.js-rprev', sec), next = sec && $('.js-rnext', sec);
+    const sync = () => {
+      const max = rail.scrollWidth - rail.clientWidth || 1, frac = rail.clientWidth / rail.scrollWidth;
+      if (bar) bar.style.transform = `translateX(${(rail.scrollLeft / max) * (1 - frac) * 100}%) scaleX(${frac.toFixed(4)})`;
+      if (prev) prev.disabled = rail.scrollLeft < 4;
+      if (next) next.disabled = rail.scrollLeft > max - 4;
+    };
+    rail.addEventListener('scroll', sync, { passive: true });
+    const step = d => rail.scrollBy({ left: d * rail.clientWidth * .75, behavior: RM ? 'auto' : 'smooth' });
+    if (prev) prev.addEventListener('click', () => step(-1));
+    if (next) next.addEventListener('click', () => step(1));
+    let rd = null;
+    rail.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return; rd = { x: e.clientX, s: rail.scrollLeft, moved: 0 }; });
+    addEventListener('pointermove', e => { if (!rd) return; const dx = e.clientX - rd.x; rd.moved = Math.max(rd.moved, Math.abs(dx)); if (rd.moved > 4) { rail.classList.add('grabbing'); rail.scrollLeft = rd.s - dx; } });
+    addEventListener('pointerup', () => { if (!rd) return; const moved = rd.moved; rd = null; rail.classList.remove('grabbing'); if (moved > 4) { const block = e => { e.preventDefault(); e.stopPropagation(); }; rail.addEventListener('click', block, { capture: true, once: true }); setTimeout(() => rail.removeEventListener('click', block, { capture: true }), 50); } });
+    onLayout.push(sync);
+  });
+
+  // ------------------------------------------------------------ the pair drifts at two speeds
+  const drifts = $$('.drift');
+  if (drifts.length && !RM) onScroll.push(() => drifts.forEach((el, k) => { const r = el.parentElement.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; const off = (r.top + r.height / 2 - innerHeight / 2) * (k % 2 ? -.1 : .05); el.style.transform = `translate3d(0,${off.toFixed(1)}px,0)`; }));
+
+  // ------------------------------------------------------------ news cards laid one over the other
+  $$('.stack').forEach(stack => {
+    const cards = $$('.card-in', stack);
+    onScroll.push(() => cards.forEach((c, k) => {
+      const next = cards[k + 1]; if (!next) return;
+      const p = clamp(1 - next.getBoundingClientRect().top / innerHeight, 0, 1);
+      c.style.transform = p > 0 ? `scale(${(1 - .06 * p).toFixed(4)})` : ''; c.style.setProperty('--dim', (.65 * p).toFixed(3));
+    }));
+  });
+
+  // ------------------------------------------------------------ the film, then the line-up
+  const walk = $('.walk');
+  if (walk) walkScene(walk, json('.keka-walk-data') || { looks: [], film: {} });
+  function walkScene(walk, data) {
+    const stage = $('.stage', walk), film = $('.film', walk), video = $('video', film), intro = $('.intro', walk);
+    const looks = data.looks || [], N = looks.length, INTRO = 1, STEP = .72, TAIL = .35;
+    const fbtn = $('.film-btn', film);
+    let wantFilm = !RM, filmKind = '';
+    const pickFilm = () => {
+      const k = innerHeight > innerWidth * 1.05 && data.film.mobile ? 'mobile' : 'desktop';
+      if (k !== filmKind) {
+        filmKind = k;
+        const src = k === 'mobile' ? data.film.mobile : data.film.desktop, poster = k === 'mobile' ? (data.film.posterMobile || data.film.posterDesktop) : data.film.posterDesktop;
+        if (poster) video.poster = poster;
+        if (src) { video.src = src; video.preload = 'auto'; }
+      }
+      syncFilm();
+    };
+    const syncFilm = () => { if (wantFilm && video.src) { const p = video.play(); if (p) p.catch(() => {}); } else video.pause(); fbtn.setAttribute('aria-pressed', String(!wantFilm)); fbtn.textContent = wantFilm ? (T.pause || 'Pause') : (T.play || 'Play'); };
+    fbtn.addEventListener('click', () => { wantFilm = !wantFilm; syncFilm(); });
+    addEventListener('resize', pickFilm);
+    pickFilm();
+    if (!N) return;
+
+    const line = $('.line', walk), look = $('.look', walk), index = $('.index', walk), runway = $('.runway path', walk), live = $('#look-live'), hint = $('.walk-hint', walk);
+    line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><span class="shadow"></span><img src="${esc(l.cut[0])}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
+    const figs = $$('.fig', line);
+    index.innerHTML = looks.map((l, i) => `<li><button type="button" data-go="${i}" aria-label="${esc(l.name)}"><img src="${esc(l.cut[0])}" alt="" width="${Math.round(50 * l.cut[1] / l.cut[2])}" height="50" decoding="async"></button></li>`).join('');
+    let G = null, secTop = 0, P = 0, pT = 0, Q = 0, qT = 0, cur = -1;
+    function layout() {
+      const W = stage.clientWidth, H = stage.clientHeight, mob = W < 820, hh = 60;
+      if (!mob) G = { W, H, mob, a: .62, frontX: W * .47, vpX: W * .86, floorY: H * .95, horizonY: H * .52, frontH: H * .78 };
+      else { const floor = H - look.offsetHeight - 6; G = { W, H, mob, a: .8, frontX: W * .42, vpX: W * .8, floorY: floor, horizonY: hh + (floor - hh) * .36, frontH: (floor - hh - 8) * .96 }; }
+      figs.forEach((f, i) => { const w = G.frontH * looks[i].cut[1] / looks[i].cut[2]; f._w = w; f.style.width = w + 'px'; f.style.height = G.frontH + 'px'; });
+      const ar = filmKind === 'mobile' ? 9 / 16 : 16 / 9;
+      const fw = mob ? W * .17 : clamp(W * .15, 150, 250), fh = fw / ar;
+      G.film = { x: G.vpX - fw / 2, y: G.horizonY - fh, w: fw, h: fh };
+      const nearL = G.frontX - W * (mob ? .5 : .3), nearR = G.frontX + W * (mob ? .5 : .3);
+      runway.setAttribute('d', `M${G.film.x},${G.horizonY} L${G.film.x + fw},${G.horizonY} L${nearR},${H} L${nearL},${H} Z`);
+      $('.runway', walk).setAttribute('viewBox', `0 0 ${W} ${H}`);
+      walk.style.height = (H * (1 + INTRO + STEP * (N - 1) + TAIL)) + 'px';
+      secTop = walk.getBoundingClientRect().top + scrollY;
+      read(); render(true);
+    }
+    const read = () => { if (!G) return; const y = scrollY - secTop; qT = clamp(y / (INTRO * G.H), 0, 1); pT = clamp((y - INTRO * G.H) / (STEP * G.H), 0, N - 1); };
+    function place(i, Qe) {
+      const f = figs[i], k = i - P + (1 - Qe) * 7;
+      let s, x, y, o;
+      if (k >= 0) { s = 1 / (1 + G.a * k); x = G.vpX + (G.frontX - G.vpX) * s; y = G.horizonY + (G.floorY - G.horizonY) * s; o = clamp(1.1 - k * .17, 0, 1); }
+      else { const e = Math.min(-k, 1.3); s = 1 + e * .55; x = G.frontX - e * G.W * (G.mob ? .7 : .36); y = G.floorY + e * G.H * .12; o = clamp(1 - e * 1.4, 0, 1); }
+      o *= clamp(Qe * 1.5 - .2, 0, 1);
+      f.style.transform = `translate3d(${(x - f._w / 2).toFixed(1)}px,${(y - G.frontH).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      f.style.opacity = o.toFixed(3);
+      f.style.zIndex = String(200 - Math.round(k * 10));
+      f.style.visibility = o < .01 ? 'hidden' : 'visible';
+    }
+    let lastQ = -1;
+    function render(force) {
+      if (!G) return;
+      const Qe = ease(Q);
+      if (force || Q !== lastQ) {
+        lastQ = Q; const F = G.film;
+        film.style.transform = `translate3d(${(F.x * Qe).toFixed(1)}px,${(F.y * Qe).toFixed(1)}px,0)`;
+        film.style.width = (G.W + (F.w - G.W) * Qe).toFixed(1) + 'px';
+        film.style.height = (G.H + (F.h - G.H) * Qe).toFixed(1) + 'px';
+        film.classList.toggle('small', Q > .5);
+        intro.style.opacity = clamp(1 - Q * 2.6, 0, 1).toFixed(3);
+        intro.style.visibility = Q > .4 ? 'hidden' : 'visible';
+        $('.runway', walk).style.opacity = clamp(Q * 1.6 - .3, 0, 1).toFixed(3);
+        const on = Q > .7;
+        look.classList.toggle('off', !on); index.classList.toggle('off', !on); if (hint) hint.classList.toggle('off', !on);
+        look.inert = !on; index.inert = !on;
+      }
+      top.classList.toggle('over', Q < .45 && scrollY < secTop + G.H);
+      for (let i = 0; i < N; i++) place(i, Qe);
+      const c = clamp(Math.round(P), 0, N - 1);
+      if (c !== cur) setLook(c);
+    }
+    const pieceRow = p => `<li class="piece" data-id="${p.id}"><a class="piece-img" href="${esc(p.url)}" tabindex="-1" aria-hidden="true">${p.img ? `<img src="${esc(p.img[0])}" alt="" width="${p.img[1]}" height="${p.img[2]}">` : ''}</a>
+      <div class="piece-info"><a class="piece-name" href="${esc(p.url)}">${esc(p.name)}</a><span class="piece-price">${esc(p.price)}</span>
+      ${data.shop ? `<button type="button" class="piece-add" aria-expanded="false" ${p.simple ? 'data-simple="1"' : ''}>${esc(T.add || 'Add to bag')}<span class="vh"> ${esc(p.name)}</span></button>
+      <div class="piece-sizes" role="group" aria-label="${esc(T.size || 'Size')}" hidden>${(p.sizes || []).map(s => `<button type="button" data-id="${s.id}" data-attr="${esc(s.attr)}" data-value="${esc(s.value)}"${s.stock ? '' : ' disabled'}>${esc(s.label)}</button>`).join('')}</div>` : ''}</div></li>`;
+    function setLook(i) {
+      cur = i; const l = looks[i];
+      $('.look-no', look).textContent = `${pad(i + 1)} / ${pad(N)}`;
+      $('.look-name', look).textContent = l.name;
+      $('.pieces', look).innerHTML = l.pieces.length ? l.pieces.map(pieceRow).join('') : (l.link ? `<li class="piece-coll"><a class="link" href="${esc(l.link)}">${esc(l.collection)}${l.season ? ', ' + esc(l.season) : ''}</a></li>` : '');
+      $$('button', index).forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      $('.js-prev', look).disabled = i === 0; $('.js-next', look).disabled = i === N - 1;
+      if (!look.classList.contains('off') && live) live.textContent = (T.lookOf || 'Look %1$s of %2$s, %3$s').replace('%1$s', i + 1).replace('%2$s', N).replace('%3$s', l.name);
+      look.classList.remove('swap'); void look.offsetWidth; look.classList.add('swap');
+    }
+    look.addEventListener('click', async e => {
+      const add = e.target.closest('.piece-add');
+      if (add) {
+        if (add.dataset.simple) { try { await addToBag(add.closest('.piece').dataset.id); add.firstChild.textContent = T.added; } catch (err) { add.firstChild.textContent = T.error; } return; }
+        const sizes = add.nextElementSibling; sizes.hidden = !sizes.hidden; add.setAttribute('aria-expanded', String(!sizes.hidden)); return;
+      }
+      const size = e.target.closest('.piece-sizes button');
+      if (size) {
+        const row = size.closest('.piece'), btn = $('.piece-add', row);
+        try { await addToBag(size.dataset.id, size.dataset.attr, size.dataset.value); btn.firstChild.textContent = (T.added || 'Added') + ', ' + size.textContent; } catch (err) { btn.firstChild.textContent = T.error; }
+        size.parentElement.hidden = true; btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    let raf = 0, last = 0;
+    const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    function tick(t) {
+      const dt = Math.min(64, t - last); last = t;
+      P += (pT - P) * (RM ? 1 : 1 - Math.exp(-dt * .0075)); Q += (qT - Q) * (RM ? 1 : 1 - Math.exp(-dt * .01));
+      if (Math.abs(pT - P) < .0004) P = pT;
+      if (Math.abs(qT - Q) < .0004) Q = qT;
+      render(false);
+      raf = (P !== pT || Q !== qT) ? requestAnimationFrame(tick) : 0;
+    }
+    const yOf = i => secTop + G.H * (INTRO + STEP * i);
+    const go = i => scrollTo({ top: yOf(clamp(i, 0, N - 1)), behavior: RM ? 'auto' : 'smooth' });
+    let snapT = 0, dragging = false;
+    function snap() {
+      clearTimeout(snapT);
+      snapT = setTimeout(() => {
+        if (dragging || !G) return;
+        const y = scrollY - secTop;
+        if (qT > .3 && qT < 1) return go(0);
+        if (y < INTRO * G.H || y > G.H * (INTRO + STEP * (N - 1))) return;
+        const r = Math.round(pT); if (Math.abs(pT - r) > .015) go(r);
+      }, 180);
+    }
+    addEventListener('scroll', () => { read(); kick(); snap(); }, { passive: true });
+    $('.js-prev', look).addEventListener('click', () => go(cur - 1));
+    $('.js-next', look).addEventListener('click', () => go(cur + 1));
+    index.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) go(+a.dataset.go); });
+    addEventListener('keydown', e => {
+      if (e.defaultPrevented || $('dialog[open]') || e.target.closest('input, textarea, select')) return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const y = scrollY - secTop; if (y < G.H * .5 || y > G.H * (INTRO + STEP * (N - 1) + TAIL)) return;
+      e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1));
+    });
+    let pid = null, x0 = 0, s0 = 0, moved = 0;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button, a, .look, .index') || Q < .95) return;
+      dragging = true; pid = e.pointerId; x0 = e.clientX; s0 = scrollY; moved = 0;
+      if (e.pointerType === 'mouse') { stage.setPointerCapture(pid); stage.classList.add('dragging'); }
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!dragging || e.pointerId !== pid) return;
+      const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx));
+      if (moved > 4) scrollTo(0, s0 - dx * (STEP * G.H) / (G.W * (G.mob ? .5 : .3)));
+    });
+    stage.addEventListener('pointerup', e => {
+      if (!dragging || e.pointerId !== pid) return;
+      dragging = false; stage.classList.remove('dragging');
+      if (moved < 6) { const f = document.elementFromPoint(e.clientX, e.clientY); const fig = f && f.closest('.fig'); if (fig) return go(+fig.dataset.i); }
+      snap();
+    });
+    stage.addEventListener('pointercancel', e => { if (e.pointerId === pid) { dragging = false; stage.classList.remove('dragging'); } });
+    line.addEventListener('click', e => { const f = e.target.closest('.fig'); if (f && !FINE) go(+f.dataset.i); });
+    onLayout.push(layout);
+  }
+
+  // ------------------------------------------------------------ collections: the flight through the archive
+  const arch = $('.arch');
+  if (arch) flight(arch, json('.keka-arch-data') || []);
+  function flight(arch, books) {
+    const stageEl = $('.arch-stage', arch), world = $('.arch-world', arch);
+    const SP = 2100, PERSP = 900, RATE = 2.4, BOOK0 = 700, FAR = 4300, PAT = [[-.3, -.07], [.3, .09], [-.18, .26]];
+    const items = [];
+    books.forEach((b, i) => {
+      const D = BOOK0 + i * SP, flip = i % 2 ? -1 : 1;
+      items.push({ kind: 't', i, D, x: 0, y: 0 });
+      (b.photos || []).forEach((ph, k) => items.push({ kind: 'p', i, D: D + 620 + k * 470, x: PAT[k % 3][0] * flip, y: PAT[k % 3][1], ph }));
+    });
+    const DEPTH = BOOK0 + books.length * SP + 300;
+    world.innerHTML = items.map(it => it.kind === 't'
+      ? `<div class="a-item"><p class="a-title">${esc(books[it.i].title)}<small>${esc(books[it.i].season || '')}</small></p></div>`
+      : `<div class="a-item"><a class="a-ph" tabindex="-1" href="${esc(books[it.i].url)}" style="--ar:${(it.ph[1] / it.ph[2]).toFixed(4)}"><img data-src="${esc(it.ph[0])}" alt="" width="${it.ph[1]}" height="${it.ph[2]}" decoding="async"></a></div>`).join('');
+    const els = $$('.a-item', world);
+    let AG = null, topY = 0, cam = 0, camT = 0, raf = 0, last = 0, cur = -1, loaded = false;
+    function layout() {
+      const W = stageEl.clientWidth, H = stageEl.clientHeight, mob = W < 820;
+      AG = { W, H, mob };
+      arch.style.height = (H + DEPTH / RATE) + 'px';
+      topY = arch.getBoundingClientRect().top + scrollY;
+      els.forEach((el, n) => {
+        const it = items[n];
+        if (it.kind === 'p') { const land = it.ph[1] > it.ph[2]; el.firstChild.style.setProperty('--w', Math.min(W * (mob ? (land ? .72 : .46) : (land ? .3 : .19)), land ? 560 : 340).toFixed(0) + 'px'); }
+        else { const t = el.firstChild; t.style.fontWeight = 500; t.style.fontSize = '100px'; const w = t.getBoundingClientRect().width || 1; t.style.fontSize = Math.min(100 * W * .86 / w, W * (mob ? .16 : .11)).toFixed(1) + 'px'; }
+      });
+      read(); cam = camT; draw();
+    }
+    const read = () => { if (AG) camT = clamp((scrollY - topY) * RATE, 0, DEPTH); };
+    function draw() {
+      const { W, H, mob } = AG;
+      els.forEach((el, n) => {
+        const it = items[n], rel = it.D - cam;
+        if (rel > FAR || rel < -PERSP * .5) { if (el._v) { el.style.visibility = 'hidden'; el._v = false; } return; }
+        let o = clamp((FAR - rel) / 1800, 0, 1) * clamp((rel + PERSP * .5) / (PERSP * .38), 0, 1);
+        if (it.kind === 't') { const k = clamp(1 - rel / 4000, 0, 1); el.firstChild.style.fontWeight = Math.round(200 + 300 * k); o *= clamp((rel + 200) / 600, 0, 1); }
+        el.style.transform = `translate3d(${(it.x * W * (mob ? .82 : 1)).toFixed(1)}px,${(it.y * H).toFixed(1)}px,${(-rel).toFixed(1)}px)`;
+        el.style.opacity = o.toFixed(3);
+        if (!el._v) { el.style.visibility = 'visible'; el._v = true; }
+      });
+      let c = 0; for (let i = 0; i < books.length; i++) if (cam >= BOOK0 + i * SP - 1100) c = i;
+      if (c !== cur) setBook(c);
+      $('.arch-bar span', arch).style.transform = `scaleX(${clamp(cam / (DEPTH - 300), 0, 1).toFixed(4)})`;
+    }
+    function setBook(i) {
+      cur = i; const b = books[i]; if (!b) return;
+      $('.arch-n', arch).textContent = pad(i + 1);
+      $('.js-at', arch).textContent = b.title; $('.js-atw', arch).textContent = b.where;
+      $('.js-open', arch).href = b.url;
+      $$('.arch-list a', arch).forEach((x, k) => x.setAttribute('aria-current', String(k === i)));
+    }
+    function tick(t) { const dt = Math.min(64, t - last); last = t; cam += (camT - cam) * (RM ? 1 : 1 - Math.exp(-dt * .007)); if (Math.abs(camT - cam) < .5) cam = camT; draw(); raf = cam !== camT ? requestAnimationFrame(tick) : 0; }
+    onScroll.push(() => {
+      read(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+      if (!loaded && arch.getBoundingClientRect().top < innerHeight * 2.5) { loaded = true; $$('img[data-src]', world).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); }); }
+    });
+    onLayout.push(layout);
+  }
+
+  // ------------------------------------------------------------ one collection: the full-screen viewer
+  const looksGrid = $('.looks'), viewer = Dlg($('#viewer'));
+  if (looksGrid && viewer) {
+    const figs = $$('figure[data-full]', looksGrid), vimg = $('.js-vimg', viewer.el);
+    let at = 0;
+    const showLook = k => { at = (k + figs.length) % figs.length; vimg.src = figs[at].dataset.full; vimg.alt = $('img', figs[at]).alt; $('.js-vat', viewer.el).textContent = `${pad(at + 1)} / ${pad(figs.length)}`; };
+    looksGrid.addEventListener('click', e => { const f = e.target.closest('figure[data-full]'); if (!f) return; showLook(+f.dataset.k); viewer.open(); });
+    $('.js-vprev', viewer.el).addEventListener('click', () => showLook(at - 1));
+    $('.js-vnext', viewer.el).addEventListener('click', () => showLook(at + 1));
+    viewer.el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showLook(at - 1); if (e.key === 'ArrowRight') showLook(at + 1); });
+  }
+
+  // ------------------------------------------------------------ about: the text inks itself in; leave only what matters
+  const words = $$('.mani-text .w');
+  if (words.length) onScroll.push(() => { const l = innerHeight * .68; for (const w of words) w.classList.toggle('on', RM || w.getBoundingClientRect().top < l); });
+  const zoom = $('.zoom');
+  if (zoom) {
+    const fig = $('.z-fig', zoom), zw = $$('.z-word', zoom), quote = $('.z-quote', zoom), ar = parseFloat(getComputedStyle(fig).getPropertyValue('--ar')) || .6667;
+    let figH = 0;
+    onLayout.push(() => { figH = innerWidth < 820 ? Math.min(innerHeight * .5, innerWidth * .9 / ar) : Math.min(innerHeight * .76, innerWidth * .9 / ar); fig.style.height = figH + 'px'; });
+    onScroll.push(() => {
+      const r = zoom.getBoundingClientRect(), H = innerHeight; if (r.bottom < 0 || r.top > H) return;
+      const W = zoom.clientWidth, g = clamp(W * .024, 16, 36), cy = H * .5;
+      const t = RM ? 1 : clamp(-r.top / (zoom.offsetHeight - H), 0, 1), e = ease(clamp(t / .8, 0, 1));
+      fig.style.transform = `translate(-50%,-50%) scale(${(.3 + .7 * e).toFixed(4)})`;
+      const sz = zw.map(w => [w.offsetWidth, w.offsetHeight]), bh = sz[0] ? sz[0][1] : 0, gap = 22, h0 = figH * .3, figW = figH * ar;
+      const besides = (W - figW) / 2 - g > Math.max(...sz.map(x => x[0])) + 12;
+      zw.forEach((w, k) => {
+        const lineW = k < 2 ? sz[0][0] + gap + (sz[1] ? sz[1][0] : 0) : (sz[2] ? sz[2][0] : 0) + gap + (sz[3] ? sz[3][0] : 0);
+        const right = k % 2 === 1, low = k > 1;
+        const x0 = (W - lineW) / 2 + (right ? sz[k - 1][0] + gap : 0), y0 = low ? cy + h0 / 2 + 20 : cy - h0 / 2 - bh - 20;
+        const x1 = right ? W - g - sz[k][0] : g, y1 = besides ? (low ? H - bh - 64 : 104) : (low ? cy + figH / 2 + 14 : Math.max(70, cy - figH / 2 - bh - 14));
+        w.style.transform = `translate3d(${(x0 + (x1 - x0) * e).toFixed(1)}px,${(y0 + (y1 - y0) * e).toFixed(1)}px,0)`;
+      });
+      if (quote) quote.style.opacity = clamp((t - .82) / .12, 0, 1).toFixed(3);
+    });
+  }
+
+  // ------------------------------------------------------------ the opening curtain, once per visit
+  const curtain = $('.curtain');
+  if (curtain) {
+    let seen = false; try { seen = sessionStorage.getItem('keka-curtain') === '1'; sessionStorage.setItem('keka-curtain', '1'); } catch (e) { seen = false; }
+    if (K.curtain && !RM && !seen) { curtain.hidden = false; setTimeout(() => curtain.classList.add('out'), 1500); setTimeout(() => curtain.remove(), 2600); }
+    else curtain.remove();
+  }
+
+  // ------------------------------------------------------------ start
+  watch();
+  let lastY = scrollY, sraf = 0;
+  addEventListener('scroll', () => { const dy = scrollY - lastY; lastY = scrollY; if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; onScroll.forEach(f => f(dy)); }); }, { passive: true });
+  const relayout = () => { onLayout.forEach(f => f()); onScroll.forEach(f => f(0)); };
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 80); });
+  relayout();
+  addEventListener('load', relayout);
+  if (document.fonts) document.fonts.load('500 100px Montserrat').then(relayout, () => {});
+})();

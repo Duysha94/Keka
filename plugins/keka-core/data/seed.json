@@ -1,0 +1,1156 @@
+{
+ "version": 1,
+ "cats": [
+  {
+   "slug": "outerwear",
+   "name": "Outerwear"
+  },
+  {
+   "slug": "tailoring",
+   "name": "Tailoring"
+  },
+  {
+   "slug": "trousers",
+   "name": "Trousers"
+  },
+  {
+   "slug": "tops",
+   "name": "Tops and knitwear"
+  }
+ ],
+ "collections": [
+  {
+   "slug": "trace",
+   "title": "TRACE",
+   "season": "2026",
+   "place": "London Fashion Day, Season 7",
+   "kind": "runway",
+   "text": "TRACE is built around form, clarity of line and the quiet presence of memory. Classic tailoring meets softer volumes, pleating and light layers. The trench coat is the key piece, reinterpreted from structured fabrics to matte organza.",
+   "order": 0,
+   "legacy": "",
+   "postSlug": "trace",
+   "photos": [
+    {
+     "file": "photos/photo-229.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-229.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-209.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-209.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-223.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-223.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-226.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-226.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-212.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-212.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-210.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-210.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-225.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-225.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-216.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-216.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-224.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-224.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/photo-220.jpg",
+     "url": "https://keka.design/wp-content/uploads/2026/05/photo-220.jpg",
+     "w": 800,
+     "h": 1200
+    }
+   ]
+  },
+  {
+   "slug": "tudor",
+   "title": "Tudor",
+   "season": "AW25-26",
+   "place": "London Fashion Day, Season 5",
+   "kind": "runway",
+   "text": "A study of Tudor tailoring and its decorative details, reinterpreted in contemporary silhouettes. Only natural fabrics, wool, cotton and organza, with removable collars made for KEKA by Mason Sophy G.",
+   "order": 1,
+   "legacy": "",
+   "postSlug": "tudor",
+   "photos": [
+    {
+     "file": "photos/DSC02744.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02744.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02700.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02700.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02596.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02596.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02620.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02620.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02672.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02672.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02726.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02726.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02656.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02656.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02678.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02678.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02600.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02600.jpg",
+     "w": 800,
+     "h": 1200
+    },
+    {
+     "file": "photos/DSC02665.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/DSC02665.jpg",
+     "w": 800,
+     "h": 1200
+    }
+   ]
+  },
+  {
+   "slug": "ss24",
+   "title": "SS24",
+   "season": "Menswear",
+   "place": "",
+   "kind": "lookbook",
+   "text": "SS24 marks a new chapter in KEKA menswear, exploring ideas of freedom, renewal and personal transformation. Shot against an open landscape and expansive sky, the lookbook places the collection within a visual language of openness, movement and new horizons. Created entirely in white, the collection combines clean silhouettes, fluid shapes and soft textures with a restrained sense of minimalism. Developed in collaboration with Novikov, SS24 reinterprets contemporary menswear through clarity, individuality and a lighter approach to form.",
+   "order": 2,
+   "legacy": "keka-ss24",
+   "postSlug": "keka-ss24",
+   "photos": [
+    {
+     "file": "lookbooks/keka-ss24/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3965.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3293.jpg",
+     "w": 825,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss24/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3364.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3445.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3537.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3610.jpg",
+     "w": 825,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss24/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3744.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3794.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3891.1.jpg",
+     "w": 1100,
+     "h": 825
+    },
+    {
+     "file": "lookbooks/keka-ss24/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2025/04/Keka-fashion3946.jpg",
+     "w": 825,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "slug": "ss18",
+   "title": "SS18",
+   "season": "2018",
+   "place": "",
+   "kind": "lookbook",
+   "text": "SS18 explores the relationship between minimalism, clarity and sensuality through a refined urban perspective. Shot in a clean architectural setting, the lookbook brings together contrasting textures, monochrome silhouettes and a considered use of transparency. Sheer fabrics, structured dresses and elongated lines shape the womenswear, while crisp shirts, lightweight layers and soft tailoring carry the same visual language into menswear. A palette of white, black and muted neutrals unifies the collection, creating a balance between restraint and expression. SS18 reflects KEKA’s continuing interest in form, proportion and clothing as a means of personal identity.",
+   "order": 3,
+   "legacy": "keka-ss18",
+   "postSlug": "keka-ss18",
+   "photos": [
+    {
+     "file": "lookbooks/keka-ss18/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1343_20180526_171535.jpg",
+     "w": 754,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1341_20180526_171531.jpg",
+     "w": 766,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1339_20180526_171520.jpg",
+     "w": 746,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1335_20180526_171511.jpg",
+     "w": 753,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1334_20180526_171509.jpg",
+     "w": 748,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1332_20180526_171506.jpg",
+     "w": 749,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1330_20180526_171457.jpg",
+     "w": 756,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1342_20180526_171529-1.jpg",
+     "w": 1100,
+     "h": 675
+    },
+    {
+     "file": "lookbooks/keka-ss18/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1340_20180526_171525.jpg",
+     "w": 763,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-ss18/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_1338_20180526_171522.jpg",
+     "w": 753,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "slug": "cruise",
+   "title": "Cruise",
+   "season": "Runway",
+   "place": "",
+   "kind": "lookbook",
+   "text": "Cruise explores a relaxed approach to summer dressing through fluid silhouettes, nautical stripes and a distinctive red, white and blue palette. Lightweight fabrics and flowing lines bring ease to the collection, while practical accessories introduce a functional element to its coastal character. Inspired by the atmosphere of seaside travel, the collection balances comfort and clarity of form, expressing a lighter and more informal side of KEKA’s visual language.",
+   "order": 4,
+   "legacy": "keka-cruise",
+   "postSlug": "keka-cruise",
+   "photos": [
+    {
+     "file": "lookbooks/keka-cruise/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1669.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1550.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1537.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1565.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1578.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1588.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1601.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1618.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1631.jpg",
+     "w": 700,
+     "h": 1051
+    },
+    {
+     "file": "lookbooks/keka-cruise/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/VBO_1645.jpg",
+     "w": 700,
+     "h": 1051
+    }
+   ]
+  },
+  {
+   "slug": "fw1617",
+   "title": "Fall-Winter 16/17",
+   "season": "2016",
+   "place": "",
+   "kind": "lookbook",
+   "text": "Fall-Winter 16/17 explores a softer side of KEKA through autumnal warmth, sculptural femininity and a restrained French-inspired mood. Light chiffon, leaf-patterned textures and earthy tones bring fluidity to the collection, while denser fabrics and knitwear introduce structure and depth. Perforated details, prints and appliqué add movement and volume, creating a balance between delicacy and definition. The result is a collection shaped by contrast, where lightness meets texture and simplicity is given character through form and detail.",
+   "order": 5,
+   "legacy": "keka-fall-winter-16-17",
+   "postSlug": "keka-fall-winter-16-17",
+   "photos": [
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/1_985x657_20160826_114657.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/6_985x657.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/9_985x657.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/15_985x657_20160826_114739.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/20_985x657.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/5_985x657.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/10_985x657_20160826_114716.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/13_985x657_20160826_114732.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2016/05/17_985x657_20160826_114742.jpg",
+     "w": 985,
+     "h": 657
+    },
+    {
+     "file": "lookbooks/keka-fall-winter-16-17/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8727_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "slug": "pugs",
+   "title": "Pugs",
+   "season": "SS16",
+   "place": "",
+   "kind": "lookbook",
+   "text": "Pugs SS16 is one of KEKA’s early collections, bringing together minimal silhouettes, graphic illustration and a playful visual identity. Built around a distinctive pug motif, the collection introduces character and humour into a predominantly white wardrobe, allowing the graphic elements to become part of the clothing itself. Lightness, simplicity and personality define PUGS SS16, marking an early expression of KEKA’s approach to clothing as a form of visual language.",
+   "order": 6,
+   "legacy": "pugs-ss16",
+   "postSlug": "pugs-ss16",
+   "photos": [
+    {
+     "file": "lookbooks/pugs-ss16/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4373_20151216_100445_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4376_850_420_width.jpg",
+     "w": 734,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4386_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4393_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4399_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4404_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4411_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4416_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4425_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/pugs-ss16/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_4431_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "slug": "moon",
+   "title": "To the Moon",
+   "season": "FW15/16",
+   "place": "",
+   "kind": "lookbook",
+   "text": "To the Moon FW15/16 explores lunar symbolism through minimal silhouettes, clean geometry and subtle celestial references. Bringing together menswear and womenswear elements, the collection combines structured tailoring with embroidered lunar graphics, monochrome textures and sculptural details. Flowing lines and defined collars create a restrained, atmospheric mood, reflecting an early KEKA interpretation of cosmic imagery through clothing, proportion and form.",
+   "order": 7,
+   "legacy": "keka-to-the-moon-fw15-16",
+   "postSlug": "keka-to-the-moon-fw15-16",
+   "photos": [
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8727_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8480_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8957_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8511_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8673_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8837_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8973_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_9012_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8519_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/keka-to-the-moon-fw15-16/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/IMG_8762_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "slug": "fw1415",
+   "title": "Fall-Winter 14/15",
+   "season": "2014",
+   "place": "",
+   "kind": "lookbook",
+   "text": "Fall-Winter 14/15 reflects an early chapter in KEKA’s visual language, bringing together sculptural silhouettes, warm tonal depth and a restrained sense of femininity. Clean lines, tactile textures and expressive headpieces shape a collection that moves between modern clarity and a subtle nostalgic mood. Defined by proportion, texture and quiet confidence, the collection captures a formative moment in KEKA’s approach to silhouette and visual identity.",
+   "order": 8,
+   "legacy": "fall-winter-14-15",
+   "postSlug": "fall-winter-14-15",
+   "photos": [
+    {
+     "file": "lookbooks/fall-winter-14-15/00.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/5ZbamHUKaBU_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/01.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/6pHWG-bWBsY_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/02.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/ukseVtJ75oE_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/03.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/vYCqNe1oDGw_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/04.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/BmjnEsu4_c_20151216_105312_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/05.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/0y8Elv-zz7Q_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/06.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/4tqQdMcRzo4_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/07.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/g0QSMW3g7dY_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/08.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/oQYzrLWSGLw_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    },
+    {
+     "file": "lookbooks/fall-winter-14-15/09.jpg",
+     "url": "https://keka.design/wp-content/uploads/2024/03/d3ObW9Yj1hI_850_420_width.jpg",
+     "w": 733,
+     "h": 1100
+    }
+   ]
+  }
+ ],
+ "products": [
+  {
+   "sku": "KEKA-PHOTO-209-0",
+   "key": "photo-209-0",
+   "name": "Belted Trench",
+   "price": 890,
+   "cat": "outerwear",
+   "colour": "Oxblood",
+   "desc": "A long trench cut wide through the body and closed with a buckled belt. In TRACE the trench is the key piece.",
+   "collection": "trace",
+   "look": "photo-209",
+   "packshot": "piece/photo-209-0.webp",
+   "cut": "cut/photo-209.webp",
+   "photo": {
+    "file": "photos/photo-209.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-209.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-209-1",
+   "key": "photo-209-1",
+   "name": "Wide Trouser",
+   "price": 360,
+   "cat": "trousers",
+   "colour": "Black",
+   "desc": "Full-length trousers with a wide, straight leg that falls over the shoe.",
+   "collection": "trace",
+   "look": "photo-209",
+   "packshot": "piece/photo-209-1.webp",
+   "cut": "cut/photo-209.webp",
+   "photo": {
+    "file": "photos/photo-209.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-209.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-216-0",
+   "key": "photo-216-0",
+   "name": "Ivory Wrap Jacket",
+   "price": 620,
+   "cat": "tailoring",
+   "colour": "Ivory",
+   "desc": "A soft-shouldered jacket that wraps across the body, with flap pockets at the chest.",
+   "collection": "trace",
+   "look": "photo-216",
+   "packshot": "piece/photo-216-0.webp",
+   "cut": "cut/photo-216.webp",
+   "photo": {
+    "file": "photos/photo-216.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-216.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-216-1",
+   "key": "photo-216-1",
+   "name": "Tartan Wide Trouser",
+   "price": 390,
+   "cat": "trousers",
+   "colour": "Green tartan",
+   "desc": "Wide tartan trousers with a long, easy line to the floor.",
+   "collection": "trace",
+   "look": "photo-216",
+   "packshot": "piece/photo-216-1.webp",
+   "cut": "cut/photo-216.webp",
+   "photo": {
+    "file": "photos/photo-216.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-216.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-226-0",
+   "key": "photo-226-0",
+   "name": "Tartan Double-Breasted Jacket",
+   "price": 640,
+   "cat": "tailoring",
+   "colour": "Green tartan",
+   "desc": "A double-breasted tartan jacket with strapped cuffs, worn open over a shirt.",
+   "collection": "trace",
+   "look": "photo-226",
+   "packshot": "piece/photo-226-0.webp",
+   "cut": "cut/photo-226.webp",
+   "photo": {
+    "file": "photos/photo-226.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-226.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-226-1",
+   "key": "photo-226-1",
+   "name": "Tartan Trouser",
+   "price": 380,
+   "cat": "trousers",
+   "colour": "Green tartan",
+   "desc": "Wide tartan trousers cut to be worn with the double-breasted jacket.",
+   "collection": "trace",
+   "look": "photo-226",
+   "packshot": "piece/photo-226-1.webp",
+   "cut": "cut/photo-226.webp",
+   "photo": {
+    "file": "photos/photo-226.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-226.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-223-0",
+   "key": "photo-223-0",
+   "name": "Cropped Jacket",
+   "price": 560,
+   "cat": "tailoring",
+   "colour": "Burgundy",
+   "desc": "A jacket cut short above the waist, with a wide collar and strapped cuffs.",
+   "collection": "trace",
+   "look": "photo-223",
+   "packshot": "piece/photo-223-0.webp",
+   "cut": "cut/photo-223.webp",
+   "photo": {
+    "file": "photos/photo-223.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-223.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-223-1",
+   "key": "photo-223-1",
+   "name": "Pinstripe Pleated Trouser",
+   "price": 380,
+   "cat": "trousers",
+   "colour": "Navy pinstripe",
+   "desc": "Pleated pinstripe trousers with a high waist and a full leg.",
+   "collection": "trace",
+   "look": "photo-223",
+   "packshot": "piece/photo-223-1.webp",
+   "cut": "cut/photo-223.webp",
+   "photo": {
+    "file": "photos/photo-223.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-223.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-225-0",
+   "key": "photo-225-0",
+   "name": "Double-Breasted Coat",
+   "price": 980,
+   "cat": "outerwear",
+   "colour": "Tobacco",
+   "desc": "A long double-breasted coat with a wide lapel and strapped cuffs.",
+   "collection": "trace",
+   "look": "photo-225",
+   "packshot": "piece/photo-225-0.webp",
+   "cut": "cut/photo-225.webp",
+   "photo": {
+    "file": "photos/photo-225.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-225.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-225-1",
+   "key": "photo-225-1",
+   "name": "Tapered Trouser",
+   "price": 340,
+   "cat": "trousers",
+   "colour": "Black",
+   "desc": "Trousers gathered towards the hem, worn under the long coat.",
+   "collection": "trace",
+   "look": "photo-225",
+   "packshot": "piece/photo-225-1.webp",
+   "cut": "cut/photo-225.webp",
+   "photo": {
+    "file": "photos/photo-225.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-225.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-DSC02700-0",
+   "key": "DSC02700-0",
+   "name": "Corset with Organza Ruff",
+   "price": 420,
+   "cat": "tops",
+   "colour": "Ivory",
+   "desc": "A structured corset worn with an organza ruff and cuffs, after Tudor portraiture.",
+   "collection": "tudor",
+   "look": "DSC02700",
+   "packshot": "piece/DSC02700-0.webp",
+   "cut": "cut/DSC02700.webp",
+   "photo": {
+    "file": "photos/DSC02700.jpg",
+    "url": "https://keka.design/wp-content/uploads/2025/04/DSC02700.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-DSC02700-1",
+   "key": "DSC02700-1",
+   "name": "Pleated Wide Trouser",
+   "price": 360,
+   "cat": "trousers",
+   "colour": "Brown",
+   "desc": "High-waisted pleated trousers with a deep, wide leg.",
+   "collection": "tudor",
+   "look": "DSC02700",
+   "packshot": "piece/DSC02700-1.webp",
+   "cut": "cut/DSC02700.webp",
+   "photo": {
+    "file": "photos/DSC02700.jpg",
+    "url": "https://keka.design/wp-content/uploads/2025/04/DSC02700.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-210-0",
+   "key": "photo-210-0",
+   "name": "Oversized Knit",
+   "price": 340,
+   "cat": "tops",
+   "colour": "Petrol",
+   "desc": "An oversized jumper with long sleeves and a low, dropped shoulder.",
+   "collection": "trace",
+   "look": "photo-210",
+   "packshot": "piece/photo-210-0.webp",
+   "cut": "cut/photo-210.webp",
+   "photo": {
+    "file": "photos/photo-210.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-210.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-210-1",
+   "key": "photo-210-1",
+   "name": "Pinstripe Culotte",
+   "price": 320,
+   "cat": "trousers",
+   "colour": "Navy pinstripe",
+   "desc": "Cropped pinstripe trousers that stop above the ankle.",
+   "collection": "trace",
+   "look": "photo-210",
+   "packshot": "piece/photo-210-1.webp",
+   "cut": "cut/photo-210.webp",
+   "photo": {
+    "file": "photos/photo-210.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-210.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-212-0",
+   "key": "photo-212-0",
+   "name": "Check Belted Jacket",
+   "price": 640,
+   "cat": "tailoring",
+   "colour": "Green check",
+   "desc": "A check jacket with a wide collar and a belted waist.",
+   "collection": "trace",
+   "look": "photo-212",
+   "packshot": "piece/photo-212-0.webp",
+   "cut": "cut/photo-212.webp",
+   "photo": {
+    "file": "photos/photo-212.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-212.jpg"
+   }
+  },
+  {
+   "sku": "KEKA-PHOTO-212-1",
+   "key": "photo-212-1",
+   "name": "Check Wide Trouser",
+   "price": 380,
+   "cat": "trousers",
+   "colour": "Green check",
+   "desc": "Wide check trousers to match the belted jacket.",
+   "collection": "trace",
+   "look": "photo-212",
+   "packshot": "piece/photo-212-1.webp",
+   "cut": "cut/photo-212.webp",
+   "photo": {
+    "file": "photos/photo-212.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-212.jpg"
+   }
+  }
+ ],
+ "looks": [
+  {
+   "key": "photo-209",
+   "name": "Belted trench, wide trouser",
+   "collection": "trace",
+   "cut": "cut/photo-209.webp",
+   "skus": [
+    "KEKA-PHOTO-209-0",
+    "KEKA-PHOTO-209-1"
+   ]
+  },
+  {
+   "key": "photo-216",
+   "name": "Ivory wrap jacket, tartan trouser",
+   "collection": "trace",
+   "cut": "cut/photo-216.webp",
+   "skus": [
+    "KEKA-PHOTO-216-0",
+    "KEKA-PHOTO-216-1"
+   ]
+  },
+  {
+   "key": "photo-226",
+   "name": "Tartan, doubled",
+   "collection": "trace",
+   "cut": "cut/photo-226.webp",
+   "skus": [
+    "KEKA-PHOTO-226-0",
+    "KEKA-PHOTO-226-1"
+   ]
+  },
+  {
+   "key": "photo-223",
+   "name": "Cropped jacket, pinstripe",
+   "collection": "trace",
+   "cut": "cut/photo-223.webp",
+   "skus": [
+    "KEKA-PHOTO-223-0",
+    "KEKA-PHOTO-223-1"
+   ]
+  },
+  {
+   "key": "photo-225",
+   "name": "The long coat",
+   "collection": "trace",
+   "cut": "cut/photo-225.webp",
+   "skus": [
+    "KEKA-PHOTO-225-0",
+    "KEKA-PHOTO-225-1"
+   ]
+  },
+  {
+   "key": "DSC02700",
+   "name": "Corset and ruff",
+   "collection": "tudor",
+   "cut": "cut/DSC02700.webp",
+   "skus": [
+    "KEKA-DSC02700-0",
+    "KEKA-DSC02700-1"
+   ]
+  },
+  {
+   "key": "photo-210",
+   "name": "Knit over pinstripe",
+   "collection": "trace",
+   "cut": "cut/photo-210.webp",
+   "skus": [
+    "KEKA-PHOTO-210-0",
+    "KEKA-PHOTO-210-1"
+   ]
+  },
+  {
+   "key": "photo-212",
+   "name": "Check on check",
+   "collection": "trace",
+   "cut": "cut/photo-212.webp",
+   "skus": [
+    "KEKA-PHOTO-212-0",
+    "KEKA-PHOTO-212-1"
+   ]
+  }
+ ],
+ "news": [
+  {
+   "slug": "keka-presented-trace-at-london-fashion-day-season-7",
+   "title": "KEKA presented TRACE at London Fashion Day Season 7",
+   "date": "2026-05-01",
+   "label": "1 May 2026",
+   "body": [
+    "On 1 May 2026, during the 7th season of London Fashion Day, KEKA presented TRACE, a new collection built around form, clarity of line and the quiet presence of memory.",
+    "TRACE is not a collection that speaks loudly. Its strength lies in precision. At its core is a simple, almost instinctive idea: clothing does not need to be overloaded to feel complete. For KEKA, minimalism is not the absence of detail, but the accuracy of detail - the moment when every line, fold and proportion has its place.",
+    "The collection explores how personal memories can gradually transform into clothing. Not through direct references or literal storytelling, but through atmosphere, movement and silhouette. Memory here is not illustrated. It is felt.",
+    "Classic tailoring forms one side of the collection’s language. Structured shoulders and double-breasted constructions bring definition and control, while softer volumes, pleating and lightweight layers introduce ease. This dialogue between restraint and movement becomes one of the central tensions of TRACE.",
+    "The trench coat appears as the key piece of the season. KEKA reinterprets it in several ways, moving from structured fabrics to matte organza. The silhouette remains recognisable, but its feeling changes. In organza, the trench becomes lighter, almost weightless, showing how a familiar form can hold a different emotion.",
+    "Pleated trousers also play an important role in shaping the collection. They create volume, proportion and rhythm within the looks. Culottes with stitched pleats visually read as a skirt, while keeping the clarity and functionality of trousers - another quiet balance between softness and structure.",
+    "Details remain deliberately understated. Straps, side adjusters and belts are not treated as decoration, but as considered elements that complete the silhouette. Nothing feels excessive. Every detail works in support of the form.",
+    "Material becomes another layer of the story. Wool, linen and cotton give the collection structure, while knitwear and organza bring lightness, softness and depth. Together, they create a tactile contrast that reflects the collection’s wider idea: the trace left by form, memory and movement.",
+    "Presented at London Fashion Day Season 7, KEKA TRACE becomes a study of what remains after the first impression. A trace of a line. A trace of a memory. A trace of something personal, transformed into clothing."
+   ],
+   "cover": {
+    "file": "photos/photo-229.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-229.jpg"
+   },
+   "source": "https://keka.design/keka-presented-trace-at-london-fashion-day-season-7/"
+  },
+  {
+   "slug": "keka-at-harbin-fashion-week-first-visit-to-china-and-a-new-international-chapter",
+   "title": "KEKA at Harbin Fashion Week, the first visit to China",
+   "date": "2026-01",
+   "label": "January 2026",
+   "body": [
+    "The fashion brand KEKA took part in Harbin Fashion Week, one of China’s most dynamically developing fashion events. The collection was presented within the international programme supported by Global Fashion Net, a platform that connects independent designers and brands worldwide, fostering professional and cultural exchange across global fashion markets.",
+    "For KEKA and its designer, this marked the first visit to China and an important milestone in the brand’s international journey. At Harbin Fashion Week, KEKA was presented as a UK-based brand, with the designer representing the contemporary British fashion landscape. This positioning highlighted the collection’s global relevance and its ability to resonate beyond geographical borders.",
+    "The runway show in Harbin featured a collection previously presented at London Fashion Day, a platform known for supporting independent voices, emerging talent and strong conceptual fashion. Within the Chinese cultural context, the collection revealed new dimensions while preserving its core identity, drawing genuine interest from industry professionals, buyers, stylists and media representatives.",
+    "The show was met with a warm reception and strong audience engagement. Feedback from organisers and guests emphasised the clarity of silhouette, contemporary aesthetic and emotional depth of the collection ,  key elements that define KEKA’s visual language.",
+    "Participation in Harbin Fashion Week became not only a valuable professional experience, but also a meaningful cultural discovery. The first journey to China reinforced the importance of international dialogue in fashion and confirmed that an authentic creative vision, thoughtful design and a strong brand identity can find resonance with audiences worldwide.",
+    "KEKA continues to develop its international direction, viewing its participation in Harbin Fashion Week as a significant step towards global growth and future collaborations."
+   ],
+   "cover": {
+    "file": "photos/photo-212.jpg",
+    "url": "https://keka.design/wp-content/uploads/2026/05/photo-212.jpg"
+   },
+   "source": "https://keka.design/keka-at-harbin-fashion-week-first-visit-to-china-and-a-new-international-chapter/"
+  },
+  {
+   "slug": "keka-brings-tudor-inspired-fashion-to-life-at-london-fashion-day",
+   "title": "KEKA brings Tudor-inspired fashion to life at London Fashion Day",
+   "date": "2025-04",
+   "label": "April 2025",
+   "body": [
+    "Last Saturday in London, as part of the fifth season of London Fashion Day, the brand KEKA presented its new collection.",
+    "The work on the collection became a profound exploration of costume history from the Tudor period ,  an era that left a vivid imprint on the development of European fashion.",
+    "Having studied the characteristic features of Tudor tailoring and decorative elements, the KEKA team reinterpreted them within contemporary silhouettes, maintaining a strong connection to the spirit of the time.",
+    "Certain authentic details of Tudor-era tailoring were adapted to create a refined yet wearable collection.",
+    "Only natural fabrics ,  wool, cotton, and organza ,  were used to bring this vision to life.",
+    "A striking complement to the looks was the addition of removable collars, crafted in the Tudor style exclusively for KEKA by the Ukrainian brand Mason Sophy G., lending the collection even greater historical resonance and individuality.",
+    "All garments were produced with the support of Atelier Novikova in Ukraine, based on original sketches by Kostiantyn Lieontiev, the brand’s designer and creative director.",
+    "“With each season, we continue to blur traditional gender boundaries,” Kostiantyn commented.",
+    "“I want people to wear our pieces because they resonate with them, not because they are intended for a man or a woman.”",
+    "The new collection by KEKA reflects both a deep respect for historical heritage and a bold vision of self-expression in contemporary fashion."
+   ],
+   "cover": {
+    "file": "photos/DSC02700.jpg",
+    "url": "https://keka.design/wp-content/uploads/2025/04/DSC02700.jpg"
+   },
+   "source": "https://keka.design/keka-brings-tudor-inspired-fashion-to-life-at-london-fashion-day/"
+  },
+  {
+   "slug": "keka-brand-unveils-debut-mens-collection-at-london-fashion-day",
+   "title": "KEKA unveils its debut men's collection at London Fashion Day",
+   "date": "2024-04-20",
+   "label": "20 April 2024",
+   "body": [
+    "London, UK - April 20, 2024 - KEKA is thrilled to debut its first-ever men’s collection at the third season of London Fashion Day. This marks a significant milestone for the brand as it celebrates its 10th anniversary by venturing into men’s fashion for the first time.",
+    "The SS24 collection represents a unique blend of freedom, new beginnings, and courage. Entirely crafted in white, the collection symbolizes new horizons and possibilities. The collection’s authors, in collaboration with designers from the Ukrainian brand Novikov, skillfully conveyed the main idea through monochrome tones, fabric texture, and cut.",
+    "The fashion show took place at the beautiful and historic St. John’s Church, accompanied by a live performance by British singer-songwriter, Her Majesti. Her Majesti, a London native, originally trained as a classical singer and developed a love for opera. However, she later transitioned to the alternative pop world.",
+    "Konstantin, the founder of the brand, shared his vision: “What you wear should harmonize with your inner world. Through your style and clothing, you can speak to the world without words. I have lived my whole life in a country with conservative views on freedom of expression. Only now, after two years of living in the UK, do I understand what freedom of choice means and what it means to be oneself.”",
+    "KEKA continues to inspire and encourage bold experimentation in the world of fashion, and its SS24 men’s collection is a shining example of this inspiration."
+   ],
+   "cover": {
+    "file": "photos/IMG_3801.jpg",
+    "url": "https://keka.design/wp-content/uploads/2024/04/IMG_3801.jpg"
+   },
+   "source": "https://keka.design/keka-brand-unveils-debut-mens-collection-at-london-fashion-day/"
+  }
+ ],
+ "film": {
+  "desktop": "film/lineup-desktop.mp4",
+  "mobile": "film/lineup-mobile.mp4",
+  "posterDesktop": "film/lineup-desktop.jpg",
+  "posterMobile": "film/lineup-mobile.jpg"
+ },
+ "photos": {
+  "photo-229": {
+   "file": "photos/photo-229.jpg",
+   "url": "https://keka.design/wp-content/uploads/2026/05/photo-229.jpg"
+  },
+  "photo-209": {
+   "file": "photos/photo-209.jpg",
+   "url": "https://keka.design/wp-content/uploads/2026/05/photo-209.jpg"
+  },
+  "photo-223": {
+   "file": "photos/photo-223.jpg",
+   "url": "https://keka.design/wp-content/uploads/2026/05/photo-223.jpg"
+  },
+  "DSC02744": {
+   "file": "photos/DSC02744.jpg",
+   "url": "https://keka.design/wp-content/uploads/2025/04/DSC02744.jpg"
+  },
+  "DSC02700": {
+   "file": "photos/DSC02700.jpg",
+   "url": "https://keka.design/wp-content/uploads/2025/04/DSC02700.jpg"
+  },
+  "DSC02726": {
+   "file": "photos/DSC02726.jpg",
+   "url": "https://keka.design/wp-content/uploads/2025/04/DSC02726.jpg"
+  },
+  "photo-212": {
+   "file": "photos/photo-212.jpg",
+   "url": "https://keka.design/wp-content/uploads/2026/05/photo-212.jpg"
+  }
+ }
+}
