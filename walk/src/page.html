@@ -131,11 +131,15 @@ body.at-film .mark { opacity: 0; }
 .index button[aria-current="true"] { opacity: 1; border-bottom-color: var(--ink); }
 .index img { height: 52px; width: auto; }
 
-.ring { position: fixed; z-index: 40; left: 0; top: 0; width: 76px; height: 76px; margin: -38px 0 0 -38px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 38px; pointer-events: none; opacity: 0;
-  font: 600 11px/1 var(--text); letter-spacing: .1em; text-transform: uppercase; transition: width .4s var(--ease), height .4s var(--ease), margin .4s var(--ease), background .25s, color .25s, opacity .25s; }
+/* the ring and the pill are two shapes that trade places, so only transform and opacity animate */
+.ring { position: fixed; z-index: 40; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0;
+  font: 600 11px/1 var(--text); letter-spacing: .1em; text-transform: uppercase; transition: opacity .25s; }
 .ring.on { opacity: 1; }
-.ring.down { width: 118px; height: 44px; margin: -22px 0 0 -59px; background: var(--ink); color: var(--paper); }
-.ring .r-down { display: none; } .ring.down .r-up { display: none; } .ring.down .r-down { display: inline; }
+.ring span { position: absolute; display: grid; place-items: center; transition: transform .4s var(--ease), opacity .25s; }
+.ring .r-up { left: -38px; top: -38px; width: 76px; height: 76px; border: 1px solid var(--ink); border-radius: 50%; }
+.ring .r-down { left: -59px; top: -22px; width: 118px; height: 44px; border-radius: 22px; background: var(--ink); color: var(--paper); transform: scale(.6); opacity: 0; }
+.ring.down .r-up { transform: scale(.6); opacity: 0; }
+.ring.down .r-down { transform: none; opacity: 1; }
 
 @media (max-width: 819px) {
   .look { left: 0; right: 0; top: auto; bottom: 0; width: auto; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
