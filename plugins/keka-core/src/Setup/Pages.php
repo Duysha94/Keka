@@ -177,8 +177,14 @@ final class Pages {
 	 */
 	private function page( string $role ): void {
 		[ $title, $slug ] = self::ROLES[ $role ];
-		if ( self::id( $role ) ) {
-			$this->log[] = sprintf( 'Page "%s" is already built; your edits are kept.', $title );
+		$built            = self::id( $role );
+		if ( $built ) {
+			// A built page the owner emptied is filled again with the setup's blocks; any other is kept.
+			if ( '' === trim( (string) get_post_field( 'post_content', $built ) ) && $this->rebuild( $role ) ) {
+				$this->log[] = sprintf( 'Page "%s" was empty and is filled again.', $title );
+			} else {
+				$this->log[] = sprintf( 'Page "%s" is already built; your edits are kept.', $title );
+			}
 			return;
 		}
 		$id      = self::current( $role );
