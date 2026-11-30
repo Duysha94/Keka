@@ -96,6 +96,8 @@ function keka_pcard( WC_Product $product ): void {
 			<h3 class="pcard-name"><?php echo esc_html( $product->get_name() ); ?></h3>
 			<?php if ( keka_shop_on() ) : ?>
 				<p class="pcard-price"><?php echo wp_kses_post( $product->get_price_html() ); ?><?php echo $product->is_in_stock() ? '' : ' <span class="sold">' . esc_html( keka_t( 'sold_out' ) ) . '</span>'; ?></p>
+			<?php else : ?>
+				<p class="pcard-price pcard-soon"><?php keka_e( 'soon_label' ); ?></p>
 			<?php endif; ?>
 		</a>
 	</article>

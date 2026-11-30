@@ -91,3 +91,35 @@ function keka_news_query( WP_Query $query ): void {
 	}
 }
 add_action( 'pre_get_posts', 'keka_news_query' );
+
+/**
+ * The menu marks the right section: a collection marks Collections, a piece marks Shop; News is marked
+ * only for stories (WordPress marks the posts page for every single entry that is not a page).
+ *
+ * @param string[] $classes Item classes.
+ * @param mixed    $item    Menu item.
+ * @return string[]
+ */
+function keka_menu_current( array $classes, $item ): array {
+	// A menu item carries its link fields as extra properties of the post.
+	$link = is_object( $item ) ? get_object_vars( $item ) : array();
+	if ( 'post_type' !== ( $link['type'] ?? '' ) || 'page' !== ( $link['object'] ?? '' ) ) {
+		return $classes;
+	}
+	$page    = (int) ( $link['object_id'] ?? 0 );
+	$story   = is_singular( 'post' ) || is_category() || is_tag() || is_date() || is_author();
+	$section = 0;
+	if ( is_singular( 'keka_collection' ) || is_post_type_archive( 'keka_collection' ) ) {
+		$section = (int) get_option( 'keka_collections_page' );
+	} elseif ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
+		$section = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0;
+	}
+	if ( (int) get_option( 'page_for_posts' ) === $page && ! $story && ! is_home() ) {
+		$classes = array_values( array_diff( $classes, array( 'current_page_parent', 'current-menu-parent', 'current-menu-ancestor' ) ) );
+	}
+	if ( $section && $section === $page ) {
+		$classes[] = 'current_page_parent';
+	}
+	return $classes;
+}
+add_filter( 'nav_menu_css_class', 'keka_menu_current', 10, 2 );

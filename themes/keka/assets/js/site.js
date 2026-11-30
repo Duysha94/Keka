@@ -61,7 +61,7 @@
     });
   }
   const footMark = $('.foot-mark'), foot = $('.foot');
-  if (footMark && main) onScroll.push(() => { const rev = clamp((innerHeight - main.getBoundingClientRect().bottom) / foot.offsetHeight, 0, 1); footMark.style.fontWeight = Math.round(200 + 400 * (RM ? 1 : rev)); });
+  if (footMark && main) onScroll.push(() => { const rev = clamp((innerHeight - main.getBoundingClientRect().bottom) / foot.offsetHeight, 0, 1); footMark.style.setProperty('--rev', (RM ? 1 : rev).toFixed(3)); });
 
   // ------------------------------------------------------------ dialogs
   function Dlg(el) {
@@ -454,6 +454,24 @@
     $('.js-vprev', viewer.el).addEventListener('click', () => showLook(at - 1));
     $('.js-vnext', viewer.el).addEventListener('click', () => showLook(at + 1));
     viewer.el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showLook(at - 1); if (e.key === 'ArrowRight') showLook(at + 1); });
+  }
+  // the looks in rows of one height, each photograph as wide as its proportions ask: nothing cropped, no holes
+  if (looksGrid) {
+    const lookFigs = $$('figure', looksGrid).map(f => ({ el: f, ar: parseFloat(($('.ph', f) || f).style.getPropertyValue('--ar')) || .6667 }));
+    const justify = () => {
+      const W = looksGrid.clientWidth, gap = 2, phone = innerWidth < 700, target = phone ? 1.25 : 2.1, max = phone ? 2 : 3;
+      let row = [], sum = 0;
+      const flush = last => {
+        if (!row.length) return;
+        const s = last ? Math.max(sum, target * .8) : sum, H = (W - gap * (row.length - 1)) / s;
+        row.forEach(f => { f.el.style.width = Math.floor(H * f.ar) + 'px'; });
+        row = []; sum = 0;
+      };
+      lookFigs.forEach(f => { row.push(f); sum += f.ar; if (sum >= target || row.length >= max) flush(false); });
+      flush(true);
+      looksGrid.classList.add('justified');
+    };
+    justify(); onLayout.push(justify);
   }
 
   // ------------------------------------------------------------ about: the text inks itself in; leave only what matters

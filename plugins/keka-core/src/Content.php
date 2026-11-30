@@ -23,6 +23,25 @@ final class Content {
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_types' ) );
 		add_action( 'init', array( self::class, 'heal_rewrites' ), 99 );
+		add_filter( 'wpseo_metadesc', array( self::class, 'description' ) );
+	}
+
+	/**
+	 * A collection without its own search description is described by its opening words.
+	 *
+	 * @param mixed $description Description from Yoast.
+	 * @return mixed
+	 */
+	public static function description( $description ) {
+		if ( '' !== trim( (string) $description ) || ! is_singular( self::COLLECTION ) ) {
+			return $description;
+		}
+		$post = get_queried_object();
+		if ( ! $post instanceof \WP_Post ) {
+			return $description;
+		}
+		$text = '' !== trim( $post->post_excerpt ) ? $post->post_excerpt : wp_strip_all_tags( $post->post_content );
+		return wp_html_excerpt( trim( (string) preg_replace( '/\s+/', ' ', $text ) ), 155, '…' );
 	}
 
 	/**

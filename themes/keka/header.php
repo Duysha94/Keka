@@ -31,7 +31,7 @@ defined( 'ABSPATH' ) || exit;
 		?>
 	</nav>
 	<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu"><?php keka_e( 'menu' ); ?></button>
-	<a class="mark" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: site name */ __( '%s, home', 'keka' ), get_bloginfo( 'name' ) ) ); ?>"><?php bloginfo( 'name' ); ?></a>
+	<a class="mark" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: site name */ __( '%s, home', 'keka' ), get_bloginfo( 'name' ) ) ); ?>"><?php echo keka_logo( 'mark-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own SVG, attributes escaped. ?></a>
 	<div class="top-r">
 		<?php if ( keka_shop_on() && function_exists( 'wc_get_page_permalink' ) ) : ?>
 			<a class="acc-link" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>"><?php keka_e( 'account' ); ?></a>

@@ -48,6 +48,27 @@ final class Cli {
 	}
 
 	/**
+	 * Write a page's blocks again from the setup. Its edits are lost: for a stand, not the live site.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <role>
+	 * : home, about, collections, news, contact, shop, comingsoon, privacy, cookies, terms or disclaimer.
+	 *
+	 * @param string[]             $args  Arguments.
+	 * @param array<string, mixed> $assoc Options.
+	 */
+	public function rebuild( array $args, array $assoc ): void {
+		unset( $assoc );
+		$role = (string) ( $args[0] ?? '' );
+		if ( ( new Importer() )->rebuild_page( $role ) ) {
+			\WP_CLI::success( "Page \"$role\" written again." );
+		} else {
+			\WP_CLI::error( "No page \"$role\" made by the setup." );
+		}
+	}
+
+	/**
 	 * What is in place.
 	 */
 	public function status(): void {

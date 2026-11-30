@@ -62,7 +62,7 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 		<?php endif; ?>
 	</div>
-	<p class="foot-mark" aria-hidden="true"><?php bloginfo( 'name' ); ?></p>
+	<p class="foot-mark" aria-hidden="true"><?php echo keka_logo( 'foot-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own SVG. ?></p>
 	<div class="foot-row"><p class="t-xs"><?php keka_e( 'foot_motto' ); ?></p><p class="t-xs"><?php echo esc_html( str_replace( '{year}', wp_date( 'Y' ), keka_t( 'foot_copy' ) ) ); ?></p></div>
 </footer>
 

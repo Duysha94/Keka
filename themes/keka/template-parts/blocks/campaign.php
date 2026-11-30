@@ -24,7 +24,7 @@ $keka_uid  = wp_unique_id( 'camp-' );
 	<div class="camp-ph">
 		<div class="row" data-stagger>
 			<?php foreach ( $keka_ids as $keka_id ) : ?>
-				<a class="rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large' ); ?></a>
+				<a class="rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) $args['title'] ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large' ); ?></a>
 			<?php endforeach; ?>
 		</div>
 		<?php if ( '' !== $keka_word ) : ?>

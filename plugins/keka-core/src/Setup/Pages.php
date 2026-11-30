@@ -233,6 +233,26 @@ final class Pages {
 	}
 
 	/**
+	 * Stand only: write a page's blocks again from the setup (the owner's edits on it are lost).
+	 *
+	 * @param string $role Role.
+	 */
+	public function rebuild( string $role ): bool {
+		$id      = self::id( $role );
+		$content = $id ? $this->content( $role, $id ) : null;
+		if ( ! $id || null === $content ) {
+			return false;
+		}
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_content' => wp_slash( $content ),
+			)
+		);
+		return true;
+	}
+
+	/**
 	 * "COOKIE POLICY" → "Cookie Policy"; titles already in mixed case stay.
 	 *
 	 * @param string $title Title.
@@ -391,7 +411,7 @@ final class Pages {
 				return self::block(
 					'abouthero',
 					array(
-						'image'     => $photo( $up . '2026/08/keka_1.jpg' ),
+						'image'     => $photo( $up . '2026/05/photo-229.jpg' ),
 						'title'     => 'About KEKA',
 						'statement' => 'Clothing shaped by form, identity and self-expression.',
 					)
@@ -400,7 +420,7 @@ final class Pages {
 					. self::block(
 						'zoom',
 						array(
-							'image' => $photo( $up . '2024/03/IMG_1342_20180526_171529.jpg' ),
+							'image' => $photo( $up . '2025/04/DSC02726.jpg' ),
 							'words' => 'Leave only what matters',
 							'quote' => '“Minimalism is not the absence of detail. It is the decision to leave only what matters.” KEKA',
 						)
@@ -408,10 +428,18 @@ final class Pages {
 					. self::block(
 						'pillars',
 						array(
-							'image' => $photo( $up . '2024/03/IMG_1343_20180526_171535.jpg' ),
-							'label' => 'KEKA / Visual language',
-							'title' => 'Visual language',
-							'rows'  => "Form | Silhouette begins with proportion. Structure gives each piece clarity without making it rigid.\nIdentity | Clothing becomes personal when it leaves room for the wearer rather than prescribing who they should be.\nExpression | Detail is used with intention, allowing character, emotion and individuality to emerge without excess.",
+							'images' => array_values(
+								array_filter(
+									array(
+										$photo( $up . '2026/08/keka_1.jpg' ),
+										$photo( $up . '2024/03/IMG_1342_20180526_171529.jpg' ),
+										$photo( $up . '2024/03/IMG_1343_20180526_171535.jpg' ),
+									)
+								)
+							),
+							'label'  => 'Three principles',
+							'title'  => 'Visual language',
+							'rows'   => "Form | Silhouette begins with proportion. Structure gives each piece clarity without making it rigid.\nIdentity | Clothing becomes personal when it leaves room for the wearer rather than prescribing who they should be.\nExpression | Detail is used with intention, allowing character, emotion and individuality to emerge without excess.",
 						)
 					)
 					. self::block(

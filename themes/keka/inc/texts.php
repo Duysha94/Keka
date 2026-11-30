@@ -90,6 +90,7 @@ function keka_texts(): array {
 			'add_bag'      => array( __( 'Add to bag', 'keka' ), __( 'Add to bag', 'keka' ) ),
 			'added'        => array( __( 'Added', 'keka' ), __( 'Added', 'keka' ) ),
 			'sold_out'     => array( __( 'Sold out', 'keka' ), __( 'Sold out', 'keka' ) ),
+			'soon_label'   => array( __( 'In place of the price while the shop is closed', 'keka' ), __( 'Coming soon', 'keka' ) ),
 			'view_piece'   => array( __( 'Line-up: link to a piece with several choices', 'keka' ), __( 'View', 'keka' ) ),
 			'size'         => array( __( 'Size', 'keka' ), __( 'Size', 'keka' ) ),
 			'unisex'       => array( __( 'Next to the sizes', 'keka' ), __( 'Unisex', 'keka' ) ),

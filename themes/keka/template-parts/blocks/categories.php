@@ -7,7 +7,7 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-if ( ! keka_shop_on() || ! taxonomy_exists( 'product_cat' ) ) {
+if ( ! taxonomy_exists( 'product_cat' ) ) {
 	return;
 }
 $keka_slugs = array_filter( array_map( 'trim', explode( ',', (string) $args['cats'] ) ) );

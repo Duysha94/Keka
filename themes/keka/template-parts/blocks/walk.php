@@ -20,8 +20,13 @@ $keka_film  = array(
 	'posterMobile'  => $keka_media( 'poster_mobile' ),
 );
 if ( ! $keka_shop ) {
+	// The shop is not open yet: the pieces show, with "Coming soon" in place of the price and nothing to add.
 	foreach ( $keka_looks as &$keka_look ) {
-		$keka_look['pieces'] = array();
+		foreach ( $keka_look['pieces'] as &$keka_piece ) {
+			$keka_piece['price'] = keka_t( 'soon_label' );
+			$keka_piece['sizes'] = array();
+		}
+		unset( $keka_piece );
 	}
 	unset( $keka_look );
 }

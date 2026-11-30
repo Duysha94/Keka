@@ -7,7 +7,7 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-if ( ! keka_shop_on() || ! function_exists( 'wc_get_products' ) ) {
+if ( ! function_exists( 'wc_get_products' ) ) {
 	return;
 }
 $keka_ids      = array_values( array_filter( array_map( 'absint', explode( ',', (string) $args['products'] ) ) ) );

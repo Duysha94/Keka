@@ -224,14 +224,15 @@ final class Blocks {
 				),
 			),
 			'pillars'     => array(
-				'title'  => __( 'Photograph and numbered points', 'keka-core' ),
+				'title'  => __( 'Numbered points with photographs', 'keka-core' ),
 				'icon'   => 'editor-ol',
-				'note'   => __( 'A photograph beside numbered points. One point per line: title | text', 'keka-core' ),
+				'note'   => __( 'Points side by side, each under its own photograph (whole, never cropped). One point per line: title | text. The photographs go to the points in order.', 'keka-core' ),
 				'fields' => array(
-					'image' => array( 'image', __( 'Photograph', 'keka-core' ), 0 ),
-					'label' => array( 'text', __( 'Label above', 'keka-core' ), '' ),
-					'title' => array( 'text', __( 'Title', 'keka-core' ), '' ),
-					'rows'  => array( 'textarea', __( 'Points', 'keka-core' ), '' ),
+					'images' => array( 'images', __( 'Photographs, one per point', 'keka-core' ), array() ),
+					'label'  => array( 'text', __( 'Line on the right', 'keka-core' ), '' ),
+					'title'  => array( 'text', __( 'Title', 'keka-core' ), '' ),
+					'text'   => array( 'textarea', __( 'Text under the title', 'keka-core' ), '' ),
+					'rows'   => array( 'textarea', __( 'Points', 'keka-core' ), '' ),
 				),
 			),
 			'statement'   => array(

@@ -144,6 +144,24 @@ final class Importer {
 	}
 
 	/**
+	 * Write one page's blocks again from the setup (for a stand; the page's edits are lost).
+	 *
+	 * @param string $role Page role.
+	 */
+	public function rebuild_page( string $role ): bool {
+		$pages = new Pages(
+			fn( string $url ): int => $this->photo(
+				array(
+					'url'  => $url,
+					'file' => basename( $url ),
+				)
+			),
+			fn( string $slug ): int => $this->collection_id( $slug )
+		);
+		return $pages->rebuild( $role );
+	}
+
+	/**
 	 * What is already in place, for the setup screen.
 	 *
 	 * @return array<string, array{0: int, 1: int}> step => [present, expected]
@@ -509,6 +527,15 @@ final class Importer {
 				set_post_thumbnail( $id, $ids[0] );
 			}
 			$this->log[] = sprintf( '  %d photographs.', count( $ids ) );
+		}
+		// The lookbook's search fields (Yoast) go with it, where the collection has none of its own.
+		if ( $source && 'portfolio' === $source->post_type ) {
+			foreach ( array( '_yoast_wpseo_title', '_yoast_wpseo_metadesc', '_yoast_wpseo_focuskw', '_yoast_wpseo_focuskeywords', '_yoast_wpseo_keywordsynonyms' ) as $key ) {
+				$value = get_post_meta( $source->ID, $key, true );
+				if ( '' !== $value && '' === (string) get_post_meta( $id, $key, true ) ) {
+					update_post_meta( $id, $key, wp_slash( $value ) );
+				}
+			}
 		}
 		// Old addresses of the lookbook lead to the collection.
 		$old = array_filter( array( (string) ( $c['legacy'] ?? '' ), $source && 'portfolio' === $source->post_type ? $source->post_name : '' ) );

@@ -113,6 +113,16 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   g.on('pageerror', e => gerr.push(e.message));
   await g.goto(base + '/');
   check('Guest: no bag in the header', (await g.locator('.bag-btn').count()) === 0);
+  check('The header shows the KEKA logo', (await g.locator('.top .mark svg.mark-logo').count()) === 1);
+  check('Guest: the home page shows the pieces, Coming soon in place of prices', (await g.locator('.rail .pcard').count()) > 0 && (await g.locator('.rail .pcard-soon').count()) === (await g.locator('.rail .pcard').count()) && (await g.locator('.cats li').count()) > 0);
+  check('Guest: no prices and nothing to add on the home page', (await g.locator('.woocommerce-Price-amount, .pcard-add').count()) === 0);
+  const phone = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const wide = [];
+  for (const path of ['/', '/about/', '/collections/', '/news/', '/contact/', '/shop/']) {
+    await phone.goto(base + path, { waitUntil: 'load' });
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(path);
+  }
+  check('Phone: no page is wider than the screen', wide.length === 0, wide.join(' '));
   const shop = await g.goto(base + '/shop/');
   check('Guest: the shop shows the Coming soon page', (await g.locator('main[data-page="coming-soon"]').count()) === 1 && /noindex/.test(await g.content()), 'HTTP ' + shop.status());
   await g.goto(base + '/product/belted-trench/');
