@@ -61,8 +61,11 @@ for p in woocommerce contact-form-7 simple-cloudflare-turnstile mailpoet wordpre
   fi
 done
 # ZIPS=1 installs the archives from dist/ (as on the live site) instead of linking the repository.
-for t in keka; do [ -L "$WP_DIR/site/wp-content/themes/$t" ] && unlink "$WP_DIR/site/wp-content/themes/$t"; done
-for t in keka-core; do [ -L "$WP_DIR/site/wp-content/plugins/$t" ] && unlink "$WP_DIR/site/wp-content/plugins/$t"; done
+# Theme and plugin left by an earlier run: links are unlinked, installed copies are moved aside (never
+# deleted: a recursive delete could follow a link into the repository).
+for d in "$WP_DIR/site/wp-content/themes/keka" "$WP_DIR/site/wp-content/plugins/keka-core"; do
+  if [ -L "$d" ]; then unlink "$d"; elif [ -d "$d" ]; then mkdir -p "$WP_DIR/old"; mv "$d" "$WP_DIR/old/$(basename "$d").$(date +%s)"; fi
+done
 if [ "${ZIPS:-0}" != "1" ]; then
   ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"
   ln -sfn "$ROOT/plugins/keka-core" "$WP_DIR/site/wp-content/plugins/keka-core"
