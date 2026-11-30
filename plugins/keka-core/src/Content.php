@@ -37,7 +37,8 @@ final class Content {
 			return $description;
 		}
 		$post = get_queried_object();
-		if ( ! $post instanceof \WP_Post ) {
+		// Only public words: nothing from a collection behind a password or not yet published.
+		if ( ! $post instanceof \WP_Post || 'publish' !== $post->post_status || post_password_required( $post ) ) {
 			return $description;
 		}
 		$text = '' !== trim( $post->post_excerpt ) ? $post->post_excerpt : wp_strip_all_tags( $post->post_content );
