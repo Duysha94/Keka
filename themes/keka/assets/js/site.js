@@ -36,17 +36,31 @@
   });
 
   // ------------------------------------------------------------ reveals
-  const show = el => {
+  // A reveal starts a little before its block enters the screen. When the reader scrolls fast, or the
+  // block has already gone by, it is simply there: nothing waits behind an animation.
+  let speed = 0, rvY = scrollY, rvT = performance.now();
+  addEventListener('scroll', () => { const t = performance.now(), dt = Math.max(16, t - rvT); speed = Math.abs(scrollY - rvY) / dt; rvY = scrollY; rvT = t; }, { passive: true });
+  const show = (el, now) => {
+    if (now) { el.classList.add('now', 'in'); return; }
     const img = el.matches('.rv-up, .card') && $('img', el);
-    if (img && !img.complete) { const go = () => el.classList.add('in'); img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; }
-    else el.classList.add('in');
+    if (img && !img.complete) {
+      // Wait a moment for the photograph, never longer: an empty frame is better than a late page.
+      let done = false; const go = () => { if (!done) { done = true; el.classList.add('in'); } };
+      img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; setTimeout(go, 350);
+    } else el.classList.add('in');
   };
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
-  const stagger = (root, step = .09, per = 0) => $$(':scope > *', root).forEach((el, i) => el.style.setProperty('--d', ((per ? i % per : i) * step).toFixed(2) + 's'));
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+    const gone = en.boundingClientRect.bottom < 0;
+    if (en.isIntersecting || gone) { show(en.target, gone || speed > 2.2); io.unobserve(en.target); }
+  }), { rootMargin: '0px 0px 20% 0px' }) : null;
+  // Photographs start loading well before they are reached.
+  const early = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.loading = 'eager'; early.unobserve(en.target); } }), { rootMargin: '0px 0px 150% 0px' }) : null;
+  const stagger = (root, step = .06, per = 0) => $$(':scope > *', root).forEach((el, i) => el.style.setProperty('--d', ((per ? i % per : i) * step).toFixed(2) + 's'));
   function watch() {
-    $$('[data-stagger]').forEach(g => stagger(g, .09, g.classList.contains('pgrid') ? 4 : 0));
-    $$('.pgrid').forEach(g => stagger(g, .08, 4));
+    $$('[data-stagger]').forEach(g => stagger(g, .06, g.classList.contains('pgrid') ? 4 : 0));
+    $$('.pgrid').forEach(g => stagger(g, .05, 4));
     $$('.fade, .rv, .rv-line, .rv-up, .camp-ph, .card').filter(el => !el.classList.contains('in')).forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+    if (early) $$('main img[loading="lazy"]').forEach(img => early.observe(img));
   }
 
   // ------------------------------------------------------------ the running line and the footer logo
@@ -239,7 +253,8 @@
       }
       syncFilm();
     };
-    const syncFilm = () => { if (wantFilm && video.src) { const p = video.play(); if (p) p.catch(() => {}); } else video.pause(); fbtn.setAttribute('aria-pressed', String(!wantFilm)); fbtn.textContent = wantFilm ? (T.pause || 'Pause') : (T.play || 'Play'); };
+    let filmGone = false;
+    const syncFilm = () => { if (wantFilm && !filmGone && video.src) { const p = video.play(); if (p) p.catch(() => {}); } else video.pause(); fbtn.setAttribute('aria-pressed', String(!wantFilm)); fbtn.textContent = wantFilm ? (T.pause || 'Pause') : (T.play || 'Play'); };
     fbtn.addEventListener('click', () => { wantFilm = !wantFilm; syncFilm(); });
     addEventListener('resize', pickFilm);
     pickFilm();
@@ -287,6 +302,10 @@
         film.style.width = (G.W + (F.w - G.W) * Qe).toFixed(1) + 'px';
         film.style.height = (G.H + (F.h - G.H) * Qe).toFixed(1) + 'px';
         film.classList.toggle('small', Q > .5);
+        // Once the line-up has begun, the film has been seen: it fades out and stops, the pieces stay alone.
+        film.style.opacity = clamp((.92 - Q) / .22, 0, 1).toFixed(3);
+        film.style.visibility = Q >= .92 ? 'hidden' : 'visible';
+        if ((Q >= .92) !== filmGone) { filmGone = Q >= .92; syncFilm(); }
         intro.style.opacity = clamp(1 - Q * 2.6, 0, 1).toFixed(3);
         intro.style.visibility = Q > .4 ? 'hidden' : 'visible';
         $('.runway', walk).style.opacity = clamp(Q * 1.6 - .3, 0, 1).toFixed(3);
@@ -444,17 +463,67 @@
     onLayout.push(layout);
   }
 
-  // ------------------------------------------------------------ one collection: the full-screen viewer
-  const looksGrid = $('.looks'), viewer = Dlg($('#viewer'));
-  if (looksGrid && viewer) {
-    const figs = $$('figure[data-full]', looksGrid), vimg = $('.js-vimg', viewer.el);
-    let at = 0;
-    const showLook = k => { at = (k + figs.length) % figs.length; vimg.src = figs[at].dataset.full; vimg.alt = $('img', figs[at]).alt; $('.js-vat', viewer.el).textContent = `${pad(at + 1)} / ${pad(figs.length)}`; };
-    looksGrid.addEventListener('click', e => { const f = e.target.closest('figure[data-full]'); if (!f) return; showLook(+f.dataset.k); viewer.open(); });
-    $('.js-vprev', viewer.el).addEventListener('click', () => showLook(at - 1));
-    $('.js-vnext', viewer.el).addEventListener('click', () => showLook(at + 1));
-    viewer.el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') showLook(at - 1); if (e.key === 'ArrowRight') showLook(at + 1); });
-  }
+  // ------------------------------------------------------------ the lightbox: any photograph opens whole, full screen
+  // Stories, lookbooks, pages, WordPress galleries and single images, the piece's photographs. The window is made
+  // here, not in the page, so image plugins (WebP <picture> rewriting) cannot change it.
+  const LB_ZONES = '.looks, .art-text, .lb-head .txt, .block-page, .text-page .entry, .gal';
+  const LB_SKIP = '.pcard, .ncard, .walk, .cats, .arch, .zoom, .about-hero, .camp-ph, .duo, .soon, .designer, .pillars, .rail, .mate, a.row';
+  const fullOf = img => {
+    const fig = img.closest('[data-full]');
+    if (fig && fig.dataset.full) return fig.dataset.full;
+    const a = img.closest('a[href]');
+    if (a && /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(a.href)) return a.href;
+    let best = '', bw = 0;
+    const sets = [img.getAttribute('srcset') || ''].concat($$('source', img.parentElement && img.parentElement.tagName === 'PICTURE' ? img.parentElement : document.createElement('i')).map(s => s.getAttribute('srcset') || ''));
+    sets.forEach(set => set.split(',').forEach(part => { const [u, w] = part.trim().split(/\s+/); const n = parseInt(w, 10) || 0; if (u && n > bw) { bw = n; best = u; } }));
+    return best || img.currentSrc || img.src;
+  };
+  const lbImages = zone => $$('img', zone).filter(img => !img.closest(LB_SKIP) && img.naturalWidth !== 1 && !img.closest('.woocommerce-product-gallery__trigger'));
+  let lb = null;
+  const lightbox = () => {
+    if (lb) return lb;
+    const el = document.createElement('dialog');
+    el.className = 'lightbox';
+    el.setAttribute('aria-label', T.photo || 'Photograph');
+    el.innerHTML = `<button type="button" class="dlg-close" data-close>${esc(T.close || 'Close')}</button>
+      <div class="lbx-stage"><img class="lbx-img" alt="" decoding="async"></div>
+      <div class="lbx-bar"><button type="button" class="lbx-prev">${esc(T.prev || 'Previous')}</button><p class="t-xs lbx-at"></p><button type="button" class="lbx-next">${esc(T.next || 'Next')}</button></div>`;
+    document.body.appendChild(el);
+    const d = Dlg(el), img = $('.lbx-img', el);
+    let list = [], at = 0;
+    const go = k => {
+      if (!list.length) return;
+      at = (k + list.length) % list.length;
+      const src = fullOf(list[at]);
+      img.classList.add('loading'); img.onload = () => img.classList.remove('loading'); img.src = src; img.alt = list[at].alt || '';
+      $('.lbx-at', el).textContent = list.length > 1 ? `${pad(at + 1)} / ${pad(list.length)}` : '';
+      $('.lbx-prev', el).hidden = $('.lbx-next', el).hidden = list.length < 2;
+      [at + 1, at - 1].forEach(n => { const nb = list[(n + list.length) % list.length]; if (nb) { const pre = new Image(); pre.src = fullOf(nb); } });
+    };
+    $('.lbx-prev', el).addEventListener('click', () => go(at - 1));
+    $('.lbx-next', el).addEventListener('click', () => go(at + 1));
+    el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(at - 1); if (e.key === 'ArrowRight') go(at + 1); });
+    $('.lbx-stage', el).addEventListener('click', e => { if (e.target === e.currentTarget) d.close(); });
+    let sx = 0, sy = 0;
+    el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    el.addEventListener('pointerup', e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(at + (dx < 0 ? 1 : -1)); });
+    lb = { open(items, k) { list = items; go(k); d.open(); } };
+    return lb;
+  };
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.looks button.ph');
+    const img = e.target.closest('img') || (btn && $('img', btn));
+    const zone = img && img.closest(LB_ZONES);
+    if (!zone || img.closest(LB_SKIP)) return;
+    const link = img.closest('a[href]');
+    // A photograph linked to another page (not to itself or its attachment page) keeps its link.
+    if (link && !/\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(link.href) && !/attachment_id=|\/attachment\/|\/[^/]+\/[^/]+-\d+x\d+\/?$/.test(link.href) && !link.closest('.wp-block-gallery, .keka-gallery, .wp-block-image')) return;
+    e.preventDefault();
+    const items = lbImages(zone);
+    lightbox().open(items, Math.max(0, items.indexOf(img)));
+  });
+  $$(LB_ZONES).forEach(zone => lbImages(zone).forEach(img => img.classList.add('zoomable')));
+  const looksGrid = $('.looks');
   // the looks in rows of one height, each photograph as wide as its proportions ask: nothing cropped, no holes
   if (looksGrid) {
     const lookFigs = $$('figure', looksGrid).map(f => ({ el: f, ar: parseFloat(($('.ph', f) || f).style.getPropertyValue('--ar')) || .6667 }));

@@ -46,6 +46,10 @@ function keka_assets(): void {
 				'pause'    => keka_t( 'pause' ),
 				'play'     => keka_t( 'play' ),
 				'emptyBag' => keka_t( 'bag_empty' ),
+				'close'    => keka_t( 'close' ),
+				'prev'     => keka_t( 'prev' ),
+				'next'     => keka_t( 'next' ),
+				'photo'    => __( 'Photograph', 'keka' ),
 				'view'     => keka_t( 'view_piece' ),
 				/* translators: 1: look number, 2: number of looks, 3: look name */
 				'lookOf'   => __( 'Look %1$s of %2$s, %3$s', 'keka' ),

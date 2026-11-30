@@ -123,6 +123,18 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(path);
   }
   check('Phone: no page is wider than the screen', wide.length === 0, wide.join(' '));
+  // the film is gone once the line-up has begun
+  const walkTop = await g.evaluate(() => document.querySelector('.walk').offsetTop);
+  await g.evaluate(v => scrollTo(0, v), walkTop + 900 * 1.3); await g.waitForTimeout(1200);
+  check('The film is not shown in the line-up', await g.evaluate(() => getComputedStyle(document.querySelector('.film')).visibility === 'hidden' && document.querySelector('.film video').paused));
+  // the lightbox: a look and a story photograph open whole, inside the screen
+  for (const [path, sel, name] of [['/collections/keka-ss24/', '.looks figure img', 'a look'], ['/keka-presented-trace-at-london-fashion-day-season-7/', '.art-text .keka-gallery img', 'a story photograph']]) {
+    await g.goto(base + path, { waitUntil: 'load' });
+    const t = g.locator(sel).nth(1); await t.scrollIntoViewIfNeeded(); await g.waitForTimeout(2200); await t.click({ force: true }); await g.waitForTimeout(1800);
+    const lb = await g.evaluate(() => { const d = document.querySelector('dialog.lightbox'), i = d && d.querySelector('.lbx-img'); if (!d || !d.open || !i.naturalWidth) return false; const r = i.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && Math.abs((r.width / r.height) / (i.naturalWidth / i.naturalHeight) - 1) < .02; });
+    await g.keyboard.press('Escape'); await g.waitForTimeout(500);
+    check(`Lightbox: ${name} opens whole and closes`, lb && await g.evaluate(() => !document.querySelector('dialog.lightbox').open));
+  }
   const shop = await g.goto(base + '/shop/');
   check('Guest: the shop shows the Coming soon page', (await g.locator('main[data-page="coming-soon"]').count()) === 1 && /noindex/.test(await g.content()), 'HTTP ' + shop.status());
   await g.goto(base + '/product/belted-trench/');

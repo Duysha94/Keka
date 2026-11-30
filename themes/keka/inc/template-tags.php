@@ -13,6 +13,11 @@ defined( 'ABSPATH' ) || exit;
  * @param int $id Attachment ID.
  */
 function keka_ar( int $id ): float {
+	// The file that is shown (an image cropped in the media editor keeps its old size in the record).
+	$src = wp_get_attachment_image_src( $id, 'large' );
+	if ( is_array( $src ) && ! empty( $src[1] ) && ! empty( $src[2] ) ) {
+		return round( (int) $src[1] / (int) $src[2], 4 );
+	}
 	$meta = wp_get_attachment_metadata( $id );
 	if ( is_array( $meta ) && ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
 		return round( (int) $meta['width'] / (int) $meta['height'], 4 );

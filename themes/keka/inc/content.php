@@ -38,7 +38,8 @@ function keka_gallery_rows( array $ids ): string {
 		$out .= '<div class="row" data-stagger>';
 		foreach ( $row as $id ) {
 			$caption = wp_get_attachment_caption( $id );
-			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '">' . keka_image( $id, 'large' )
+			$full    = wp_get_attachment_image_src( $id, 'full' );
+			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '" data-full="' . esc_url( $full ? (string) $full[0] : '' ) . '">' . keka_image( $id, 'large' )
 				. ( $caption ? '<figcaption>' . esc_html( $caption ) . '</figcaption>' : '' ) . '</figure>';
 		}
 		$out .= '</div>';

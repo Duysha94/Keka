@@ -1,6 +1,6 @@
 <?php
 /**
- * One collection: every look, a full-screen viewer, the next collection.
+ * One collection: every look (each opens full screen in the lightbox), the next collection.
  *
  * @package Keka
  */
@@ -43,10 +43,6 @@ while ( have_posts() ) :
 			<a class="lb-next" href="<?php echo esc_url( (string) get_permalink( $keka_next ) ); ?>"><span class="t-xs grey"><?php keka_e( 'next_coll' ); ?></span><span class="t-l"><?php echo esc_html( get_the_title( $keka_next ) ); ?></span></a>
 		<?php endif; ?>
 	</main>
-	<dialog id="viewer" aria-label="<?php esc_attr_e( 'Look', 'keka' ); ?>">
-		<button type="button" class="dlg-close" data-close><?php keka_e( 'close' ); ?></button>
-		<div class="dlg-body"><figure><img class="js-vimg" src="<?php echo esc_url( $keka_ids ? (string) wp_get_attachment_image_url( $keka_ids[0], 'full' ) : '' ); ?>" alt=""></figure><div class="v-bar"><button type="button" class="js-vprev"><?php keka_e( 'prev' ); ?></button><p class="t-xs js-vat"></p><button type="button" class="js-vnext"><?php keka_e( 'next' ); ?></button></div></div>
-	</dialog>
 	<?php
 endwhile;
 get_footer();
