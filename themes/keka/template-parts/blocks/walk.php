@@ -34,7 +34,16 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 ?>
 <section id="walk" class="walk<?php echo $keka_looks ? '' : ' film-only'; ?>" aria-label="<?php esc_attr_e( 'The runway film and the line-up', 'keka' ); ?>">
 	<div class="stage">
-		<svg class="runway" aria-hidden="true"><path d=""/></svg>
+		<?php $keka_rw = wp_unique_id( 'keka-rw-' ); ?>
+		<svg class="runway" aria-hidden="true">
+			<defs>
+				<linearGradient id="<?php echo esc_attr( $keka_rw ); ?>-f" class="rw-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff"/></linearGradient>
+				<linearGradient id="<?php echo esc_attr( $keka_rw ); ?>-e" class="rw-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".45" stop-color="#000" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+			</defs>
+			<path class="rw-floor" d="" fill="url(#<?php echo esc_attr( $keka_rw ); ?>-f)"/>
+			<path class="rw-edge" d="" stroke="url(#<?php echo esc_attr( $keka_rw ); ?>-e)"/>
+		</svg>
+		<div class="backdrop" aria-hidden="true"><?php echo keka_logo( 'bd-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup built by the theme. ?></div>
 		<div class="film">
 			<video muted playsinline loop preload="metadata" poster="<?php echo esc_url( $keka_film['posterDesktop'] ); ?>" aria-label="<?php esc_attr_e( 'Runway film', 'keka' ); ?>"></video>
 			<button type="button" class="film-btn" aria-pressed="false"><?php keka_e( 'pause' ); ?></button>

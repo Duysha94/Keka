@@ -36,31 +36,72 @@
   });
 
   // ------------------------------------------------------------ reveals
-  // A reveal starts a little before its block enters the screen. When the reader scrolls fast, or the
-  // block has already gone by, it is simply there: nothing waits behind an animation.
-  let speed = 0, rvY = scrollY, rvT = performance.now();
-  addEventListener('scroll', () => { const t = performance.now(), dt = Math.max(16, t - rvT); speed = Math.abs(scrollY - rvY) / dt; rvY = scrollY; rvT = t; }, { passive: true });
+  // A reveal starts a little before its block reaches the screen, and only when the reader will see it play.
+  // Whatever would otherwise be caught half-drawn is simply there, already whole: a block the scroll is about
+  // to reach faster than the reveal can finish, a block already on the screen, a block jumped over.
+  // The pace is the distance covered over the last third of a second: a reader turning the wheel notch by notch
+  // is slow, however quick each notch; a fling or a held key is fast.
+  let trail = [], rvT = -1e9, rvY = scrollY;
+  addEventListener('scroll', () => {
+    const t = performance.now();
+    if (t - rvT > 200) trail = [[Math.max(rvT, t - 300), rvY]]; // a new movement starts from where the page rested
+    trail.push([t, scrollY]); rvT = t; rvY = scrollY;
+    while (trail.length > 2 && t - trail[1][0] > 300) trail.shift();
+  }, { passive: true });
+  const pace = () => { const t = performance.now(); if (t - rvT > 200 || trail.length < 2) return 0; return Math.abs(scrollY - trail[0][1]) / Math.max(100, t - trail[0][0]); };
+  const pending = new Set();
   const show = (el, now) => {
-    if (now) { el.classList.add('now', 'in'); return; }
+    if (!pending.delete(el)) return;
+    if (io) io.unobserve(el);
+    // Drawn whole at once; two frames later the block's own transitions (hover and the like) come back.
+    if (now) { el.classList.add('now', 'in'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('now'))); return; }
     const img = el.matches('.rv-up, .card') && $('img', el);
     if (img && !img.complete) {
       // Wait a moment for the photograph, never longer: an empty frame is better than a late page.
       let done = false; const go = () => { if (!done) { done = true; el.classList.add('in'); } };
-      img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; setTimeout(go, 350);
+      img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); img.loading = 'eager'; setTimeout(go, 250);
     } else el.classList.add('in');
   };
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
-    const gone = en.boundingClientRect.bottom < 0;
-    if (en.isIntersecting || gone) { show(en.target, gone || speed > 2.2); io.unobserve(en.target); }
-  }), { rootMargin: '0px 0px 20% 0px' }) : null;
-  // Photographs start loading well before they are reached.
-  const early = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.loading = 'eager'; early.unobserve(en.target); } }), { rootMargin: '0px 0px 150% 0px' }) : null;
-  const stagger = (root, step = .06, per = 0) => $$(':scope > *', root).forEach((el, i) => el.style.setProperty('--d', ((per ? i % per : i) * step).toFixed(2) + 's'));
+  // Late: gone by, already in view while the page is moving, or arriving before the reveal could play out.
+  const late = r => {
+    if (r.bottom < 0) return true;
+    const v = pace();
+    if (v > .3 && r.top < innerHeight * .9) return true;
+    return v > .05 && (r.top - innerHeight * .85) / v < 450;
+  };
+  // Blocks that come in together follow one another; a block that comes in alone does not wait.
+  const reveal = list => {
+    let k = 0;
+    list.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)).forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (late(r)) return show(el, true);
+      el.style.setProperty('--d', (Math.min(k++, 6) * .07).toFixed(2) + 's');
+      show(el, false);
+    });
+  };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => reveal(es.filter(en => en.isIntersecting || en.boundingClientRect.bottom < 0).map(en => en.target)), { rootMargin: '0px 0px 20% 0px' }) : null;
+  // An observer only speaks when a block crosses the edge it watches; a block jumped over in one frame never
+  // crosses it. When the scroll settles, everything that should be visible by now is made visible.
+  let sweepT = 0;
+  const sweep = () => { const due = []; pending.forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight * 1.2) due.push(el); }); if (due.length) reveal(due); };
+  addEventListener('scroll', () => { clearTimeout(sweepT); sweepT = setTimeout(sweep, 90); }, { passive: true });
+  // Photographs start loading well before they are reached, and once the page has settled the rest follow
+  // a few at a time, so even a fast scroll does not land on an empty frame.
+  const early = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.loading = 'eager'; early.unobserve(en.target); } }), { rootMargin: '0px 0px 300% 0px' }) : null;
+  const prefetch = () => {
+    const c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
+    const rest = $$('main img[loading="lazy"]');
+    if (!rest.length || rest.length > 60) return;
+    const later = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 900 }) : setTimeout(f, 250));
+    let k = 0;
+    const next = () => { rest.slice(k, k += 3).forEach(img => { img.loading = 'eager'; }); if (k < rest.length) later(next); };
+    setTimeout(() => later(next), 1200);
+  };
   function watch() {
-    $$('[data-stagger]').forEach(g => stagger(g, .06, g.classList.contains('pgrid') ? 4 : 0));
-    $$('.pgrid').forEach(g => stagger(g, .05, 4));
-    $$('.fade, .rv, .rv-line, .rv-up, .camp-ph, .card').filter(el => !el.classList.contains('in')).forEach(el => (io ? io.observe(el) : el.classList.add('in')));
+    $$('.fade, .rv, .rv-line, .rv-up, .camp-ph, .card').filter(el => !el.classList.contains('in')).forEach(el => { if (io) { pending.add(el); io.observe(el); } else el.classList.add('in'); });
     if (early) $$('main img[loading="lazy"]').forEach(img => early.observe(img));
+    window.KEKA_ON = true;
   }
 
   // ------------------------------------------------------------ the running line and the footer logo
@@ -260,22 +301,35 @@
     pickFilm();
     if (!N) return;
 
-    const line = $('.line', walk), look = $('.look', walk), index = $('.index', walk), runway = $('.runway path', walk), live = $('#look-live'), hint = $('.walk-hint', walk);
-    line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><span class="shadow"></span><img src="${esc(l.cut[0])}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
+    const line = $('.line', walk), look = $('.look', walk), index = $('.index', walk), live = $('#look-live'), hint = $('.walk-hint', walk);
+    const rwSvg = $('.runway', walk), rwFloor = $('.rw-floor', walk), rwEdge = $('.rw-edge', walk), backdrop = $('.backdrop', walk);
+    line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><img class="refl" src="${esc(l.cut[0])}" alt="" decoding="async" draggable="false"><span class="shadow"></span><img class="fig-im" src="${esc(l.cut[0])}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
     const figs = $$('.fig', line);
     index.innerHTML = looks.map((l, i) => `<li><button type="button" data-go="${i}" aria-label="${esc(l.name)}"><img src="${esc(l.cut[0])}" alt="" width="${Math.round(50 * l.cut[1] / l.cut[2])}" height="50" decoding="async"></button></li>`).join('');
     let G = null, secTop = 0, P = 0, pT = 0, Q = 0, qT = 0, cur = -1;
     function layout() {
       const W = stage.clientWidth, H = stage.clientHeight, mob = W < 820, hh = 60;
-      if (!mob) G = { W, H, mob, a: .62, frontX: W * .47, vpX: W * .86, floorY: H * .95, horizonY: H * .52, frontH: H * .78 };
+      if (!mob) G = { W, H, mob, a: .62, frontX: W * .47, vpX: W * .86, floorY: H * .905, horizonY: H * .5, frontH: H * .745 };
       else { const floor = H - look.offsetHeight - 6; G = { W, H, mob, a: .8, frontX: W * .42, vpX: W * .8, floorY: floor, horizonY: hh + (floor - hh) * .36, frontH: (floor - hh - 8) * .96 }; }
       figs.forEach((f, i) => { const w = G.frontH * looks[i].cut[1] / looks[i].cut[2]; f._w = w; f.style.width = w + 'px'; f.style.height = G.frontH + 'px'; });
       const ar = filmKind === 'mobile' ? 9 / 16 : 16 / 9;
       const fw = mob ? W * .17 : clamp(W * .15, 150, 250), fh = fw / ar;
       G.film = { x: G.vpX - fw / 2, y: G.horizonY - fh, w: fw, h: fh };
-      const nearL = G.frontX - W * (mob ? .5 : .3), nearR = G.frontX + W * (mob ? .5 : .3);
-      runway.setAttribute('d', `M${G.film.x},${G.horizonY} L${G.film.x + fw},${G.horizonY} L${nearR},${H} L${nearL},${H} Z`);
-      $('.runway', walk).setAttribute('viewBox', `0 0 ${W} ${H}`);
+      // The runway: from the door at the far end to the front edge, lit, and dissolving into the distance.
+      const nearL = G.frontX - W * (mob ? .5 : .3), nearR = G.frontX + W * (mob ? .5 : .3), farL = G.film.x, farR = G.film.x + fw;
+      rwSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      if (rwFloor) rwFloor.setAttribute('d', `M${farL},${G.horizonY} L${farR},${G.horizonY} L${nearR},${H} L${nearL},${H} Z`);
+      if (rwEdge) rwEdge.setAttribute('d', `M${farL},${G.horizonY} L${nearL},${H} M${farR},${G.horizonY} L${nearR},${H}`);
+      $$('.rw-g', walk).forEach(g => { g.setAttribute('y1', G.horizonY); g.setAttribute('y2', H); });
+      // The hall's light follows the scene: shade at the far end, a pool of light where the front model stands.
+      stage.style.setProperty('--hz', G.horizonY.toFixed(0) + 'px'); stage.style.setProperty('--vx', G.vpX.toFixed(0) + 'px');
+      stage.style.setProperty('--fx', G.frontX.toFixed(0) + 'px'); stage.style.setProperty('--fy', G.floorY.toFixed(0) + 'px');
+      // The house's mark on the back wall, where the film was: the door the line-up walks out of.
+      if (backdrop) {
+        const bw = Math.min(fh * (mob ? .95 : 1.4), (G.horizonY - hh) * .8);
+        backdrop.style.width = bw.toFixed(0) + 'px';
+        backdrop.style.transform = `translate3d(${(G.vpX - bw / 2).toFixed(1)}px,${(G.horizonY - bw * 1.02 - fh * .12).toFixed(1)}px,0)`;
+      }
       walk.style.height = (H * (1 + INTRO + STEP * (N - 1) + TAIL)) + 'px';
       secTop = walk.getBoundingClientRect().top + scrollY;
       read(); render(true);
@@ -308,7 +362,8 @@
         if ((Q >= .92) !== filmGone) { filmGone = Q >= .92; syncFilm(); }
         intro.style.opacity = clamp(1 - Q * 2.6, 0, 1).toFixed(3);
         intro.style.visibility = Q > .4 ? 'hidden' : 'visible';
-        $('.runway', walk).style.opacity = clamp(Q * 1.6 - .3, 0, 1).toFixed(3);
+        rwSvg.style.opacity = clamp(Q * 1.6 - .3, 0, 1).toFixed(3);
+        if (backdrop) backdrop.style.opacity = clamp((Q - .72) / .22, 0, 1).toFixed(3);
         const on = Q > .7;
         look.classList.toggle('off', !on); index.classList.toggle('off', !on); if (hint) hint.classList.toggle('off', !on);
         look.inert = !on; index.inert = !on;
@@ -585,6 +640,6 @@
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 80); });
   relayout();
-  addEventListener('load', relayout);
+  addEventListener('load', () => { relayout(); prefetch(); });
   if (document.fonts) document.fonts.load('500 100px Montserrat').then(relayout, () => {});
 })();

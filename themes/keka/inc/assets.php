@@ -69,3 +69,12 @@ add_action( 'wp_head', 'keka_preload_font', 1 );
 
 // WooCommerce's own front-end styles are replaced by the theme's.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
+
+/**
+ * Tell the stylesheet the theme script is on its way, so reveals may start hidden. Should the script never run
+ * (blocked, delayed by an optimisation plugin, failed to load), the flag is taken back and everything shows.
+ */
+function keka_script_flag(): void {
+	wp_print_inline_script_tag( "document.documentElement.classList.add('keka-js');addEventListener('load',function(){setTimeout(function(){if(!window.KEKA_ON)document.documentElement.classList.remove('keka-js');},1500);});" );
+}
+add_action( 'wp_head', 'keka_script_flag', 1 );

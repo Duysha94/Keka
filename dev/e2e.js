@@ -127,6 +127,31 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   const walkTop = await g.evaluate(() => document.querySelector('.walk').offsetTop);
   await g.evaluate(v => scrollTo(0, v), walkTop + 900 * 1.3); await g.waitForTimeout(1200);
   check('The film is not shown in the line-up', await g.evaluate(() => getComputedStyle(document.querySelector('.film')).visibility === 'hidden' && document.querySelector('.film video').paused));
+  check('The runway: each model has a reflection, the house mark is on the back wall', await g.evaluate(() => { const f = document.querySelectorAll('.walk .fig').length; return f > 0 && document.querySelectorAll('.walk .fig .refl').length === f && +getComputedStyle(document.querySelector('.walk .backdrop')).opacity > .9 && !!document.querySelector('.walk .backdrop svg.bd-logo'); }));
+  // a fast scroll never lands on half-drawn or missing parts, and nothing jumped over stays hidden
+  const halfDrawn = () => {
+    const seen = el => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') return 0; o *= +cs.opacity; } return o; };
+    const bad = [];
+    document.querySelectorAll('main h1, main h2, main p, main li, main img, main a, footer p, footer li').forEach(el => {
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight - 2 || el.closest('.walk, .arch, .zoom, .peek, dialog, .vh, [hidden]')) return;
+      if (seen(el) < .98) bad.push(el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]);
+    });
+    document.querySelectorAll('.rv, .rv-line, .rv-up, .card').forEach(el => { const r = el.getBoundingClientRect(); if (r.bottom < 0 && r.height > 0 && !el.classList.contains('in')) bad.push('passed:' + String(el.className).split(' ')[0]); });
+    return bad;
+  };
+  const late = [];
+  for (const [ctxp, label] of [[g, 'desktop'], [phone, 'phone']]) {
+    for (const path of ['/', '/about/', '/news/', '/collections/']) {
+      await ctxp.goto(base + path, { waitUntil: 'load' }); await ctxp.waitForTimeout(500);
+      await ctxp.keyboard.press('End'); await ctxp.waitForTimeout(450);
+      const bad = await ctxp.evaluate(halfDrawn);
+      if (bad.length) late.push(label + ' ' + path + ': ' + bad.slice(0, 5).join(' '));
+    }
+  }
+  check('A jump to the bottom shows everything at once, nothing passed stays hidden', late.length === 0, late.join(' | '));
+  const nojs = await (await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })).newPage();
+  await nojs.goto(base + '/about/', { waitUntil: 'load' });
+  check('Without the script every text and photograph is visible', await nojs.evaluate(() => [...document.querySelectorAll('.rv, .rv-line, .rv-up')].every(el => getComputedStyle(el).opacity === '1' && getComputedStyle(el).clipPath === 'none')));
   // the lightbox: a look and a story photograph open whole, inside the screen
   for (const [path, sel, name] of [['/collections/keka-ss24/', '.looks figure img', 'a look'], ['/keka-presented-trace-at-london-fashion-day-season-7/', '.art-text .keka-gallery img', 'a story photograph']]) {
     await g.goto(base + path, { waitUntil: 'load' });

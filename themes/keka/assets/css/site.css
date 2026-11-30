@@ -50,8 +50,8 @@ a { color: inherit; text-decoration: none; }
 .btn.outline:hover { background: var(--ink); color: var(--paper); }
 .btn.wide { width: 100%; }
 .btn:disabled { opacity: .35; cursor: default; }
-.fade { opacity: 0; transform: translateY(14px); transition: opacity 1.2s var(--ease), transform 1.4s var(--ease); }
-.fade.in { opacity: 1; transform: none; }
+.fade { transition: opacity 1.2s var(--ease), transform 1.4s var(--ease); }
+.keka-js .fade:not(.in) { opacity: 0; transform: translateY(14px); }
 .ph { display: block; background: var(--wash); }
 .ph img { width: 100%; height: 100%; }
 
@@ -151,11 +151,20 @@ dialog.is-closing { animation: d-out .3s var(--ease) forwards; }
 
 /* ================================================================= HOME: the film, then the line-up */
 .walk { position: relative; height: 720svh; }
+/* The hall is a photographer's cove: the back wall bends into the floor with no line between them, the far end
+   sits in a little shade, the front model stands in light. The runway is a lit strip that dissolves into the
+   distance, polished enough to hold a reflection. Only greys: the colour is the clothes'. */
 .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
-  background: radial-gradient(42% 38% at 86% 50%, #f0f0f0 0%, #f8f8f8 45%, var(--paper) 100%); }
+  --hz: 52%; --vx: 86%; --fx: 47%; --fy: 95%;
+  background:
+    radial-gradient(34% 11% at var(--fx) var(--fy), rgba(255,255,255,.95), rgba(255,255,255,0)),
+    radial-gradient(30% 26% at var(--vx) var(--hz), rgba(0,0,0,.05), rgba(0,0,0,0) 72%),
+    linear-gradient(180deg, #fff 0%, #f6f6f6 calc(var(--hz) * .55), #ececec var(--hz), #f3f3f3 calc(var(--hz) + (100% - var(--hz)) * .4), #fafafa 100%); }
 .stage.dragging { cursor: grabbing; }
 .runway { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.runway path { fill: #f7f7f7; stroke: #dedede; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rw-edge { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.backdrop { position: absolute; z-index: 1; left: 0; top: 0; width: 0; color: var(--ink); opacity: 0; pointer-events: none; }
+.bd-logo { display: block; width: 100%; height: auto; opacity: .075; }
 .film { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #111; will-change: transform; z-index: 2; }
 .film video { width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .film-btn { position: absolute; right: 10px; bottom: 10px; min-height: 32px; padding: 0 10px; border: 0; background: rgba(255,255,255,.92); color: var(--ink); font: 500 9px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; }
@@ -166,7 +175,11 @@ dialog.is-closing { animation: d-out .3s var(--ease) forwards; }
 .line { position: absolute; inset: 0; z-index: 4; }
 .fig { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform, opacity; }
 .fig img { width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
-.fig .shadow { position: absolute; left: 12%; right: 12%; bottom: -1.2%; height: 3.4%; background: radial-gradient(closest-side, rgba(0,0,0,.18), rgba(0,0,0,0)); }
+.fig-im { position: relative; }
+/* the floor is polished: each model stands on a faint reflection of themselves, fading within a step */
+.fig .refl { position: absolute; left: 0; top: 100%; width: 100%; height: 100%; transform: scaleY(-1); opacity: .17;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.3) 10%, rgba(0,0,0,0) 26%); mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.3) 10%, rgba(0,0,0,0) 26%); }
+.fig .shadow { position: absolute; left: 14%; right: 14%; bottom: -1.4%; height: 3%; background: radial-gradient(closest-side, rgba(0,0,0,.22), rgba(0,0,0,.07) 55%, rgba(0,0,0,0)); }
 .look { position: absolute; z-index: 6; left: var(--gl); top: calc(var(--hh) + 44px); width: clamp(250px, 20vw, 300px); display: grid; transition: opacity .5s; cursor: auto; }
 .look.off { opacity: 0; pointer-events: none; }
 .look-no { margin-top: 8px; }
@@ -344,7 +357,7 @@ dialog.is-closing { animation: d-out .3s var(--ease) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .fade { opacity: 1; transform: none; }
+  .fade { opacity: 1 !important; transform: none !important; }
 }
 .pcard-media { position: relative; }
 .pcard-add { bottom: 10px; }
@@ -534,20 +547,21 @@ dialog.is-closing { animation: d-out .3s var(--ease) forwards; }
 @keyframes c-fade { to { opacity: 1; } }
 @keyframes c-out { to { transform: translateY(-100%); } }
 
-/* reveals: text rises out of a mask, photographs are unveiled from below, groups follow one another */
-.rv { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
-.rv.in { opacity: 1; transform: none; }
-.rv-line { clip-path: inset(0 0 100% 0); transform: translateY(45%); transition: clip-path .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
-.rv-line.in { clip-path: inset(0 0 0 0); transform: none; }
-.rv-up { clip-path: inset(100% 0 0 0); transition: clip-path 1s cubic-bezier(.77, 0, .18, 1); transition-delay: var(--d, 0s); }
-.rv-up.in { clip-path: inset(0 0 0 0); }
-.camp-t span.ch { display: inline-block; opacity: 0; transform: translateY(40%); transition: opacity 1.2s var(--ease), transform 1.4s var(--ease); transition-delay: calc(var(--i) * 110ms + .35s); }
-.camp-ph.in .camp-t span.ch { opacity: 1; transform: none; }
-.card .card-text > * { opacity: 0; transform: translateY(20px); transition: opacity .7s var(--ease), transform .8s var(--ease); }
+/* reveals: text rises out of a mask, photographs are unveiled from below, groups follow one another.
+   The hidden state needs the theme script (html.keka-js): without it everything is simply there. */
+.rv { transition: opacity .7s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+.keka-js .rv:not(.in) { opacity: 0; transform: translateY(18px); }
+.rv-line { transition: clip-path .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+.keka-js .rv-line:not(.in) { clip-path: inset(0 0 100% 0); transform: translateY(45%); }
+.rv-up { transition: clip-path 1s cubic-bezier(.77, 0, .18, 1); transition-delay: var(--d, 0s); }
+.keka-js .rv-up:not(.in) { clip-path: inset(100% 0 0 0); }
+.camp-t span.ch { display: inline-block; transition: opacity 1.2s var(--ease), transform 1.4s var(--ease); transition-delay: calc(var(--i) * 110ms + .35s); }
+.keka-js .camp-ph:not(.in) .camp-t span.ch { opacity: 0; transform: translateY(40%); }
+.card .card-text > * { transition: opacity .7s var(--ease), transform .8s var(--ease); }
 .card .card-text > :nth-child(2) { transition-delay: .08s; } .card .card-text > :nth-child(3) { transition-delay: .16s; } .card .card-text > :nth-child(4) { transition-delay: .24s; } .card .card-text > :nth-child(5) { transition-delay: .32s; }
-.card .card-ph { clip-path: inset(100% 0 0 0); transition: clip-path 1s cubic-bezier(.77, 0, .18, 1) .05s; }
-.card.in .card-text > * { opacity: 1; transform: none; }
-.card.in .card-ph { clip-path: inset(0 0 0 0); }
+.card .card-ph { transition: clip-path 1s cubic-bezier(.77, 0, .18, 1) .05s; }
+.keka-js .card:not(.in) .card-text > * { opacity: 0; transform: translateY(20px); }
+.keka-js .card:not(.in) .card-ph { clip-path: inset(100% 0 0 0); }
 
 @media (prefers-reduced-motion: reduce) {
   .rv, .rv-line, .rv-up, .camp-t span.ch, .card .card-text > *, .card .card-ph { opacity: 1 !important; transform: none !important; clip-path: none !important; }
