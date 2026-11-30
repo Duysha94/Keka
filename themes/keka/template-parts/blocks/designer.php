@@ -3,6 +3,7 @@
  * Block: the designer, a portrait and a quote.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

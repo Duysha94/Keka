@@ -23,7 +23,7 @@ final class Blocks {
 	 */
 	public static function schema(): array {
 		return array(
-			'walk'       => array(
+			'walk'        => array(
 				'title'  => __( 'Film and line-up', 'keka-core' ),
 				'icon'   => 'video-alt3',
 				'note'   => __( 'The full-screen film, then the models walking out of it. The films are set in KEKA → Settings, the looks in KEKA → Line-up.', 'keka-core' ),
@@ -35,7 +35,7 @@ final class Blocks {
 					'hint'     => array( 'text', __( 'Hint under the line-up', 'keka-core' ), 'Scroll or drag to walk the line' ),
 				),
 			),
-			'campaign'   => array(
+			'campaign'    => array(
 				'title'  => __( 'Collection campaign', 'keka-core' ),
 				'icon'   => 'format-image',
 				'note'   => __( 'Three photographs with the collection name laid over them.', 'keka-core' ),
@@ -50,7 +50,7 @@ final class Blocks {
 					'bookText'   => array( 'text', __( 'Collection link text', 'keka-core' ), 'View the lookbook' ),
 				),
 			),
-			'newin'      => array(
+			'newin'       => array(
 				'title'  => __( 'New in', 'keka-core' ),
 				'icon'   => 'products',
 				'note'   => __( 'A rail of pieces you can drag. Shown only while the shop shows.', 'keka-core' ),
@@ -61,7 +61,7 @@ final class Blocks {
 					'allText'  => array( 'text', __( 'Link to the shop', 'keka-core' ), 'View all' ),
 				),
 			),
-			'categories' => array(
+			'categories'  => array(
 				'title'  => __( 'Shop by category', 'keka-core' ),
 				'icon'   => 'list-view',
 				'note'   => __( 'Category names; the piece follows the cursor. Shown only while the shop shows.', 'keka-core' ),
@@ -71,7 +71,7 @@ final class Blocks {
 					'cats'  => array( 'text', __( 'Category slugs, comma separated (empty: all)', 'keka-core' ), '' ),
 				),
 			),
-			'duo'        => array(
+			'duo'         => array(
 				'title'  => __( 'Two photographs', 'keka-core' ),
 				'icon'   => 'images-alt2',
 				'note'   => __( 'Two photographs set off-beat, drifting at different speeds, with a caption.', 'keka-core' ),
@@ -85,7 +85,7 @@ final class Blocks {
 					'bookText'   => array( 'text', __( 'Collection link text', 'keka-core' ), 'View the lookbook' ),
 				),
 			),
-			'news'       => array(
+			'news'        => array(
 				'title'  => __( 'News cards', 'keka-core' ),
 				'icon'   => 'admin-post',
 				'note'   => __( 'The latest news as full-screen cards laid one over the other.', 'keka-core' ),
@@ -95,7 +95,7 @@ final class Blocks {
 					'allText' => array( 'text', __( 'Link to all news', 'keka-core' ), 'All news' ),
 				),
 			),
-			'newsletter' => array(
+			'newsletter'  => array(
 				'title'  => __( 'Newsletter', 'keka-core' ),
 				'icon'   => 'email',
 				'note'   => __( 'Black band with a running line and the sign-up. The form is set in KEKA → Settings.', 'keka-core' ),
@@ -105,7 +105,7 @@ final class Blocks {
 					'words' => array( 'text', __( 'Running line, phrases separated by /', 'keka-core' ), 'Be like KEKA / New collections / Runway shows' ),
 				),
 			),
-			'abouthero'  => array(
+			'abouthero'   => array(
 				'title'  => __( 'About: photograph and statement', 'keka-core' ),
 				'icon'   => 'format-quote',
 				'note'   => '',
@@ -115,7 +115,7 @@ final class Blocks {
 					'statement' => array( 'text', __( 'Statement', 'keka-core' ), 'Fashion as identity. Form as freedom.' ),
 				),
 			),
-			'manifesto'  => array(
+			'manifesto'   => array(
 				'title'  => __( 'Text that inks itself in', 'keka-core' ),
 				'icon'   => 'editor-paragraph',
 				'note'   => __( 'Words turn from grey to black as you read. *Bold* and _italic_ as marked.', 'keka-core' ),
@@ -123,7 +123,7 @@ final class Blocks {
 					'text' => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
 				),
 			),
-			'zoom'       => array(
+			'zoom'        => array(
 				'title'  => __( 'Leave only what matters', 'keka-core' ),
 				'icon'   => 'search',
 				'note'   => __( 'A photograph grows while four words move to the corners.', 'keka-core' ),
@@ -133,7 +133,7 @@ final class Blocks {
 					'quote' => array( 'textarea', __( 'Quote', 'keka-core' ), '' ),
 				),
 			),
-			'runs'       => array(
+			'runs'        => array(
 				'title'  => __( 'Shows list', 'keka-core' ),
 				'icon'   => 'calendar-alt',
 				'note'   => __( 'One show per line: date | title | place | link', 'keka-core' ),
@@ -143,7 +143,7 @@ final class Blocks {
 					'rows'  => array( 'textarea', __( 'Shows', 'keka-core' ), '' ),
 				),
 			),
-			'facts'      => array(
+			'facts'       => array(
 				'title'  => __( 'Facts', 'keka-core' ),
 				'icon'   => 'editor-table',
 				'note'   => __( 'One fact per line: label | text', 'keka-core' ),
@@ -151,7 +151,7 @@ final class Blocks {
 					'rows' => array( 'textarea', __( 'Facts', 'keka-core' ), '' ),
 				),
 			),
-			'pagehead'   => array(
+			'pagehead'    => array(
 				'title'  => __( 'Page title', 'keka-core' ),
 				'icon'   => 'heading',
 				'note'   => __( 'The opening of a page: a small label, the title and a few words.', 'keka-core' ),
@@ -172,7 +172,7 @@ final class Blocks {
 					'text'      => array( 'textarea', __( 'Text under the list title', 'keka-core' ), '' ),
 				),
 			),
-			'newslist'   => array(
+			'newslist'    => array(
 				'title'  => __( 'News: all stories', 'keka-core' ),
 				'icon'   => 'admin-post',
 				'note'   => __( 'Every story as a card laid over the last, page by page. Stories are edited in Posts.', 'keka-core' ),
@@ -181,7 +181,7 @@ final class Blocks {
 					'meta'  => array( 'text', __( 'Line on the right', 'keka-core' ), 'From the runway' ),
 				),
 			),
-			'shopgrid'   => array(
+			'shopgrid'    => array(
 				'title'  => __( 'Shop: pieces and filters', 'keka-core' ),
 				'icon'   => 'store',
 				'note'   => __( 'Categories and collections as filters, the pieces in a grid. Pieces are edited in Products.', 'keka-core' ),
@@ -191,7 +191,7 @@ final class Blocks {
 					'interlude'  => array( 'text', __( 'Line under it', 'keka-core' ), 'Every piece here walked the runway first' ),
 				),
 			),
-			'comingsoon' => array(
+			'comingsoon'  => array(
 				'title'  => __( 'Shop coming soon', 'keka-core' ),
 				'icon'   => 'clock',
 				'note'   => __( 'What visitors see on the shop pages while the shop is closed (WooCommerce → Settings → Site visibility).', 'keka-core' ),
@@ -205,7 +205,7 @@ final class Blocks {
 					'linkUrl'    => array( 'url', __( 'Link address', 'keka-core' ), '' ),
 				),
 			),
-			'designer'   => array(
+			'designer'    => array(
 				'title'  => __( 'Designer', 'keka-core' ),
 				'icon'   => 'admin-users',
 				'note'   => __( 'Portrait, name, a few words, a link and a quote.', 'keka-core' ),
@@ -223,7 +223,7 @@ final class Blocks {
 					'author'     => array( 'text', __( 'Under the quote', 'keka-core' ), '' ),
 				),
 			),
-			'pillars'    => array(
+			'pillars'     => array(
 				'title'  => __( 'Photograph and numbered points', 'keka-core' ),
 				'icon'   => 'editor-ol',
 				'note'   => __( 'A photograph beside numbered points. One point per line: title | text', 'keka-core' ),
@@ -234,7 +234,7 @@ final class Blocks {
 					'rows'  => array( 'textarea', __( 'Points', 'keka-core' ), '' ),
 				),
 			),
-			'statement'  => array(
+			'statement'   => array(
 				'title'  => __( 'Statement on black', 'keka-core' ),
 				'icon'   => 'megaphone',
 				'note'   => __( 'A large statement on a black band with links. One link per line: text | address', 'keka-core' ),
@@ -246,7 +246,7 @@ final class Blocks {
 					'note'  => array( 'textarea', __( 'Last line', 'keka-core' ), '' ),
 				),
 			),
-			'form'       => array(
+			'form'        => array(
 				'title'  => __( 'Form', 'keka-core' ),
 				'icon'   => 'feedback',
 				'note'   => __( 'A form from a form plugin (for example Contact Form 7) with a title and a note.', 'keka-core' ),

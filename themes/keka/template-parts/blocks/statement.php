@@ -3,6 +3,7 @@
  * Block: a large statement on a black band, with links.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

@@ -4,6 +4,7 @@
  * On the news page it shows the page of stories WordPress asked for; elsewhere it asks itself.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

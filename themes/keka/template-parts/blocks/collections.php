@@ -3,6 +3,7 @@
  * Block: collections, a flight through the archive, then every collection as a row of photographs.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

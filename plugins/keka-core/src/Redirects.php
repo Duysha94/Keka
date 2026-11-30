@@ -43,12 +43,16 @@ final class Redirects {
 		if ( ! is_404() ) {
 			return;
 		}
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		// esc_url_raw() keeps encoded letters (%d0%ba…), so addresses in Cyrillic are found too.
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		$path = trim( strtolower( (string) wp_parse_url( $uri, PHP_URL_PATH ) ), '/' );
+		$alt  = strtolower( implode( '/', array_map( 'rawurlencode', explode( '/', rawurldecode( $path ) ) ) ) );
 		$map  = (array) get_option( self::OPTION, array() );
-		if ( isset( $map[ $path ] ) && 'publish' === get_post_status( (int) $map[ $path ] ) ) {
-			wp_safe_redirect( (string) get_permalink( (int) $map[ $path ] ), 301 );
-			exit;
+		foreach ( array( $path, $alt ) as $key ) {
+			if ( isset( $map[ $key ] ) && 'publish' === get_post_status( (int) $map[ $key ] ) ) {
+				wp_safe_redirect( (string) get_permalink( (int) $map[ $key ] ), 301 );
+				exit;
+			}
 		}
 	}
 }

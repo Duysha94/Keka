@@ -89,8 +89,8 @@ final class Settings {
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize( mixed $input ): array {
-		$in  = is_array( $input ) ? $input : array();
-		$out = self::defaults();
+		$in             = is_array( $input ) ? $input : array();
+		$out            = self::defaults();
 		$out['curtain'] = ! empty( $in['curtain'] );
 		// The shop switch is WooCommerce's site visibility; only the settings form changes it.
 		if ( isset( $in['shop_form'] ) && class_exists( 'WooCommerce' ) ) {

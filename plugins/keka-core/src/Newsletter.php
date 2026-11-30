@@ -66,6 +66,30 @@ final class Newsletter {
 	}
 
 	/**
+	 * The address is on the MailPoet list.
+	 *
+	 * @param object $api     MailPoet API.
+	 * @param string $email   Address.
+	 * @param int    $list_id List.
+	 */
+	private static function on_list( object $api, string $email, int $list_id ): bool {
+		if ( ! method_exists( $api, 'getSubscriber' ) ) {
+			return false;
+		}
+		try {
+			$subscriber = (array) $api->getSubscriber( $email );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+		foreach ( (array) ( $subscriber['subscriptions'] ?? array() ) as $sub ) {
+			if ( is_array( $sub ) && (int) ( $sub['segment_id'] ?? 0 ) === $list_id && 'subscribed' === ( $sub['status'] ?? '' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Sign an address up.
 	 *
 	 * @param string $email Address, already checked.
@@ -79,15 +103,16 @@ final class Newsletter {
 				$api->addSubscriber( array( 'email' => $email ), array( $list ) );
 				return true;
 			} catch ( \Throwable $e ) {
-				// Already a subscriber: put them on the list (MailPoet keeps their confirmation state).
+				// Already a subscriber, or added but MailPoet could not send its letter: what counts is the list.
 				try {
-					if ( method_exists( $api, 'subscribeToLists' ) ) {
+					if ( method_exists( $api, 'subscribeToLists' ) && ! self::on_list( $api, $email, $list ) ) {
 						$api->subscribeToLists( $email, array( $list ) );
 					}
-					return true;
 				} catch ( \Throwable $e2 ) {
-					// Fall back to the site's own list below.
 					unset( $e2 );
+				}
+				if ( self::on_list( $api, $email, $list ) ) {
+					return true;
 				}
 			}
 		}

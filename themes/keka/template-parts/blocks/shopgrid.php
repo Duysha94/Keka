@@ -4,6 +4,7 @@
  * a collection between them. It draws the pieces WordPress asked for (shop, category, tag).
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -57,9 +58,8 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 	<div class="shop-grid"><div class="pgrid">
 		<?php
 		$keka_n = 0;
-		while ( $keka_query->have_posts() ) :
-			$keka_query->the_post();
-			$keka_product = wc_get_product( get_the_ID() );
+		foreach ( $keka_query->posts as $keka_post ) :
+			$keka_product = wc_get_product( $keka_post instanceof WP_Post ? $keka_post->ID : (int) $keka_post );
 			if ( $keka_product ) {
 				keka_pcard( $keka_product );
 			}
@@ -76,8 +76,7 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 				</div>
 				<?php
 			endif;
-		endwhile;
-		wp_reset_postdata();
+		endforeach;
 		?>
 	</div></div>
 	<?php keka_pager(); ?>

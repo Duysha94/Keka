@@ -1,7 +1,9 @@
-// End-to-end checks on the local stand (dev/serve.sh must be running): node dev/e2e.js [screenshot-dir]
+// End-to-end checks on a stand (dev/serve.sh must be running): node dev/e2e.js [screenshot-dir]
+// WP_URL=http://localhost:8083 WP_USER=KEKA for the rehearsal copy of the live site.
 // Admin screens, the block editor, the shop and the bag, the closed shop for guests.
 const { chromium } = require('playwright');
 const base = process.env.WP_URL || 'http://localhost:8080';
+const user = process.env.WP_USER || 'admin';
 const out = process.argv[2] || '';
 const results = [];
 const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', name, note]); };
@@ -17,26 +19,41 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
 
   // sign in
   await p.goto(base + '/wp-login.php');
-  await p.fill('#user_login', 'admin'); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit');
+  await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit');
   await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 });
 
   // KEKA → Setup and Settings
   await p.goto(base + '/wp-admin/admin.php?page=keka', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 7);
+  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 11);
   await p.click('.keka-run-one[data-step="looks"]');
   await p.waitForFunction(() => /Done\./.test(document.querySelector('.keka-log').textContent), null, { timeout: 60000 });
   check('Setup step runs from the screen', /already there/.test(await p.textContent('.keka-log')));
   await p.goto(base + '/wp-admin/admin.php?page=keka-settings', { waitUntil: 'domcontentloaded', timeout: 90000 });
   check('Settings screen shows the shop switch', await p.locator('input[name="keka_settings[shop_open]"]').count() === 1);
 
+  // KEKA → Texts: a word changed there shows on the site, an empty field brings the original back
+  await p.goto(base + '/wp-admin/admin.php?page=keka-texts', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await p.fill('#keka-t-bag', 'Basket'); await p.click('#submit');
+  await p.waitForLoadState('domcontentloaded');
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  check('Texts: a changed word shows on the site', /Basket/.test(await p.textContent('.bag-btn')));
+  await p.goto(base + '/wp-admin/admin.php?page=keka-texts', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await p.fill('#keka-t-bag', ''); await p.click('#submit');
+  await p.waitForLoadState('domcontentloaded');
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  check('Texts: an empty field brings the original back', /^\s*Bag/.test(await p.textContent('.bag-btn')));
+
   // the block editor loads the KEKA blocks
-  const home = await p.evaluate(async () => (await (await fetch('/wp-json/wp/v2/pages?slug=home', { headers: { 'X-WP-Nonce': window.wpApiSettings ? wpApiSettings.nonce : '' } })).json())[0]);
-  const homeId = home ? home.id : 0;
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  const homeId = +(((await p.getAttribute('body', 'class')) || '').match(/page-id-(\d+)/) || [0, 0])[1];
   await p.goto(base + `/wp-admin/post.php?post=${homeId}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const editor = p.frameLocator('iframe[name="editor-canvas"]');
   await editor.locator('.keka-block-card').first().waitFor({ timeout: 60000 }).catch(() => {});
   const cards = await editor.locator('.keka-block-card').count();
   check('Block editor shows the KEKA blocks of the home page', cards >= 6, cards + ' blocks');
+  await p.evaluate(() => { const k = wp.data.select('core/block-editor').getBlocks().filter(x => x.name.startsWith('keka/')); if (k[1]) wp.data.dispatch('core/block-editor').selectBlock(k[1].clientId); });
+  await editor.locator('.keka-card-fields').first().waitFor({ timeout: 15000 }).catch(() => {});
+  check('A selected KEKA block shows its fields in the page', (await editor.locator('.keka-card-fields input, .keka-card-fields textarea').count()) > 0);
   if (out) await p.screenshot({ path: out + '/editor.png' });
 
   // shop as a shop manager: product page, size, add to bag (the bag starts empty)
@@ -96,16 +113,23 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   g.on('pageerror', e => gerr.push(e.message));
   await g.goto(base + '/');
   check('Guest: no bag in the header', (await g.locator('.bag-btn').count()) === 0);
-  check('Guest: no shop in the menu', !(await g.locator('.nav a', { hasText: 'Shop' }).isVisible().catch(() => false)));
   const shop = await g.goto(base + '/shop/');
-  check('Guest: the shop leads to the home page', new URL(g.url()).pathname === '/', g.url());
+  check('Guest: the shop shows the Coming soon page', (await g.locator('main[data-page="coming-soon"]').count()) === 1 && /noindex/.test(await g.content()), 'HTTP ' + shop.status());
+  await g.goto(base + '/product/belted-trench/');
+  check('Guest: a piece shows the Coming soon page, no price', (await g.locator('main[data-page="coming-soon"]').count()) === 1 && (await g.locator('.price').count()) === 0);
   const add = await g.evaluate(async () => (await fetch('/wp-json/wc/store/v1/cart/add-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 1, quantity: 1 }) })).status);
   check('Guest: the cart refuses pieces while closed', add >= 400, 'HTTP ' + add);
   const sub = await g.evaluate(async () => (await fetch('/wp-json/keka/v1/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'test@example.com' }) })).status);
   check('Guest: newsletter sign-up is accepted', sub === 200, 'HTTP ' + sub);
   check('Guest: no script errors', gerr.length === 0, gerr.join(' | '));
-  const old = await g.goto(base + '/keka-ss24/');
+  await g.goto(base + '/keka-ss24/');
   check('Old lookbook address leads to the collection', /\/collections\/keka-ss24\/$/.test(g.url()), g.url());
+  if (process.env.WP_USER) {
+    await g.goto(base + '/lookbook/keka-ss24/');
+    check('Old /lookbook/ address leads to the collection', /\/collections\/keka-ss24\/$/.test(g.url()), g.url());
+    await g.goto(base + '/lookbooks/');
+    check('Old Lookbooks page leads to Collections', /\/collections\/$/.test(g.url()), g.url());
+  }
 
   await b.close();
   for (const [s, n, note] of results) console.log(`${s}  ${n}${note ? '  (' + note + ')' : ''}`);

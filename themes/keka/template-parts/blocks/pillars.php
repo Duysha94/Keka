@@ -3,6 +3,7 @@
  * Block: a photograph beside numbered points.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

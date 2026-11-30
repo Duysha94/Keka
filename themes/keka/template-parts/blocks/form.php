@@ -3,6 +3,7 @@
  * Block: a form from a form plugin, with a title and a note.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

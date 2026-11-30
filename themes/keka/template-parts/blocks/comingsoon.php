@@ -3,6 +3,7 @@
  * Block: what visitors see on the shop pages while the shop is closed.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

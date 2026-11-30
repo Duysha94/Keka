@@ -79,7 +79,7 @@ final class Texts {
 					continue;
 				}
 				$value = 'text' === ( $text[2] ?? 'line' ) ? sanitize_textarea_field( (string) $in[ $key ] ) : sanitize_text_field( (string) $in[ $key ] );
-				if ( '' !== trim( $value ) && $value !== (string) ( $text[1] ?? '' ) ) {
+				if ( '' !== trim( $value ) && (string) ( $text[1] ?? '' ) !== $value ) {
 					$out[ (string) $key ] = $value;
 				}
 			}

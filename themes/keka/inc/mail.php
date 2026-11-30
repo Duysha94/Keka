@@ -35,15 +35,15 @@ function keka_letter( string $inner, string $subject = '' ): string {
 	$inner = strtr(
 		$inner,
 		array(
-			'<p class="label">'        => '<p style="margin:0 0 22px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
-			'<p class="note">'         => '<p style="margin:28px 0 0;padding:18px 20px;background:' . $wash . ';color:' . $grey . ';font:400 12px/1.6 ' . $fam . '">',
-			'<table class="summary">'  => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:30px 0 0;border-top:1px solid #e6e6e6;border-bottom:1px solid #e6e6e6;border-collapse:collapse">',
-			'<th>'                     => '<th align="left" style="padding:20px 0 8px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
-			'<td>'                     => '<td style="padding:0 0 12px;color:' . $soft . ';font:400 14px/1.7 ' . $fam . '">',
-			'<h1>'                     => '<h1 style="margin:0 0 28px;color:' . $ink . ';font:300 30px/1.2 ' . $fam . ';letter-spacing:.12em;text-transform:uppercase">',
-			'<h2>'                     => '<h2 style="margin:30px 0 14px;color:' . $ink . ';font:500 12px/1.5 ' . $fam . ';letter-spacing:.2em;text-transform:uppercase">',
-			'<p>'                      => '<p style="margin:0 0 18px;color:' . $soft . ';font:400 15px/1.75 ' . $fam . '">',
-			'<a '                      => '<a style="color:' . $ink . ';text-decoration:underline" ',
+			'<p class="label">'       => '<p style="margin:0 0 22px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
+			'<p class="note">'        => '<p style="margin:28px 0 0;padding:18px 20px;background:' . $wash . ';color:' . $grey . ';font:400 12px/1.6 ' . $fam . '">',
+			'<table class="summary">' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:30px 0 0;border-top:1px solid #e6e6e6;border-bottom:1px solid #e6e6e6;border-collapse:collapse">',
+			'<th>'                    => '<th align="left" style="padding:20px 0 8px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
+			'<td>'                    => '<td style="padding:0 0 12px;color:' . $soft . ';font:400 14px/1.7 ' . $fam . '">',
+			'<h1>'                    => '<h1 style="margin:0 0 28px;color:' . $ink . ';font:300 30px/1.2 ' . $fam . ';letter-spacing:.12em;text-transform:uppercase">',
+			'<h2>'                    => '<h2 style="margin:30px 0 14px;color:' . $ink . ';font:500 12px/1.5 ' . $fam . ';letter-spacing:.2em;text-transform:uppercase">',
+			'<p>'                     => '<p style="margin:0 0 18px;color:' . $soft . ';font:400 15px/1.75 ' . $fam . '">',
+			'<a '                     => '<a style="color:' . $ink . ';text-decoration:underline" ',
 		)
 	);
 	ob_start();
@@ -144,7 +144,7 @@ function keka_mail( array $atts ): array {
 	if ( apply_filters( 'keka_mail_skip', false, $atts ) ) {
 		return $atts;
 	}
-	$is_html = (bool) preg_match( '#content-type:\s*text/html#i', $joined ) || 'text/html' === apply_filters( 'wp_mail_content_type', 'text/plain' );
+	$is_html = (bool) preg_match( '#content-type:\s*text/html#i', $joined ) || 'text/html' === apply_filters( 'wp_mail_content_type', 'text/plain' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter, read to know the letter's type.
 	if ( $is_html ) {
 		$inner = $message;
 		keka_mail_alt( trim( html_entity_decode( wp_strip_all_tags( (string) preg_replace( '#<(br|/p|/h[1-6]|/tr)[^>]*>#i', "\n", $message ) ), ENT_QUOTES, 'UTF-8' ) ) );
@@ -152,10 +152,10 @@ function keka_mail( array $atts ): array {
 		$inner = keka_mail_html( $message );
 		keka_mail_alt( $message );
 	}
-	$lines            = array_values( array_filter( $lines, static fn( string $l ): bool => ! preg_match( '#^content-type:#i', trim( $l ) ) ) );
-	$lines[]          = 'Content-Type: text/html; charset=UTF-8';
-	$atts['headers']  = $lines;
-	$atts['message']  = keka_letter( $inner, (string) ( $atts['subject'] ?? '' ) );
+	$lines           = array_values( array_filter( $lines, static fn( string $l ): bool => ! preg_match( '#^content-type:#i', trim( $l ) ) ) );
+	$lines[]         = 'Content-Type: text/html; charset=UTF-8';
+	$atts['headers'] = $lines;
+	$atts['message'] = keka_letter( $inner, (string) ( $atts['subject'] ?? '' ) );
 	return $atts;
 }
 add_filter( 'wp_mail', 'keka_mail', 20 );
@@ -200,7 +200,7 @@ h2, h3 { color: #111111 !important; font: 500 12px/1.5 {$fam} !important; letter
 a, .link { color: #111111 !important; text-decoration: underline !important; }
 .td, .email-order-details td, .email-order-details th { border-color: #e6e6e6 !important; color: #3d3d3d !important; }
 .email-order-details .order-totals-total th, .email-order-details .order-totals-total td { color: #111111 !important; }
-.address { border: 1px solid #e6e6e6 !important; border-radius: 0 !important; color: #3d3d3d !important; }
+.address { padding: 14px 16px !important; border: 1px solid #e6e6e6 !important; border-radius: 0 !important; color: #3d3d3d !important; }
 .email-order-item-meta, .wc-item-meta { color: #7a7a7a !important; }
 #template_footer #credit, #template_footer #credit p { color: #7a7a7a !important; font: 400 11px/1.6 {$fam} !important; letter-spacing: .08em !important; text-align: center !important; }
 #template_footer { border-top: 0 !important; }

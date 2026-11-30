@@ -15,21 +15,21 @@ while ( have_posts() ) :
 	if ( ! $keka_p ) {
 		continue;
 	}
-	$GLOBALS['product'] = $keka_p; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WooCommerce's templates and hooks read the global product.
-	$keka_ids   = array_values( array_filter( array_merge( array( (int) $keka_p->get_image_id() ), $keka_p->get_gallery_image_ids() ) ) );
-	$keka_cats  = wc_get_product_terms( $keka_p->get_id(), 'product_cat' );
-	$keka_cat   = $keka_cats ? $keka_cats[0] : null;
-	$keka_piece = class_exists( '\Keka\Core\Shop' ) ? \Keka\Core\Shop::piece( $keka_p->get_id() ) : null;
-	$keka_sizes = $keka_piece ? (array) $keka_piece['sizes'] : array();
-	$keka_own   = $keka_piece && ( $keka_p->is_type( 'simple' ) || $keka_sizes );
-	$keka_look  = keka_look_of( $keka_p->get_id() );
-	$keka_lcoll = $keka_look['look'] ? (int) get_post_meta( $keka_look['look']->ID, 'keka_collection', true ) : 0;
-	$keka_mate  = $keka_look['others'] ? wc_get_product( $keka_look['others'][0] ) : null;
-	$keka_buy   = keka_shop_on() && $keka_p->is_purchasable();
-	$keka_shop  = (string) get_permalink( wc_get_page_id( 'shop' ) );
+	$GLOBALS['product'] = $keka_p; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce's templates and hooks read the global product.
+	$keka_ids           = array_values( array_filter( array_merge( array( (int) $keka_p->get_image_id() ), $keka_p->get_gallery_image_ids() ) ) );
+	$keka_cats          = wc_get_product_terms( $keka_p->get_id(), 'product_cat' );
+	$keka_cat           = $keka_cats ? $keka_cats[0] : null;
+	$keka_piece         = class_exists( '\Keka\Core\Shop' ) ? \Keka\Core\Shop::piece( $keka_p->get_id() ) : null;
+	$keka_sizes         = $keka_piece ? (array) $keka_piece['sizes'] : array();
+	$keka_own           = $keka_piece && ( $keka_p->is_type( 'simple' ) || $keka_sizes );
+	$keka_look          = keka_look_of( $keka_p->get_id() );
+	$keka_lcoll         = $keka_look['look'] ? (int) get_post_meta( $keka_look['look']->ID, 'keka_collection', true ) : 0;
+	$keka_mate          = $keka_look['others'] ? wc_get_product( $keka_look['others'][0] ) : null;
+	$keka_buy           = keka_shop_on() && $keka_p->is_purchasable();
+	$keka_shop          = (string) get_permalink( wc_get_page_id( 'shop' ) );
 	?>
 	<main id="content" data-page="product">
-		<?php do_action( 'woocommerce_before_single_product' ); ?>
+		<?php do_action( 'woocommerce_before_single_product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook, for its extensions. ?>
 		<div id="product-<?php the_ID(); ?>" <?php wc_product_class( 'pdp', $keka_p ); ?>>
 			<div class="gal">
 				<?php foreach ( $keka_ids as $keka_i => $keka_id ) : ?>
@@ -52,7 +52,11 @@ while ( have_posts() ) :
 				<?php endforeach; ?>
 			</div>
 			<div class="panel"><div class="panel-in summary">
-				<p class="crumbs t-xs"><a href="<?php echo esc_url( $keka_shop ); ?>"><?php keka_e( 'shop' ); ?></a><?php if ( $keka_cat ) : ?><span>/</span><a href="<?php echo esc_url( (string) get_term_link( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a><?php endif; ?></p>
+				<p class="crumbs t-xs"><a href="<?php echo esc_url( $keka_shop ); ?>"><?php keka_e( 'shop' ); ?></a>
+				<?php
+				if ( $keka_cat ) :
+					?>
+					<span>/</span><a href="<?php echo esc_url( (string) get_term_link( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a><?php endif; ?></p>
 				<h1 class="product_title"><?php echo esc_html( $keka_p->get_name() ); ?></h1>
 				<?php if ( keka_shop_on() ) : ?>
 					<div class="price"><?php echo wp_kses_post( $keka_p->get_price_html() ); ?></div>
@@ -113,7 +117,7 @@ while ( have_posts() ) :
 						</span>
 					</a>
 				<?php endif; ?>
-				<?php do_action( 'woocommerce_product_meta_end' ); ?>
+				<?php do_action( 'woocommerce_product_meta_end' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook, for its extensions. ?>
 			</div></div>
 		</div>
 		<?php
@@ -125,7 +129,7 @@ while ( have_posts() ) :
 				<div class="pgrid"><?php array_map( 'keka_pcard', $keka_rel ); ?></div>
 			</section>
 		<?php endif; ?>
-		<?php do_action( 'woocommerce_after_single_product' ); ?>
+		<?php do_action( 'woocommerce_after_single_product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook, for its extensions. ?>
 	</main>
 	<?php
 	if ( WC()->structured_data instanceof WC_Structured_Data ) {

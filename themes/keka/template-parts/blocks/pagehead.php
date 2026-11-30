@@ -3,6 +3,7 @@
  * Block: the opening of a page.
  *
  * @package Keka
+ * @var array<string, mixed> $args Block attributes.
  */
 
 defined( 'ABSPATH' ) || exit;

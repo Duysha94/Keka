@@ -22,6 +22,28 @@ final class Content {
 	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_types' ) );
+		add_action( 'init', array( self::class, 'heal_rewrites' ), 99 );
+	}
+
+	/**
+	 * Register the types again (the Collections page decides whether the archive owns /collections/)
+	 * and rebuild the addresses, in the same request.
+	 */
+	public static function refresh_rewrites(): void {
+		self::register_types();
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Addresses saved while the Collections page and the archive disagreed are rebuilt once.
+	 */
+	public static function heal_rewrites(): void {
+		$rules   = get_option( 'rewrite_rules' );
+		$archive = is_array( $rules ) && isset( $rules['collections/?$'] );
+		$page    = (int) get_option( 'keka_collections_page' ) > 0;
+		if ( is_array( $rules ) && $archive === $page ) {
+			flush_rewrite_rules( false );
+		}
 	}
 
 	/**

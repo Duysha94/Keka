@@ -60,8 +60,13 @@ for p in woocommerce contact-form-7 simple-cloudflare-turnstile mailpoet wordpre
     fi
   fi
 done
-ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"
-ln -sfn "$ROOT/plugins/keka-core" "$WP_DIR/site/wp-content/plugins/keka-core"
+# ZIPS=1 installs the archives from dist/ (as on the live site) instead of linking the repository.
+for t in keka; do [ -L "$WP_DIR/site/wp-content/themes/$t" ] && unlink "$WP_DIR/site/wp-content/themes/$t"; done
+for t in keka-core; do [ -L "$WP_DIR/site/wp-content/plugins/$t" ] && unlink "$WP_DIR/site/wp-content/plugins/$t"; done
+if [ "${ZIPS:-0}" != "1" ]; then
+  ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"
+  ln -sfn "$ROOT/plugins/keka-core" "$WP_DIR/site/wp-content/plugins/keka-core"
+fi
 
 # Local addresses; the guid column stays as it is.
 $WP search-replace "$LIVE" "$URL" --skip-columns=guid --all-tables-with-prefix --quiet
@@ -71,6 +76,10 @@ $WP search-replace "${LIVE/https:\/\//https:\/\/www.}" "$URL" --skip-columns=gui
 ADMIN_ID="$($WP user list --role=administrator --field=ID | head -1)"
 $WP user update "$ADMIN_ID" --user_pass=admin --skip-email --quiet
 $WP user list --role=administrator --field=user_login | head -1 > "$WP_DIR/admin-login.txt"
+# Cloudflare Turnstile cannot answer on localhost: off on the sign-in and shop forms of the copy only.
+for o in cfturnstile_login cfturnstile_register cfturnstile_reset cfturnstile_woo_login cfturnstile_woo_register cfturnstile_woo_reset cfturnstile_woo_checkout; do
+  $WP option update "$o" "" --quiet 2>/dev/null || true
+done
 # Caching and security services of the live host are not here.
 $WP option update w3tc_pgcache_enabled 0 --quiet 2>/dev/null || true
 
@@ -81,5 +90,9 @@ if [ "${MEDIA:-0}" = "1" ]; then
     mkdir -p "$WP_DIR/site/wp-content/uploads/$(dirname "$f")"
     curl -fsS -o "$WP_DIR/site/wp-content/uploads/$f" "$LIVE/wp-content/uploads/$f" || echo "missing $f"
   done
+fi
+if [ "${ZIPS:-0}" = "1" ]; then
+  $WP plugin install "$(ls -t "$ROOT"/dist/keka-core-*.zip | head -1)" --force --quiet
+  $WP theme install "$(ls -t "$ROOT"/dist/keka-[0-9]*.zip | head -1)" --force --quiet
 fi
 echo "Rehearsal copy ready: $URL (login: $(cat "$WP_DIR/admin-login.txt") / admin). Serve with: WP_DIR=$WP_DIR PORT=$PORT dev/serve.sh"

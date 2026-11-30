@@ -167,7 +167,7 @@ final class Pages {
 			}
 		}
 		$this->retire();
-		flush_rewrite_rules( false );
+		\Keka\Core\Content::refresh_rewrites();
 	}
 
 	/**
@@ -249,7 +249,7 @@ final class Pages {
 		$done = (array) get_option( 'keka_retired_pages', array() );
 		foreach ( self::RETIRED as $slug ) {
 			$page = get_page_by_path( $slug, OBJECT, 'page' );
-			if ( $page instanceof \WP_Post && 'trash' !== $page->post_status && ! has_blocks( $page->post_content ) ) {
+			if ( $page instanceof \WP_Post && 'trash' !== $page->post_status && ( str_contains( $page->post_content, 'wcboost' ) || '' === trim( $page->post_content ) ) ) {
 				wp_trash_post( $page->ID );
 				$done[]      = $page->ID;
 				$this->log[] = sprintf( 'Page "%s" of the previous theme moved to the bin.', $page->post_title );
@@ -307,7 +307,7 @@ final class Pages {
 			update_option( 'page_for_posts', (int) ( $prev['page_for_posts'] ?? 0 ) );
 			delete_option( 'keka_previous_reading' );
 		}
-		flush_rewrite_rules( false );
+		\Keka\Core\Content::refresh_rewrites();
 		return $count;
 	}
 
@@ -543,6 +543,8 @@ final class Pages {
 	private static function legal( string $content, string $title ): string {
 		$content = (string) preg_replace( '#^\s*<h[1-3][^>]*>\s*' . preg_quote( wp_strip_all_tags( $title ), '#' ) . '\s*</h[1-3]>\s*#iu', '', trim( $content ) );
 		$content = (string) preg_replace( "/^[ \t]+/m", '', $content );
+		// Separators saved by an older editor (a bare <hr/>) in today's markup, so the editor accepts them.
+		$content = (string) preg_replace( '#<!-- wp:separator -->\s*<hr\s*/?>\s*<!-- /wp:separator -->#', "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->", $content );
 		if ( ! has_blocks( $content ) ) {
 			$content = "<!-- wp:html -->\n" . $content . "\n<!-- /wp:html -->";
 		}

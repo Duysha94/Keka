@@ -105,7 +105,15 @@ final class Importer {
 				}
 				break;
 			case 'pages':
-				$pages = new Pages( fn( string $url ): int => $this->photo( array( 'url' => $url, 'file' => basename( $url ) ) ), fn( string $slug ): int => $this->collection_id( $slug ) );
+				$pages = new Pages(
+					fn( string $url ): int => $this->photo(
+						array(
+							'url'  => $url,
+							'file' => basename( $url ),
+						)
+					),
+					fn( string $slug ): int => $this->collection_id( $slug )
+				);
 				$pages->run();
 				$this->log = array_merge( $this->log, $pages->log );
 				break;
@@ -188,12 +196,20 @@ final class Importer {
 		if ( $url ) {
 			$id = attachment_url_to_postid( $url );
 			if ( ! $id && preg_match( '#/wp-content/uploads/(.+)$#', $url, $mm ) ) {
+				// The file as it is, as WordPress stores large originals (-scaled), and without a size suffix.
+				$file  = (string) preg_replace( '#\.webp$#', '', $mm[1] );
+				$plain = (string) preg_replace( '#-\d+x\d+(\.\w+)$#', '$1', $file );
 				$found = get_posts(
 					array(
 						'post_type'      => 'attachment',
 						'post_status'    => 'inherit',
-						'meta_key'       => '_wp_attached_file', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-off setup.
-						'meta_value'     => $mm[1], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one-off setup.
+						'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one-off setup.
+							array(
+								'key'     => '_wp_attached_file',
+								'value'   => array_values( array_unique( array( $file, $plain, (string) preg_replace( '#(\.\w+)$#', '-scaled$1', $plain ) ) ) ),
+								'compare' => 'IN',
+							),
+						),
 						'fields'         => 'ids',
 						'posts_per_page' => 1,
 					)
@@ -786,6 +802,8 @@ final class Importer {
 			add_option( 'keka_previous_theme', get_stylesheet(), '', false );
 		}
 		switch_theme( 'keka' );
+		// Let WordPress finish the switch now (it carries the previous theme's menus over), so the menus step comes after it.
+		check_theme_switched();
 		/* translators: %s: previous theme */
 		$this->log[] = sprintf( __( 'The KEKA theme is now active (the previous theme, %s, stays installed).', 'keka-core' ), (string) get_option( 'keka_previous_theme' ) );
 	}
@@ -805,8 +823,8 @@ final class Importer {
 			deactivate_plugins( $off );
 			update_option( 'keka_deactivated_plugins', array_values( array_unique( array_merge( $done, $off ) ) ), false );
 			foreach ( $off as $plugin ) {
-				$data        = get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin, false, false );
-				$this->log[] = sprintf( 'Switched off: %s.', $data['Name'] ? $data['Name'] : $plugin );
+				$data        = file_exists( WP_PLUGIN_DIR . '/' . $plugin ) ? get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin, false, false ) : array( 'Name' => '' );
+				$this->log[] = sprintf( 'Switched off: %s.', $data['Name'] ? $data['Name'] : dirname( $plugin ) );
 			}
 		} else {
 			$this->log[] = __( 'The previous theme\'s plugins are already off.', 'keka-core' );
@@ -817,7 +835,7 @@ final class Importer {
 	 * Fresh addresses and empty caches, so visitors see the new site at once.
 	 */
 	private function finish(): void {
-		flush_rewrite_rules( false );
+		Content::refresh_rewrites();
 		wp_cache_flush();
 		if ( function_exists( 'w3tc_flush_all' ) ) {
 			w3tc_flush_all();
@@ -855,7 +873,9 @@ final class Importer {
 			'primary' => array( 'KEKA main', $main ),
 			'footer'  => array( 'KEKA footer', $foot ),
 		) as $location => [ $name, $ids ] ) {
-			if ( ! empty( $locations[ $location ] ) && wp_get_nav_menu_object( $locations[ $location ] ) ) {
+			// The first time, the KEKA menus take their places (the previous theme's menus stay in Appearance → Menus);
+			// after that, whatever the owner chose is kept.
+			if ( get_option( 'keka_menus_done' ) && ! empty( $locations[ $location ] ) && wp_get_nav_menu_object( $locations[ $location ] ) ) {
 				$this->log[] = sprintf( 'Menu for "%s" already set.', $location );
 				continue;
 			}
@@ -879,6 +899,7 @@ final class Importer {
 			$this->log[]            = sprintf( 'Menu "%s" set.', $name );
 		}
 		set_theme_mod( 'nav_menu_locations', $locations );
+		update_option( 'keka_menus_done', 1, false );
 	}
 
 	/**
@@ -887,17 +908,6 @@ final class Importer {
 	 */
 	public static function restore(): void {
 		Pages::restore();
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		$plugins = array_filter( (array) get_option( 'keka_deactivated_plugins', array() ), static fn( $p ): bool => is_string( $p ) && file_exists( WP_PLUGIN_DIR . '/' . $p ) );
-		if ( $plugins ) {
-			activate_plugins( $plugins );
-		}
-		delete_option( 'keka_deactivated_plugins' );
-		$theme = (string) get_option( 'keka_previous_theme' );
-		if ( '' !== $theme && wp_get_theme( $theme )->exists() ) {
-			switch_theme( $theme );
-		}
-		delete_option( 'keka_previous_theme' );
 		foreach ( get_posts(
 			array(
 				'post_type'      => 'wpcf7_contact_form',
@@ -918,7 +928,21 @@ final class Importer {
 		}
 		delete_option( 'keka_old_wc_email' );
 		delete_option( 'keka_forms_done' );
+		delete_option( 'keka_menus_done' );
 		delete_option( 'keka_setup_finished' );
+		$theme = (string) get_option( 'keka_previous_theme' );
+		if ( '' !== $theme && wp_get_theme( $theme )->exists() ) {
+			switch_theme( $theme );
+			delete_option( 'keka_previous_theme' );
+		}
+		// Last, and silently: a plugin's own welcome redirect on activation must not cut the restore short.
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		foreach ( (array) get_option( 'keka_deactivated_plugins', array() ) as $plugin ) {
+			if ( is_string( $plugin ) && file_exists( WP_PLUGIN_DIR . '/' . $plugin ) && ! is_plugin_active( $plugin ) ) {
+				activate_plugin( $plugin, '', false, true );
+			}
+		}
+		delete_option( 'keka_deactivated_plugins' );
 		wp_cache_flush();
 	}
 }
