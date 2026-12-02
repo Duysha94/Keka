@@ -164,6 +164,13 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     await fp.context().close();
   }
   check('The footer is never trapped under the header', trapped.length === 0, trapped.join(' '));
+  const twice = [];
+  for (const path of ['/', '/about/', '/news/']) {
+    await g.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const n = await g.evaluate(() => document.querySelectorAll('form.notify, .notify-plugin').length);
+    if (n !== 1) twice.push(path + ' ' + n);
+  }
+  check('Each page offers the newsletter once: the page’s own, or else the footer’s', twice.length === 0, twice.join(' | '));
   const nojs = await (await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })).newPage();
   await nojs.goto(base + '/about/', { waitUntil: 'load' });
   check('Without the script every text and photograph is visible', await nojs.evaluate(() => [...document.querySelectorAll('.rv, .rv-line, .rv-up')].every(el => getComputedStyle(el).opacity === '1' && getComputedStyle(el).clipPath === 'none')));

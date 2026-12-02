@@ -240,6 +240,9 @@ function keka_social(): array {
  * @param string $id_prefix Unique prefix for the field ID.
  */
 function keka_newsletter_form( string $id_prefix ): void {
+	if ( 'foot' !== $id_prefix ) {
+		keka_signup_on_page( true );
+	}
 	$code = function_exists( 'keka_setting' ) ? (string) keka_setting( 'newsletter', '' ) : '';
 	if ( $code ) {
 		echo '<div class="notify-plugin">' . do_shortcode( $code ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shortcode output.
@@ -367,4 +370,18 @@ function keka_header_class(): string {
 		return 'top over';
 	}
 	return in_array( 'keka-dark-page', get_body_class(), true ) ? 'top dark' : 'top';
+}
+
+/**
+ * Whether the page itself already offers the sign-up (the black band, the Coming soon block): then the footer
+ * does not offer it a second time. The page is drawn before the footer, so the footer knows.
+ *
+ * @param bool $set Mark that the page has one.
+ */
+function keka_signup_on_page( bool $set = false ): bool {
+	static $on = false;
+	if ( $set ) {
+		$on = true;
+	}
+	return $on;
 }

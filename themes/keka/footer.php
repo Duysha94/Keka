@@ -1,6 +1,6 @@
 <?php
 /**
- * Footer, uncovered under the page: newsletter, links, the logo.
+ * Footer, uncovered under the page: newsletter (unless the page has just offered it), links, the logo.
  *
  * @package Keka
  */
@@ -8,12 +8,14 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <footer class="foot">
-	<div class="foot-grid">
-		<div class="news-l">
-			<p class="t-s"><?php keka_e( 'foot_news' ); ?></p>
-			<p><?php keka_e( 'foot_news_txt' ); ?></p>
-			<?php keka_newsletter_form( 'foot' ); ?>
-		</div>
+	<div class="foot-grid<?php echo keka_signup_on_page() ? ' no-news' : ''; ?>">
+		<?php if ( ! keka_signup_on_page() ) : ?>
+			<div class="news-l">
+				<p class="t-s"><?php keka_e( 'foot_news' ); ?></p>
+				<p><?php keka_e( 'foot_news_txt' ); ?></p>
+				<?php keka_newsletter_form( 'foot' ); ?>
+			</div>
+		<?php endif; ?>
 		<?php if ( keka_shop_on() && taxonomy_exists( 'product_cat' ) ) : ?>
 			<div>
 				<p class="t-s"><?php keka_e( 'foot_shop' ); ?></p>

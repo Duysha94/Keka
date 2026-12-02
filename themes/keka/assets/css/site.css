@@ -107,6 +107,8 @@ main { position: relative; z-index: 1; background: var(--paper); padding-bottom:
 .foot { position: relative; z-index: 0; padding: 64px var(--gr) calc(28px + env(safe-area-inset-bottom, 0px)) var(--gl); background: var(--paper); border-top: 1px solid var(--rule); }
 .foot-grid { display: grid; gap: 40px 24px; }
 @media (min-width: 900px) { .foot-grid { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); } }
+/* the page has just offered the sign-up: the links keep their places, the newsletter column stays empty */
+@media (min-width: 900px) { .foot-grid.no-news > :first-child { grid-column: 2; } }
 .foot ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
 .foot ul a { color: var(--soft); font-size: 13px; transition: color .3s; }
 .foot ul a:hover { color: var(--ink); }
