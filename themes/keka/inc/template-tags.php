@@ -338,3 +338,33 @@ function keka_collections_url(): string {
 	$archive = post_type_exists( 'keka_collection' ) ? get_post_type_archive_link( 'keka_collection' ) : false;
 	return $archive ? (string) $archive : home_url( '/' );
 }
+
+/**
+ * Whether this page opens with the full-screen film, so the header starts light over it from the first paint.
+ */
+function keka_opens_with_film(): bool {
+	if ( ! is_front_page() || ! is_page() ) {
+		return false;
+	}
+	$post = get_queried_object();
+	if ( ! $post instanceof WP_Post ) {
+		return false;
+	}
+	foreach ( parse_blocks( $post->post_content ) as $block ) {
+		if ( null === $block['blockName'] && '' === trim( (string) $block['innerHTML'] ) ) {
+			continue;
+		}
+		return 'keka/walk' === $block['blockName'];
+	}
+	return false;
+}
+
+/**
+ * The header's state on the first paint, so it never changes colour while the page loads.
+ */
+function keka_header_class(): string {
+	if ( keka_opens_with_film() ) {
+		return 'top over';
+	}
+	return in_array( 'keka-dark-page', get_body_class(), true ) ? 'top dark' : 'top';
+}

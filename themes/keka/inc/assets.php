@@ -73,8 +73,35 @@ add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 /**
  * Tell the stylesheet the theme script is on its way, so reveals may start hidden. Should the script never run
  * (blocked, delayed by an optimisation plugin, failed to load), the flag is taken back and everything shows.
+ * The opening curtain is decided here too, before anything is drawn: once a visit, never with reduced motion,
+ * so it is either there from the first paint or not at all.
  */
 function keka_script_flag(): void {
-	wp_print_inline_script_tag( "document.documentElement.classList.add('keka-js');addEventListener('load',function(){setTimeout(function(){if(!window.KEKA_ON)document.documentElement.classList.remove('keka-js');},1500);});" );
+	wp_print_inline_script_tag(
+		"(function(d){d.classList.add('keka-js');try{if(sessionStorage.getItem('keka-curtain')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('keka-seen');}catch(e){}"
+		. "addEventListener('load',function(){setTimeout(function(){if(!window.KEKA_ON)d.classList.remove('keka-js');},1500);});})(document.documentElement);"
+	);
 }
 add_action( 'wp_head', 'keka_script_flag', 1 );
+
+/**
+ * The film's still is asked for first, so the screen shows the film's own first frame from the first paint.
+ */
+function keka_preload_still(): void {
+	if ( ! function_exists( 'keka_setting' ) || ! keka_opens_with_film() ) {
+		return;
+	}
+	$desktop = (int) keka_setting( 'poster_desktop', 0 );
+	$mobile  = (int) keka_setting( 'poster_mobile', 0 );
+	$mobile  = $mobile && (int) keka_setting( 'film_mobile', 0 ) ? $mobile : $desktop;
+	foreach ( array(
+		array( $desktop, '(min-aspect-ratio: 20/21)' ),
+		array( $mobile, '(max-aspect-ratio: 20/21)' ),
+	) as [ $id, $media ] ) {
+		$url = $id ? wp_get_attachment_url( $id ) : '';
+		if ( $url ) {
+			printf( '<link rel="preload" as="image" href="%s" media="%s" fetchpriority="high">' . "\n", esc_url( $url ), esc_attr( $media ) );
+		}
+	}
+}
+add_action( 'wp_head', 'keka_preload_still', 2 );

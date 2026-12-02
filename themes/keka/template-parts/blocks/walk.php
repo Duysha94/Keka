@@ -44,8 +44,16 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 			<path class="rw-edge" d="" stroke="url(#<?php echo esc_attr( $keka_rw ); ?>-e)"/>
 		</svg>
 		<div class="backdrop" aria-hidden="true"><?php echo keka_logo( 'bd-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup built by the theme. ?></div>
-		<div class="film">
-			<video muted playsinline loop preload="metadata" poster="<?php echo esc_url( $keka_film['posterDesktop'] ); ?>" aria-label="<?php esc_attr_e( 'Runway film', 'keka' ); ?>"></video>
+		<?php
+		// The still under the film is the film's own first frame: it is on the screen from the first paint, and the
+		// film starts over it without a seam. The film is asked for while the page is still being read.
+		$keka_still   = (string) $keka_film['posterDesktop'];
+		$keka_still_m = $keka_film['mobile'] && $keka_film['posterMobile'] ? (string) $keka_film['posterMobile'] : $keka_still;
+		$keka_style   = ( $keka_still ? '--still:url("' . esc_url( $keka_still ) . '");' : '' ) . ( $keka_still_m ? '--still-m:url("' . esc_url( $keka_still_m ) . '");' : '' );
+		?>
+		<div class="film"<?php echo $keka_style ? ' style="' . esc_attr( $keka_style ) . '"' : ''; ?>>
+			<video muted playsinline loop preload="auto" data-d="<?php echo esc_url( $keka_film['desktop'] ); ?>" data-m="<?php echo esc_url( $keka_film['mobile'] ); ?>" aria-label="<?php esc_attr_e( 'Runway film', 'keka' ); ?>"></video>
+			<?php wp_print_inline_script_tag( "(function(v){var m=v.getAttribute('data-m'),k=m&&innerHeight>innerWidth*1.05?'mobile':'desktop',s=k==='mobile'?m:v.getAttribute('data-d');v.setAttribute('data-k',k);if(!s)return;try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)v.autoplay=true;}catch(e){}v.src=s;})(document.currentScript.previousElementSibling);" ); ?>
 			<button type="button" class="film-btn" aria-pressed="false"><?php keka_e( 'pause' ); ?></button>
 		</div>
 		<div class="intro">

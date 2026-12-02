@@ -1118,10 +1118,10 @@
   }
  ],
  "film": {
-  "desktop": "film/lineup-desktop.mp4",
-  "mobile": "film/lineup-mobile.mp4",
-  "posterDesktop": "film/lineup-desktop.jpg",
-  "posterMobile": "film/lineup-mobile.jpg"
+  "desktop": "film/keka-film-1080.mp4",
+  "mobile": "film/keka-film-vertical.mp4",
+  "posterDesktop": "film/keka-film-1080.jpg",
+  "posterMobile": "film/keka-film-vertical.jpg"
  },
  "photos": {
   "photo-229": {

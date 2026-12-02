@@ -33,6 +33,7 @@ final class Plugin {
 			Admin\Fields::register();
 			Admin\Setup::register();
 			Admin\Texts::register();
+			Setup\Upgrade::register();
 		}
 		Setup\Rest::register();
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {

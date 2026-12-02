@@ -117,6 +117,16 @@
   }
   const footMark = $('.foot-mark'), foot = $('.foot');
   if (footMark && main) onScroll.push(() => { const rev = clamp((innerHeight - main.getBoundingClientRect().bottom) / foot.offsetHeight, 0, 1); footMark.style.setProperty('--rev', (RM ? 1 : rev).toFixed(3)); });
+  // The footer is uncovered from under the page only when all of it fits below the header; the mark gives way
+  // first. Otherwise it scrolls with the page, so nothing in it is ever hidden behind the header.
+  const footLogo = footMark && $('svg', footMark);
+  if (foot && footLogo) onLayout.push(() => {
+    foot.classList.remove('stick'); footMark.style.removeProperty('--fh');
+    const avail = innerHeight - Math.max(0, top ? top.getBoundingClientRect().bottom : 0) - 4, over = foot.offsetHeight - avail;
+    const h = footLogo.getBoundingClientRect().height;
+    if (over > 0 && h - over >= 72) footMark.style.setProperty('--fh', Math.floor(h - over) + 'px');
+    if (over <= 0 || h - over >= 72) foot.classList.add('stick');
+  });
 
   // ------------------------------------------------------------ dialogs
   function Dlg(el) {
@@ -277,21 +287,34 @@
   });
 
   // ------------------------------------------------------------ the film, then the line-up
+  let filmIsReady = () => {};
+  const filmReady = new Promise(r => { filmIsReady = r; });
   const walk = $('.walk');
   if (walk) walkScene(walk, json('.keka-walk-data') || { looks: [], film: {} });
+  else filmIsReady();
   function walkScene(walk, data) {
     const stage = $('.stage', walk), film = $('.film', walk), video = $('video', film), intro = $('.intro', walk);
     const looks = data.looks || [], N = looks.length, INTRO = 1, STEP = .72, TAIL = .35;
     const fbtn = $('.film-btn', film);
-    let wantFilm = !RM, filmKind = '';
+    // The page asked for the film while it was being read (video[data-k]); here it only changes when the screen
+    // turns. The film shows itself once its first frame is really drawn, over the same frame as a still.
+    let wantFilm = !RM, filmKind = video.dataset.k || '';
+    const shown = () => { if (!film.classList.contains('live')) film.classList.add('live'); filmIsReady(); };
+    const onFrame = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(shown) : shown());
+    video.addEventListener('playing', onFrame);
+    video.addEventListener('timeupdate', () => { if (video.currentTime > 0) shown(); });
+    video.addEventListener('loadeddata', () => { if (!wantFilm) shown(); });
+    video.addEventListener('error', filmIsReady);
+    if (!video.paused && video.readyState > 2) onFrame();
+    else if (!wantFilm && video.readyState > 1) shown();
     const pickFilm = () => {
       const k = innerHeight > innerWidth * 1.05 && data.film.mobile ? 'mobile' : 'desktop';
       if (k !== filmKind) {
         filmKind = k;
-        const src = k === 'mobile' ? data.film.mobile : data.film.desktop, poster = k === 'mobile' ? (data.film.posterMobile || data.film.posterDesktop) : data.film.posterDesktop;
-        if (poster) video.poster = poster;
+        const src = k === 'mobile' ? data.film.mobile : data.film.desktop;
         if (src) { video.src = src; video.preload = 'auto'; }
       }
+      if (!video.getAttribute('src')) filmIsReady();
       syncFilm();
     };
     let filmGone = false;
@@ -625,11 +648,19 @@
   }
 
   // ------------------------------------------------------------ the opening curtain, once per visit
+  // It is in the page from the first paint (the head already decided whether it shows). It lifts once the logo
+  // has drawn and the film is running underneath, so the first thing seen is the film already moving; it never
+  // waits longer than the stylesheet's own limit.
   const curtain = $('.curtain');
   if (curtain) {
-    let seen = false; try { seen = sessionStorage.getItem('keka-curtain') === '1'; sessionStorage.setItem('keka-curtain', '1'); } catch (e) { seen = false; }
-    if (K.curtain && !RM && !seen) { curtain.hidden = false; setTimeout(() => curtain.classList.add('out'), 1500); setTimeout(() => curtain.remove(), 2600); }
-    else curtain.remove();
+    if (document.documentElement.classList.contains('keka-seen')) curtain.remove();
+    else {
+      try { sessionStorage.setItem('keka-curtain', '1'); } catch (e) { /* private mode: it shows each time */ }
+      let up = false;
+      const lift = () => { if (up) return; up = true; curtain.classList.add('out'); setTimeout(() => curtain.remove(), 1100); };
+      filmReady.then(() => setTimeout(lift, Math.max(0, 1700 - performance.now())));
+      setTimeout(lift, Math.max(0, 3300 - performance.now()));
+    }
   }
 
   // ------------------------------------------------------------ start

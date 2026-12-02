@@ -20,8 +20,5 @@ get_header();
 	endwhile;
 	?>
 </main>
-<?php if ( function_exists( 'keka_setting' ) && keka_setting( 'curtain', true ) ) : ?>
-	<div class="curtain" aria-hidden="true" hidden><div class="cm"><?php echo keka_logo( 'curtain-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own SVG. ?></div><div class="cl"></div></div>
-<?php endif; ?>
 <?php
 get_footer();

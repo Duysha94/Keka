@@ -249,6 +249,16 @@ final class Importer {
 	 * @param int    $parent_id Post to attach to.
 	 */
 	private function bundled( string $rel, int $parent_id = 0 ): int {
+		return $this->media( $rel, $parent_id );
+	}
+
+	/**
+	 * A file shipped with the plugin, in the media library (added once, found again after).
+	 *
+	 * @param string $rel       Path under data/media.
+	 * @param int    $parent_id Post to attach to.
+	 */
+	public function media( string $rel, int $parent_id = 0 ): int {
 		$key = 'keka-core/' . $rel;
 		$id  = $this->seeded( $key );
 		return $id ? $id : $this->sideload( path( 'data/media/' . $rel ), '', $key, $parent_id );

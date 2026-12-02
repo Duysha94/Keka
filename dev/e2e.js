@@ -114,6 +114,12 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   await g.goto(base + '/');
   check('Guest: no bag in the header', (await g.locator('.bag-btn').count()) === 0);
   check('The header shows the KEKA logo', (await g.locator('.top .mark svg.mark-logo').count()) === 1);
+  // the first seconds: nothing changes colour or pops in; the film runs over its own first frame
+  const homeHtml = await (await g.request.get(base + '/')).text();
+  check('Home: the header starts light over the film, the curtain is there from the first paint', /<header class="top over"/.test(homeHtml) && /<div class="curtain" aria-hidden="true">/.test(homeHtml) && homeHtml.indexOf('class="curtain"') < homeHtml.indexOf('<header'));
+  check('Home: the film starts over its own still, no other picture in its place', /class="film" style="--still:url/.test(homeHtml) && !/<video[^>]*poster=/.test(homeHtml));
+  const filmRuns = await g.waitForFunction(() => document.querySelector('.film.live') && !document.querySelector('.film video').paused && !document.querySelector('.curtain'), null, { timeout: 9000 }).then(() => true, () => false);
+  check('Home: the film plays and the curtain lifts over it', filmRuns);
   check('Guest: the home page shows the pieces, Coming soon in place of prices', (await g.locator('.rail .pcard').count()) > 0 && (await g.locator('.rail .pcard-soon').count()) === (await g.locator('.rail .pcard').count()) && (await g.locator('.cats li').count()) > 0);
   check('Guest: no prices and nothing to add on the home page', (await g.locator('.woocommerce-Price-amount, .pcard-add').count()) === 0);
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -149,6 +155,15 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     }
   }
   check('A jump to the bottom shows everything at once, nothing passed stays hidden', late.length === 0, late.join(' | '));
+  // the footer: all of it fits under the header when it is uncovered from under the page, or it scrolls normally
+  const trapped = [];
+  for (const [vw, vh] of [[1536, 730], [1366, 657], [1280, 600], [390, 844], [844, 390]]) {
+    const fp = await (await b.newContext({ viewport: { width: vw, height: vh } })).newPage();
+    await fp.goto(base + '/news/', { waitUntil: 'load' }); await fp.keyboard.press('End'); await fp.waitForTimeout(500);
+    if (!(await fp.evaluate(() => { const f = document.querySelector('.foot'), hb = document.querySelector('.top').getBoundingClientRect().bottom; return getComputedStyle(f).position !== 'sticky' || f.getBoundingClientRect().top >= hb - 1; }))) trapped.push(vw + 'x' + vh);
+    await fp.context().close();
+  }
+  check('The footer is never trapped under the header', trapped.length === 0, trapped.join(' '));
   const nojs = await (await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })).newPage();
   await nojs.goto(base + '/about/', { waitUntil: 'load' });
   check('Without the script every text and photograph is visible', await nojs.evaluate(() => [...document.querySelectorAll('.rv, .rv-line, .rv-up')].every(el => getComputedStyle(el).opacity === '1' && getComputedStyle(el).clipPath === 'none')));
@@ -176,6 +191,7 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     check('Old /lookbook/ address leads to the collection', /\/collections\/keka-ss24\/$/.test(g.url()), g.url());
     await g.goto(base + '/lookbooks/');
     check('Old Lookbooks page leads to Collections', /\/collections\/$/.test(g.url()), g.url());
+    check('After the update the home film is the light H.264 copy, with its first frame as the still', /data-d="[^"]*keka-film-1080(-\d+)?\.mp4"/.test(homeHtml) && /data-m="[^"]*keka-film-vertical(-\d+)?\.mp4"/.test(homeHtml) && /--still:url\(&quot;[^&]*keka-film-1080(-\d+)?\.jpg/.test(homeHtml));
   }
 
   await b.close();

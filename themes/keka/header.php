@@ -15,8 +15,11 @@ defined( 'ABSPATH' ) || exit;
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
+<?php if ( is_front_page() && 'page' === get_option( 'show_on_front' ) && function_exists( 'keka_setting' ) && keka_setting( 'curtain', true ) ) : ?>
+	<div class="curtain" aria-hidden="true"><div class="cm"><?php echo keka_logo( 'curtain-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own SVG. ?></div><div class="cl"></div></div>
+<?php endif; ?>
 <a class="skip" href="#content"><?php esc_html_e( 'Skip to content', 'keka' ); ?></a>
-<header class="top">
+<header class="<?php echo esc_attr( keka_header_class() ); ?>">
 	<nav class="nav" aria-label="<?php esc_attr_e( 'Main', 'keka' ); ?>">
 		<?php
 		wp_nav_menu(
