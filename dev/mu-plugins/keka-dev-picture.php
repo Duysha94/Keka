@@ -16,7 +16,8 @@ add_action(
 			static function ( string $html ): string {
 				return (string) preg_replace_callback(
 					'#<img\b[^>]*\bsrcset="([^"]+)"[^>]*>#i',
-					static fn( array $m ): string => '<picture><source srcset="' . $m[1] . '" type="image/webp">' . $m[0] . '</picture>',
+					// EWWW copies the sizes to its source; without them a browser takes files for the full width.
+					static fn( array $m ): string => '<picture><source srcset="' . $m[1] . '"' . ( preg_match( '#\bsizes="([^"]+)"#', $m[0], $z ) ? " sizes='" . $z[1] . "'" : '' ) . ' type="image/webp">' . $m[0] . '</picture>',
 					$html
 				);
 			}

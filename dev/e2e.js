@@ -8,10 +8,10 @@ const out = process.argv[2] || '';
 const results = [];
 const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', name, note]); };
 
-(async () => {
-  const b = await chromium.launch();
+// The owner's half: admin, editor, the shop and the bag. The guest's half runs beside it.
+async function owner(b) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -24,7 +24,7 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
 
   // KEKA → Setup and Settings
   await p.goto(base + '/wp-admin/admin.php?page=keka', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 11);
+  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 12);
   await p.click('.keka-run-one[data-step="looks"]');
   await p.waitForFunction(() => /Done\./.test(document.querySelector('.keka-log').textContent), null, { timeout: 60000 });
   check('Setup step runs from the screen', /already there/.test(await p.textContent('.keka-log')));
@@ -106,7 +106,20 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   check('A size goes to the bag from the line-up', true);
   check('No script errors on the home page', errors.length === 0, errors.join(' | '));
 
-  // a guest sees no shop while it is closed
+  // a page from the cache carries an old key: the first try is refused, the bag asks again by itself
+  let refused = 0;
+  await p.route('**/cart/add-item*', r => (refused++ ? r.continue() : r.continue({ headers: { ...r.request().headers(), nonce: '0000000000' } })));
+  const bagBefore = +(await p.textContent('.bag-n'));
+  await p.goto(base + '/product/belted-trench/', { waitUntil: 'load' });
+  await p.locator('.keka-cart .size input:not(:disabled)').first().check({ force: true }); await p.click('.js-add');
+  await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 15000 }).catch(() => {});
+  check('An old key from a cached page does not stop the bag', refused === 2 && +(await p.textContent('.bag-n')) === bagBefore + 1, 'asked ' + refused + ' times');
+  await p.unroute('**/cart/add-item*');
+  await ctx.close();
+}
+
+// The visitor's half: no shop while it is closed, the first seconds, scrolling, screens of every size.
+async function visitor(b) {
   const guest = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const g = await guest.newPage();
   const gerr = [];
@@ -120,6 +133,16 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
   check('Home: the film starts over its own still, no other picture in its place', /class="film" style="--still:url/.test(homeHtml) && !/<video[^>]*poster=/.test(homeHtml));
   const filmRuns = await g.waitForFunction(() => document.querySelector('.film.live') && !document.querySelector('.film video').paused && !document.querySelector('.curtain'), null, { timeout: 9000 }).then(() => true, () => false);
   check('Home: the film plays and the curtain lifts over it', filmRuns);
+  // the film's own controls can be reached with a pointer, on a computer and on a phone
+  const hit = sel => { const r = document.querySelector(sel).getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest(sel)); };
+  const reach = [await g.evaluate(hit, '.film-btn'), await g.evaluate(hit, '.intro .link')];
+  await g.click('.film-btn'); await g.waitForTimeout(200);
+  reach.push(await g.evaluate(() => document.querySelector('.film video').paused)); await g.click('.film-btn');
+  await g.click('.intro .link'); await g.waitForURL(/\/collections\//, { timeout: 15000 }).catch(() => {}); reach.push(/\/collections\/.+/.test(g.url()));
+  check('The film can be paused and its link opens the collection', reach.every(Boolean), reach.join(' '));
+  await g.goto(base + '/', { waitUntil: 'load' });
+  const own = await g.evaluate(() => [...document.scripts].map(x => x.src).filter(Boolean).map(x => new URL(x)).filter(u => u.host === location.host).map(u => u.pathname.split('/').pop()));
+  check('Home: a guest gets the theme script and no scripts of the closed shop', own.some(f => /^site(\.min)?\.js$/.test(f)) && !own.some(f => /jquery|blockUI|add-to-cart|ddslick|sgb/i.test(f)), own.join(' '));
   check('Guest: the home page shows the pieces, Coming soon in place of prices', (await g.locator('.rail .pcard').count()) > 0 && (await g.locator('.rail .pcard-soon').count()) === (await g.locator('.rail .pcard').count()) && (await g.locator('.cats li').count()) > 0);
   check('Guest: no prices and nothing to add on the home page', (await g.locator('.woocommerce-Price-amount, .pcard-add').count()) === 0);
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -129,6 +152,23 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(path);
   }
   check('Phone: no page is wider than the screen', wide.length === 0, wide.join(' '));
+  // a tablet standing up: the model does not cover the buttons of the line-up
+  const tab = await (await b.newContext({ viewport: { width: 834, height: 1112 } })).newPage();
+  await tab.goto(base + '/', { waitUntil: 'load' }); await tab.evaluate(() => scrollTo(0, innerHeight * 1.8)); await tab.waitForTimeout(1500);
+  check('Tablet: Previous and Next of the line-up are not covered', await tab.evaluate(hit, '.look .js-next') && await tab.evaluate(hit, '.look .js-prev'));
+  await tab.context().close();
+  // one title a page
+  const titles = [];
+  for (const path of ['/', '/about/', '/news/', '/collections/', '/contact/', '/shop/', '/terms-conditions/', '/cookie-policy/', '/disclaimer/', '/privacy-policy/']) {
+    const res = await g.request.get(base + path); if (res.status() !== 200) continue;
+    const n = ((await res.text()).match(/<h1[\s>]/g) || []).length; if (n !== 1) titles.push(path + ' ' + n);
+  }
+  check('Every page has one first-level title', titles.length === 0, titles.join(', '));
+  // a photograph is fetched once, however fast its loading starts
+  const once = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true })).newPage(); const got = new Map();
+  once.on('request', r => { if (r.resourceType() === 'image' && /uploads/.test(r.url())) { const k = r.url().split('/').pop().replace(/(-scaled)?(-\d+x\d+)?\.\w+(\.webp)?$/, ''); got.set(k, (got.get(k) || 0) + 1); } });
+  for (const path of ['/collections/', '/collections/keka-ss24/']) { await once.goto(base + path, { waitUntil: 'load' }); await once.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } }); await once.waitForTimeout(700); const dup = [...got.values()].filter(n => n > (path === '/collections/' ? 2 : 1)).length; check('Photographs are fetched once: ' + path, dup === 0, dup + ' twice of ' + got.size); got.clear(); }
+  await once.context().close();
   // the film is gone once the line-up has begun
   const walkTop = await g.evaluate(() => document.querySelector('.walk').offsetTop);
   await g.evaluate(v => scrollTo(0, v), walkTop + 900 * 1.3); await g.waitForTimeout(1200);
@@ -201,6 +241,11 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
     check('After the update the home film is the light H.264 copy, with its first frame as the still', /data-d="[^"]*keka-film-1080(-\d+)?\.mp4"/.test(homeHtml) && /data-m="[^"]*keka-film-vertical(-\d+)?\.mp4"/.test(homeHtml) && /--still:url\(&quot;[^&]*keka-film-1080(-\d+)?\.jpg/.test(homeHtml));
   }
 
+}
+
+(async () => {
+  const b = await chromium.launch();
+  await Promise.all([owner(b), visitor(b)]);
   await b.close();
   for (const [s, n, note] of results) console.log(`${s}  ${n}${note ? '  (' + note + ')' : ''}`);
   process.exit(results.some(r => r[0] === 'FAIL') ? 1 : 0);

@@ -8,6 +8,8 @@ if [ -n "$(git status --porcelain -- themes/keka plugins/keka-core)" ]; then
   echo "themes/keka or plugins/keka-core has uncommitted changes; commit them first." >&2
   exit 1
 fi
+# The compressed styles and script must be the ones made from the sources (npm ci, then npm run build).
+node dev/assets.mjs --check
 THEME_V="$(sed -n 's/^Version:[[:space:]]*//p' themes/keka/style.css | head -1)"
 PLUGIN_V="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' plugins/keka-core/keka-core.php | head -1)"
 CONST_V="$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" plugins/keka-core/keka-core.php)"

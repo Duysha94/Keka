@@ -1,0 +1,5 @@
+{
+  "extends": "stylelint-config-recommended",
+  "ignoreFiles": ["**/*.min.css"],
+  "rules": { "no-descending-specificity": null }
+}
