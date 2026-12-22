@@ -154,7 +154,9 @@ async function visitor(b) {
   check('Phone: no page is wider than the screen', wide.length === 0, wide.join(' '));
   // a tablet standing up: the model does not cover the buttons of the line-up
   const tab = await (await b.newContext({ viewport: { width: 834, height: 1112 } })).newPage();
-  await tab.goto(base + '/', { waitUntil: 'load' }); await tab.evaluate(() => scrollTo(0, innerHeight * 1.8)); await tab.waitForTimeout(1500);
+  await tab.goto(base + '/', { waitUntil: 'load' });
+  await tab.waitForFunction(() => { const c = document.querySelector('.curtain'); return !c || getComputedStyle(c).display === 'none' || c.getBoundingClientRect().bottom <= 0; }, null, { timeout: 8000 });
+  await tab.evaluate(() => scrollTo(0, innerHeight * 1.8)); await tab.waitForTimeout(1500);
   check('Tablet: Previous and Next of the line-up are not covered', await tab.evaluate(hit, '.look .js-next') && await tab.evaluate(hit, '.look .js-prev'));
   await tab.context().close();
   // one title a page
