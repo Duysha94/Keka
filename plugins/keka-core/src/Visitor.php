@@ -4,7 +4,7 @@
  *
  * Behind Cloudflare every connection comes from a Cloudflare address, so a limit "per address" would be one limit for
  * everybody. Cloudflare names the visitor in CF-Connecting-IP; the header is believed only when the connection
- * really comes from Cloudflare (or from the server's own proxy), because anyone else could write anything there.
+ * really comes from Cloudflare, because anyone else could write anything there.
  *
  * @package Keka\Core
  */
@@ -48,23 +48,54 @@ final class Visitor {
 
 	/**
 	 * The visitor's address.
+	 *
+	 * The server's own proxy (a private address) proves nothing about who stands behind it: what counts is the
+	 * address that proxy saw and wrote down itself, the last public one in X-Forwarded-For.
 	 */
 	public static function ip(): string {
-		$peer  = sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) );
-		$named = sanitize_text_field( wp_unslash( (string) ( $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '' ) ) );
-		if ( false === filter_var( $named, FILTER_VALIDATE_IP ) ) {
-			return $peer;
+		$seen = self::header( 'REMOTE_ADDR' );
+		if ( '' !== $seen && ! self::is_public( $seen ) ) {
+			$passed = array_reverse( array_map( 'trim', explode( ',', self::header( 'HTTP_X_FORWARDED_FOR' ) ) ) );
+			$passed = array_filter( array( ...$passed, self::header( 'HTTP_X_REAL_IP' ) ), array( self::class, 'is_public' ) );
+			$seen   = $passed ? (string) reset( $passed ) : $seen;
 		}
-		$inside = false === filter_var( $peer, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
-		if ( $inside ) {
-			return $named;
+		$named = self::header( 'HTTP_CF_CONNECTING_IP' );
+		return false !== filter_var( $named, FILTER_VALIDATE_IP ) && self::is_cloudflare( $seen ) ? $named : $seen;
+	}
+
+	/**
+	 * One value of the request.
+	 *
+	 * @param string $key Key in $_SERVER.
+	 */
+	private static function header( string $key ): string {
+		return isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ? sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ) : '';
+	}
+
+	/**
+	 * Whether this is a public internet address.
+	 *
+	 * @param string $ip Address.
+	 */
+	private static function is_public( string $ip ): bool {
+		return false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	/**
+	 * Whether the address is Cloudflare's.
+	 *
+	 * @param string $ip Address.
+	 */
+	private static function is_cloudflare( string $ip ): bool {
+		if ( ! self::is_public( $ip ) ) {
+			return false;
 		}
 		foreach ( self::CLOUDFLARE as $network ) {
-			if ( self::within( $peer, $network ) ) {
-				return $named;
+			if ( self::within( $ip, $network ) ) {
+				return true;
 			}
 		}
-		return $peer;
+		return false;
 	}
 
 	/**

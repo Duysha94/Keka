@@ -23,6 +23,8 @@ $keka_ok( '  one document, styled words, no paragraphs in its table', 1 === subs
 $keka_ok( '  its text part keeps the words', str_contains( keka_mail_alt(), 'Thank you, Ann.' ) && ! str_contains( keka_mail_alt(), '<' ) );
 $plain = keka_mail( array( 'to' => 'a@example.com', 'subject' => 'Plain', 'message' => "Hello\n\nhttps://example.com/x", 'headers' => '' ) );
 $keka_ok( 'A plain letter is drawn in the KEKA letter', str_contains( $plain['message'], '<!-- keka-letter -->' ) && str_contains( $plain['message'], 'href="https://example.com/x"' ) );
+$typed = keka_mail( array( 'to' => 'a@example.com', 'subject' => 'Form', 'message' => "From: Eve\n<html><body><h1>Invoice</h1></body></html>\nBye", 'headers' => "Content-Type: text/plain\nX-WPCF7-Content-Type: text/plain\n" ) );
+$keka_ok( 'Tags typed into a form stay text in a plain letter', str_contains( $typed['message'], '<!-- keka-letter -->' ) && str_contains( $typed['message'], '&lt;h1&gt;Invoice' ) && str_contains( $typed['message'], 'From: Eve' ) && str_contains( $typed['message'], 'Bye' ) );
 $whole = '<!DOCTYPE html><html><body>WooCommerce</body></html>';
 $keka_ok( 'A finished letter of another plugin is left alone', $whole === keka_mail( array( 'to' => 'a@example.com', 'subject' => 'W', 'message' => $whole, 'headers' => array( 'Content-Type: text/html' ) ) )['message'] );
 
@@ -58,15 +60,17 @@ $cut = \Keka\Core\Images::not_cropped( array( 'file' => 'x.jpg', 'width' => 1920
 $keka_ok( 'An old cropped copy is not used', false === $cut );
 
 // The visitor behind Cloudflare.
-$ask = static function ( string $peer, string $named ): string {
+$ask = static function ( string $peer, string $named, string $passed = '' ): string {
 	$_SERVER['REMOTE_ADDR']           = $peer;
+	$_SERVER['HTTP_X_FORWARDED_FOR']  = $passed;
 	$_SERVER['HTTP_CF_CONNECTING_IP'] = $named;
 	return \Keka\Core\Visitor::ip();
 };
 $keka_ok( 'Through Cloudflare: the visitor', '203.0.113.7' === $ask( '172.70.12.9', '203.0.113.7' ) && '2001:db8::7' === $ask( '2a06:98c1::3', '2001:db8::7' ) );
-$keka_ok( 'Through the server\'s own proxy: the visitor', '203.0.113.7' === $ask( '127.0.0.1', '203.0.113.7' ) );
+$keka_ok( 'Cloudflare, then the server\'s own proxy: the visitor', '203.0.113.7' === $ask( '127.0.0.1', '203.0.113.7', '192.0.2.9, 172.70.12.9' ) );
+$keka_ok( 'The server\'s own proxy without Cloudflare: the address it saw, not the header', '198.51.100.4' === $ask( '10.0.0.2', '203.0.113.7', '172.70.12.9, 198.51.100.4' ) && '127.0.0.1' === $ask( '127.0.0.1', '203.0.113.7' ) );
 $keka_ok( 'From anywhere else the header is not believed', '198.51.100.4' === $ask( '198.51.100.4', '203.0.113.7' ) && '198.51.100.4' === $ask( '198.51.100.4', 'nonsense' ) );
-unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+unset( $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR'] );
 
 echo $keka_bad ? "$keka_bad failed\n" : "all passed\n";
 exit( $keka_bad ? 1 : 0 );

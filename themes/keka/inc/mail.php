@@ -133,11 +133,13 @@ function keka_mail( array $atts ): array {
 	$joined  = implode( "\n", $lines );
 	keka_mail_alt( '' );
 	// Contact Form 7 wraps an HTML letter in a bare document of its own: the words are taken out of it, and the
-	// paragraphs it puts inside table cells are dropped, so the letter can be drawn like the others.
-	if ( str_contains( $joined, 'X-WPCF7-Content-Type' ) && preg_match( '#<body[^>]*>(.*)</body>#is', $message, $m ) ) {
+	// paragraphs it puts inside table cells are dropped, so the letter can be drawn like the others. Only its HTML
+	// letters: in a plain one any tags are what the visitor typed, and stay plain text.
+	$cf7 = preg_match( '#^x-wpcf7-content-type:\s*text/(html|plain)#im', $joined, $type ) ? strtolower( $type[1] ) : '';
+	if ( 'html' === $cf7 && preg_match( '#^\s*<!doctype html>.*?<body[^>]*>(.*)</body>\s*</html>\s*$#is', $message, $m ) ) {
 		$message = trim( (string) preg_replace( array( '#(<t[hd][^>]*>)\s*<p>\s*#i', '#\s*</p>\s*(</t[hd]>)#i', '#\s+(</(?:p|h[1-6])>)#i' ), '$1', $m[1] ) );
 	}
-	if ( '' === trim( $message ) || preg_match( '#<html|<!doctype|<body#i', $message ) || preg_match( '#content-type:\s*multipart#i', $joined ) ) {
+	if ( '' === trim( $message ) || ( 'plain' !== $cf7 && preg_match( '#<html|<!doctype|<body#i', $message ) ) || preg_match( '#content-type:\s*multipart#i', $joined ) ) {
 		return $atts;
 	}
 	/**
