@@ -58,13 +58,14 @@ final class Upgrade {
 			}
 			$done[] = 'film-2026-12';
 		}
-		if ( ! in_array( 'photos-2026-12', $done, true ) ) {
-			// Before this version the small admin copy did not exist and large photographs were cut to a square.
+		if ( ! in_array( 'sizes-2026-12', $done, true ) ) {
+			// Version 1.3.0 made a small copy of every photograph in the background: nothing of that is left.
+			wp_clear_scheduled_hook( 'keka_photo_sizes' );
+			delete_option( 'keka_photo_sizes_after' );
 			if ( Images::settings() ) {
-				$notes[] = __( 'KEKA: photographs are no longer cropped, and the media library gets a small copy of every photograph (made in the background; nothing to do). KEKA → Setup shows how far it is.', 'keka-core' );
+				$notes[] = __( 'KEKA: photographs are no longer cropped. WordPress makes its standard sizes of a new photograph and nothing else; the theme and the plugin make no copies. Settings → Media shows the sizes.', 'keka-core' );
 			}
-			Images::schedule();
-			$done[] = 'photos-2026-12';
+			$done[] = 'sizes-2026-12';
 		}
 		update_option( self::DONE, $done, false );
 		update_option( 'keka_core_version', VERSION, false );

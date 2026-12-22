@@ -31,7 +31,10 @@ $keka_ok( 'A finished letter of another plugin is left alone', $whole === keka_m
 // Photographs.
 $sizes = wp_get_registered_image_subsizes();
 $crop  = array_keys( array_filter( $sizes, static fn( array $s ): bool => (bool) $s['crop'] ) );
-$keka_ok( 'No registered size crops', ! $crop, implode( ', ', $crop ) );
+$keka_ok( 'No size that is made crops', ! $crop, implode( ', ', $crop ) );
+$std = array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048' );
+$keka_ok( 'Only the sizes of WordPress itself are made', ! array_diff( array_keys( $sizes ), $std ) && 150 === $sizes['thumbnail']['width'] && 300 === $sizes['medium']['width'] && 768 === $sizes['medium_large']['width'] && 1024 === $sizes['large']['width'], implode( ', ', array_keys( $sizes ) ) );
+$keka_ok( 'No background job makes copies', ! wp_next_scheduled( 'keka_photo_sizes' ) && ! has_action( 'keka_photo_sizes' ) );
 $keka_ok( 'No size crops, whatever asks for it', false === apply_filters( 'intermediate_image_sizes_advanced', array( 'x' => array( 'width' => 500, 'height' => 500, 'crop' => true ) ), array(), 0 )['x']['crop'] );
 require_once ABSPATH . 'wp-admin/includes/image.php';
 require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -45,7 +48,15 @@ foreach ( array( 'standing' => array( 3000, 4500 ), 'lying' => array( 4500, 3000
 	$meta  = wp_get_attachment_metadata( $id );
 	$files = array_unique( array_merge( array( basename( $meta['file'] ), $meta['original_image'] ?? '' ), array_column( $meta['sizes'], 'file' ) ) );
 	$bent  = array_filter( $meta['sizes'], static fn( array $s ): bool => abs( ( $s['width'] / $s['height'] ) / ( $w / $h ) - 1 ) > 0.02 );
-	$keka_ok( "One upload, $way: at most 6 files, none cropped", count( $files ) <= 6 && ! $bent && isset( $meta['sizes']['medium'] ), count( $files ) . ': ' . implode( ' ', $files ) );
+	$disk  = glob( dirname( (string) get_attached_file( $id ) ) . "/keka-check-$way*" );
+	$keka_ok( "One upload, $way: WordPress's standard copies only, none cropped", ! array_diff( array_keys( $meta['sizes'] ), $std ) && count( $files ) === count( $disk ) && count( $files ) <= 8 && ! $bent, count( $files ) . ': ' . implode( ' ', $files ) );
+	foreach ( array( 'woocommerce_thumbnail', 'woocommerce_single', 'woocommerce_gallery_thumbnail', 'mailpoet_newsletter_max' ) as $other ) {
+		if ( has_image_size( $other ) ) {
+			$got = wp_get_attachment_image_src( $id, $other );
+			$keka_ok( "  $other is answered with one of them", in_array( basename( $got[0] ), $files, true ) && abs( $got[1] / $got[2] / ( $w / $h ) - 1 ) < 0.02 && $got[1] < 2000, basename( $got[0] ) );
+		}
+	}
+	$keka_ok( '  and nothing was made for it', glob( dirname( (string) get_attached_file( $id ) ) . "/keka-check-$way*" ) === $disk );
 	wp_delete_attachment( $id, true );
 }
 $cut = \Keka\Core\Images::not_cropped( array( 'file' => 'x.jpg', 'width' => 1920, 'height' => 1707 ), ( static function (): int {
@@ -58,6 +69,24 @@ $cut = \Keka\Core\Images::not_cropped( array( 'file' => 'x.jpg', 'width' => 1920
 	return 0;
 } )() );
 $keka_ok( 'An old cropped copy is not used', false === $cut );
+// A photograph from before: no small size of today, but a whole 200 px and a 700 px copy, and a cropped 768.
+$old = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'keka-check', 'post_status' => 'inherit' ), '2020/01/keka-check-old.jpg' );
+wp_update_attachment_metadata(
+	$old,
+	array(
+		'width'  => 1707,
+		'height' => 2560,
+		'file'   => '2020/01/keka-check-old.jpg',
+		'sizes'  => array(
+			'medium_large' => array( 'file' => 'keka-check-old-768x768.jpg', 'width' => 768, 'height' => 768, 'mime-type' => 'image/jpeg' ),
+			'was-small'    => array( 'file' => 'keka-check-old-200x300.jpg', 'width' => 200, 'height' => 300, 'mime-type' => 'image/jpeg' ),
+			'was-shop'     => array( 'file' => 'keka-check-old-700x1050.jpg', 'width' => 700, 'height' => 1050, 'mime-type' => 'image/jpeg' ),
+		),
+	)
+);
+$name = static fn( string $size ): string => basename( (string) wp_get_attachment_image_url( $old, $size ) );
+$keka_ok( 'An old photograph uses the whole copies it has', 'keka-check-old-200x300.jpg' === $name( 'medium' ) && 'keka-check-old-700x1050.jpg' === $name( 'medium_large' ) && 'keka-check-old.jpg' === $name( 'full' ), $name( 'medium' ) . ' ' . $name( 'medium_large' ) );
+wp_delete_post( $old, true );
 
 // The visitor behind Cloudflare.
 $ask = static function ( string $peer, string $named, string $passed = '' ): string {

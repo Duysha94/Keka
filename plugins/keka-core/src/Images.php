@@ -1,11 +1,10 @@
 <?php
 /**
- * Photographs: never cropped, no copies nobody shows, and a small one for the admin.
+ * Photographs: WordPress's own copies and no others, never cropped.
  *
- * WordPress keeps one ladder of sizes: 480 and 768 wide, 1536 and 2048 on the long side, and the photograph itself
- * (2560 at most): six files with the original, where there were ten. Every other registered size (WooCommerce's, MailPoet's) takes the measures of one of them, so it
- * is the same file and not one more. Compression and WebP stay with the image optimiser (EWWW): nothing of that
- * is done here.
+ * The owner's decision of 22 December 2026: neither the theme nor the plugin makes copies of photographs or adds
+ * sizes. WordPress makes its standard set; the sizes other plugins ask for (WooCommerce, MailPoet) are answered with
+ * a copy that is already there. Compression and WebP stay with the image optimiser (EWWW).
  *
  * @package Keka\Core
  */
@@ -19,41 +18,52 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Images {
 
-	public const CRON  = 'keka_photo_sizes';
-	private const LEFT = 'keka_photo_sizes_after';
+	/**
+	 * The sizes WordPress itself makes.
+	 */
+	private const STANDARD = array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048' );
 
 	/**
-	 * Settings → Media as the site needs it. The previous theme left "large" as a 2560 × 2560 crop, "medium large"
-	 * as a 768 × 768 crop and no small size at all, so the admin showed originals.
+	 * Settings → Media as WordPress ships them, without the crop. The previous theme left "large" as a 2560 × 2560
+	 * crop, "medium large" as a 768 × 768 crop and no small sizes at all. Set once; after that the screen is the owner's.
 	 */
 	private const SETTINGS = array(
-		'medium_size_w'       => 480,
-		'medium_size_h'       => 0,
+		'thumbnail_size_w'    => 150,
+		'thumbnail_size_h'    => 150,
+		'thumbnail_crop'      => 0,
+		'medium_size_w'       => 300,
+		'medium_size_h'       => 300,
 		'medium_crop'         => 0,
 		'medium_large_size_w' => 768,
 		'medium_large_size_h' => 0,
 		'medium_large_crop'   => 0,
-		'large_size_w'        => 1536,
-		'large_size_h'        => 1536,
+		'large_size_w'        => 1024,
+		'large_size_h'        => 1024,
 		'large_crop'          => 0,
-	);
-
-	/**
-	 * Sizes of other plugins, on the steps of the ladder.
-	 */
-	private const SAME_AS = array(
-		'mailpoet_newsletter_max' => array( 1536, 1536 ),
 	);
 
 	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
+		add_filter( 'intermediate_image_sizes', array( self::class, 'standard' ), 99 );
 		add_filter( 'intermediate_image_sizes_advanced', array( self::class, 'whole' ), 99 );
 		add_filter( 'image_get_intermediate_size', array( self::class, 'not_cropped' ), 10, 2 );
+		add_filter( 'image_downsize', array( self::class, 'at_hand' ), 10, 3 );
 		add_filter( 'max_srcset_image_width', static fn( int $max ): int => max( $max, 2560 ) );
-		add_action( 'init', array( self::class, 'ladder' ), 99 );
-		add_action( self::CRON, array( self::class, 'cron' ) );
+		// WooCommerce makes missing copies as pages are opened, and all of them after a change of theme.
+		add_filter( 'woocommerce_resize_images', '__return_false' );
+		add_filter( 'woocommerce_background_image_regeneration', '__return_false' );
+	}
+
+	/**
+	 * Only WordPress's own sizes are made from an upload.
+	 *
+	 * @param string[] $names Names of sizes.
+	 * @return string[]
+	 */
+	public static function standard( array $names ): array {
+		return array_values( array_intersect( $names, self::STANDARD ) );
 	}
 
 	/**
@@ -85,6 +95,71 @@ final class Images {
 	}
 
 	/**
+	 * A size the photograph has no whole copy of: the smallest copy already there that is large enough, not the
+	 * original. Nothing is made.
+	 *
+	 * @param mixed        $out  Answer of another filter, or false.
+	 * @param int          $id   Attachment.
+	 * @param string|int[] $size Size asked for.
+	 * @return mixed
+	 */
+	public static function at_hand( $out, $id, $size ) {
+		if ( $out || ! is_string( $size ) || 'full' === $size ) {
+			return $out;
+		}
+		$meta = wp_get_attachment_metadata( (int) $id );
+		$ask  = self::measures( $size );
+		if ( ! $ask || ! is_array( $meta ) || empty( $meta['sizes'] ) || empty( $meta['width'] ) || empty( $meta['height'] ) ) {
+			return $out;
+		}
+		$copies = array_filter( (array) $meta['sizes'], static fn( $copy ): bool => is_array( $copy ) && ! self::cropped( $copy, $meta ) );
+		if ( isset( $copies[ $size ] ) ) {
+			return $out;
+		}
+		[ $width, $height ] = $ask['crop'] ? array( $ask['width'], $ask['height'] ) : wp_constrain_dimensions( (int) $meta['width'], (int) $meta['height'], $ask['width'], $ask['height'] );
+		$best               = null;
+		foreach ( $copies as $copy ) {
+			// A copy up to a tenth smaller serves as well.
+			if ( empty( $copy['file'] ) || $copy['width'] < 0.9 * $width || $copy['height'] < 0.9 * $height ) {
+				continue;
+			}
+			if ( null === $best || $copy['width'] < $best['width'] ) {
+				$best = $copy;
+			}
+		}
+		$url = (string) wp_get_attachment_url( (int) $id );
+		if ( null === $best || '' === $url ) {
+			return $out;
+		}
+		return array( str_replace( wp_basename( $url ), $best['file'], $url ), (int) $best['width'], (int) $best['height'], true );
+	}
+
+	/**
+	 * What a named size asks for.
+	 *
+	 * @param string $size Name.
+	 * @return array{width: int, height: int, crop: bool}|null
+	 */
+	private static function measures( string $size ): ?array {
+		$more = wp_get_additional_image_sizes();
+		if ( isset( $more[ $size ] ) ) {
+			return array(
+				'width'  => (int) $more[ $size ]['width'],
+				'height' => (int) $more[ $size ]['height'],
+				'crop'   => (bool) $more[ $size ]['crop'],
+			);
+		}
+		if ( ! in_array( $size, self::STANDARD, true ) ) {
+			return null;
+		}
+		return array(
+			'width'  => (int) get_option( $size . '_size_w' ),
+			'height' => (int) get_option( $size . '_size_h' ),
+			'crop'   => false,
+		);
+	}
+
+	/**
 	 * Whether a copy has other proportions than its photograph.
 	 *
 	 * @param array<string, mixed> $size Copy.
@@ -95,17 +170,6 @@ final class Images {
 			return false;
 		}
 		return abs( ( $size['width'] / $size['height'] ) / ( $meta['width'] / $meta['height'] ) - 1 ) > 0.02;
-	}
-
-	/**
-	 * Other plugins' sizes share the files of the ladder.
-	 */
-	public static function ladder(): void {
-		foreach ( self::SAME_AS as $name => [ $width, $height ] ) {
-			if ( has_image_size( $name ) ) {
-				add_image_size( $name, $width, $height, false );
-			}
-		}
 	}
 
 	/**
@@ -122,9 +186,8 @@ final class Images {
 				update_option( $option, $value );
 			}
 		}
-		if ( $old && false === get_option( 'keka_old_media' ) ) {
-			add_option( 'keka_old_media', $old, '', false );
-		}
+		$kept = get_option( 'keka_old_media' );
+		update_option( 'keka_old_media', ( is_array( $kept ) ? $kept : array() ) + $old, false );
 		return (bool) $old;
 	}
 
@@ -137,100 +200,5 @@ final class Images {
 			false === $value ? delete_option( (string) $option ) : update_option( (string) $option, $value );
 		}
 		delete_option( 'keka_old_media' );
-		wp_clear_scheduled_hook( self::CRON );
-		delete_option( self::LEFT );
-	}
-
-	/**
-	 * How many photographs have the small copy, and how many there are.
-	 *
-	 * @return array{0: int, 1: int}
-	 */
-	public static function progress(): array {
-		global $wpdb;
-		$all  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type IN ('image/jpeg','image/png','image/webp')" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a count on the setup screen.
-		$left = get_option( self::LEFT );
-		if ( 'done' === $left ) {
-			return array( $all, $all );
-		}
-		$done = $left ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type IN ('image/jpeg','image/png','image/webp') AND ID <= %d", (int) $left ) ) : 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- as above.
-		return array( $done, $all );
-	}
-
-	/**
-	 * Make the small copy of the photographs that came before this version, a few at a time.
-	 *
-	 * @param int $seconds Time to work.
-	 * @return bool Whether all of them are done.
-	 */
-	public static function backfill( int $seconds = 15 ): bool {
-		global $wpdb;
-		$after = get_option( self::LEFT );
-		if ( 'done' === $after ) {
-			return true;
-		}
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		$end = microtime( true ) + $seconds;
-		$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type IN ('image/jpeg','image/png','image/webp') AND ID > %d ORDER BY ID LIMIT 200", (int) $after ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one pass over the library.
-		if ( ! $ids ) {
-			update_option( self::LEFT, 'done', false );
-			return true;
-		}
-		update_meta_cache( 'post', $ids );
-		foreach ( $ids as $id ) {
-			self::small( $id );
-			update_option( self::LEFT, $id, false );
-			if ( microtime( true ) > $end ) {
-				break;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * The small copy of one photograph, if it has none.
-	 *
-	 * @param int $id Attachment.
-	 */
-	private static function small( int $id ): void {
-		$meta = wp_get_attachment_metadata( $id );
-		$file = (string) get_attached_file( $id );
-		if ( ! is_array( $meta ) || ! empty( $meta['sizes']['medium'] ) || (int) ( $meta['width'] ?? 0 ) <= self::SETTINGS['medium_size_w'] || ! is_file( $file ) ) {
-			return;
-		}
-		$editor = wp_get_image_editor( $file );
-		if ( is_wp_error( $editor ) || ! method_exists( $editor, 'make_subsize' ) ) {
-			return;
-		}
-		$made = $editor->make_subsize(
-			array(
-				'width'  => self::SETTINGS['medium_size_w'],
-				'height' => null,
-				'crop'   => false,
-			)
-		);
-		if ( ! is_wp_error( $made ) && $made ) {
-			$meta['sizes']           = (array) ( $meta['sizes'] ?? array() );
-			$meta['sizes']['medium'] = $made;
-			wp_update_attachment_metadata( $id, $meta );
-		}
-	}
-
-	/**
-	 * The background pass: a little work, then again in a minute until all is done.
-	 */
-	public static function cron(): void {
-		if ( ! self::backfill( 15 ) ) {
-			self::schedule();
-		}
-	}
-
-	/**
-	 * Ask for the next piece of the background pass.
-	 */
-	public static function schedule(): void {
-		if ( ! wp_next_scheduled( self::CRON ) ) {
-			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::CRON );
-		}
 	}
 }

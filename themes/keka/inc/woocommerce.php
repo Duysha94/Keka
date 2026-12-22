@@ -44,7 +44,7 @@ function keka_pcard( WC_Product $product ): void {
 				if ( $img ) {
 					keka_the_image(
 						$img,
-						'woocommerce_thumbnail',
+						'medium_large',
 						array(
 							'class' => 'main',
 							'alt'   => '',
@@ -55,7 +55,7 @@ function keka_pcard( WC_Product $product ): void {
 				if ( $alt ) {
 					keka_the_image(
 						$alt,
-						'woocommerce_thumbnail',
+						'medium_large',
 						array(
 							'class' => 'alt',
 							'alt'   => '',

@@ -110,7 +110,7 @@ while ( have_posts() ) :
 				</div>
 				<?php if ( $keka_mate ) : ?>
 					<a class="mate" href="<?php echo esc_url( (string) get_permalink( $keka_mate->get_id() ) ); ?>">
-						<span class="ph"><?php keka_the_image( (int) $keka_mate->get_image_id(), 'woocommerce_thumbnail', array( 'alt' => '' ) ); ?></span>
+						<span class="ph"><?php keka_the_image( (int) $keka_mate->get_image_id(), 'medium_large', array( 'alt' => '' ) ); ?></span>
 						<span><span class="t-xs grey"><?php keka_e( 'mate' ); ?></span><b><?php echo esc_html( $keka_mate->get_name() ); ?></b>
 						<?php if ( keka_shop_on() ) : ?>
 							<span><?php echo wp_kses_post( $keka_mate->get_price_html() ); ?></span>

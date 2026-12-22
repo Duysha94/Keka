@@ -48,7 +48,7 @@ $keka_src = '';
 				);
 				$keka_img   = $keka_first ? (int) $keka_first[0]->get_image_id() : 0;
 			}
-			$keka_src = $keka_img ? (string) wp_get_attachment_image_url( $keka_img, 'woocommerce_thumbnail' ) : '';
+			$keka_src = $keka_img ? (string) wp_get_attachment_image_url( $keka_img, 'medium_large' ) : '';
 			?>
 			<li class="rv"><a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>" data-peek="<?php echo esc_url( $keka_src ); ?>"><span class="ct"><?php echo esc_html( $keka_t->name ); ?></span><span class="cr"><span class="t-xs grey"><?php echo esc_html( sprintf( /* translators: %02d: number of pieces */ _n( '%02d piece', '%02d pieces', (int) $keka_t->count, 'keka' ), (int) $keka_t->count ) ); ?></span>
 			<?php

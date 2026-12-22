@@ -24,7 +24,7 @@ async function owner(b) {
 
   // KEKA → Setup and Settings
   await p.goto(base + '/wp-admin/admin.php?page=keka', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 12);
+  check('Setup screen lists the steps', (await p.locator('.keka-steps tbody tr').count()) === 11);
   await p.click('.keka-run-one[data-step="looks"]');
   await p.waitForFunction(() => /Done\./.test(document.querySelector('.keka-log').textContent), null, { timeout: 60000 });
   check('Setup step runs from the screen', /already there/.test(await p.textContent('.keka-log')));
