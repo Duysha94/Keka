@@ -15,6 +15,7 @@ require get_template_directory() . '/inc/texts.php';
 require get_template_directory() . '/inc/logo.php';
 require get_template_directory() . '/inc/setup.php';
 require get_template_directory() . '/inc/assets.php';
+require get_template_directory() . '/inc/lean.php';
 require get_template_directory() . '/inc/template-tags.php';
 require get_template_directory() . '/inc/content.php';
 require get_template_directory() . '/inc/mail.php';

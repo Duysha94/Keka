@@ -13,9 +13,21 @@ foreach ( class_exists( '\Keka\Core\Content' ) ? \Keka\Core\Content::collections
 	if ( ! $keka_ids ) {
 		continue;
 	}
+	// Each photograph is shown twice, in the flight and in the list: one file, right for the larger of the two frames.
+	$keka_ids   = array_slice( $keka_ids, 0, 3 );
+	$keka_sizes = array();
+	foreach ( keka_shares( array_map( 'keka_ar', $keka_ids ) ) as $keka_k => $keka_part ) {
+		$keka_land    = keka_ar( $keka_ids[ $keka_k ] ) > 1;
+		$keka_sizes[] = keka_sizes(
+			sprintf( 'max(%s, %dvw)', $keka_land ? 'min(30vw, 560px)' : 'min(19vw, 340px)', $keka_part ),
+			max( $keka_land ? 72 : 46, $keka_part ) . 'vw',
+			819
+		);
+	}
 	$keka_items[] = array(
 		'post'   => $keka_c,
 		'ids'    => $keka_ids,
+		'sizes'  => $keka_sizes,
 		'season' => (string) get_post_meta( $keka_c->ID, 'keka_season', true ),
 		'place'  => (string) get_post_meta( $keka_c->ID, 'keka_place', true ),
 	);
@@ -28,13 +40,7 @@ $keka_data  = array_map(
 			'season' => $i['season'],
 			'where'  => $keka_where( $i ),
 			'url'    => get_permalink( $i['post'] ),
-			'photos' => array_map(
-				static function ( int $id ): array {
-					$src = wp_get_attachment_image_src( $id, 'large' );
-					return $src ? array( $src[0], (int) $src[1], (int) $src[2] ) : array( '', 1, 1 );
-				},
-				array_slice( $i['ids'], 0, 3 )
-			),
+			'photos' => array_map( 'keka_ar', $i['ids'] ),
 		);
 	},
 	$keka_items
@@ -61,6 +67,26 @@ endif;
 		</div>
 	</div>
 	<script type="application/json" class="keka-arch-data"><?php echo wp_json_encode( $keka_data ); ?></script>
+	<?php // The photographs of the flight, in order. Inside a template nothing loads; the script takes each one out as it draws near. ?>
+	<template class="keka-arch-photos">
+		<?php
+		foreach ( $keka_items as $keka_i ) {
+			foreach ( $keka_i['ids'] as $keka_k => $keka_id ) {
+				keka_the_image(
+					$keka_id,
+					'large',
+					array_merge(
+						array(
+							'alt'     => '',
+							'loading' => 'eager',
+						),
+						$keka_i['sizes'][ $keka_k ]
+					)
+				);
+			}
+		}
+		?>
+	</template>
 </section>
 <section class="sec" aria-labelledby="all-h">
 	<div class="sec-row"><h2 class="t-m rv-line" id="all-h"><?php echo esc_html( (string) $args['listTitle'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( sprintf( '%02d', count( $keka_items ) ) ); ?></span></div>
@@ -69,9 +95,11 @@ endif;
 	<?php endif; ?>
 	<?php foreach ( $keka_items as $keka_i ) : ?>
 		<section class="coll" aria-labelledby="c-<?php echo esc_attr( (string) $keka_i['post']->ID ); ?>">
-			<a class="row" data-stagger href="<?php echo esc_url( (string) get_permalink( $keka_i['post'] ) ); ?>" tabindex="-1" aria-hidden="true">
-				<?php foreach ( array_slice( $keka_i['ids'], 0, 3 ) as $keka_id ) : ?>
-					<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => '' ) ); ?></span>
+			<a class="row" href="<?php echo esc_url( (string) get_permalink( $keka_i['post'] ) ); ?>" tabindex="-1" aria-hidden="true">
+				<?php
+				foreach ( $keka_i['ids'] as $keka_k => $keka_id ) :
+					?>
+					<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array_merge( array( 'alt' => '' ), $keka_i['sizes'][ $keka_k ] ) ); ?></span>
 				<?php endforeach; ?>
 			</a>
 			<div class="coll-cap"><p><a class="t-m" id="c-<?php echo esc_attr( (string) $keka_i['post']->ID ); ?>" href="<?php echo esc_url( (string) get_permalink( $keka_i['post'] ) ); ?>"><?php echo esc_html( get_the_title( $keka_i['post'] ) ); ?></a><span class="t-xs grey"><?php echo esc_html( $keka_where( $keka_i ) ); ?></span></p><a class="link" href="<?php echo esc_url( (string) get_permalink( $keka_i['post'] ) ); ?>"><?php keka_e( 'view_coll' ); ?></a></div>

@@ -23,20 +23,6 @@ function keka_bag_count(): int {
 }
 
 /**
- * Sizes of a piece that can go to the bag.
- *
- * @param WC_Product $product Product.
- * @return array<int, array<string, mixed>>
- */
-function keka_sizes( WC_Product $product ): array {
-	if ( ! class_exists( '\Keka\Core\Shop' ) ) {
-		return array();
-	}
-	$piece = \Keka\Core\Shop::piece( $product->get_id() );
-	return $piece ? (array) $piece['sizes'] : array();
-}
-
-/**
  * A piece in a grid or a rail: packshot, the look on hover, name and price, sizes to add straight to the bag.
  *
  * @param WC_Product $product Product.
@@ -62,6 +48,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'main',
 							'alt'   => '',
+							'sizes' => '(max-width: 999px) 46vw, 20vw',
 						)
 					);
 				}
@@ -72,6 +59,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'alt',
 							'alt'   => '',
+							'sizes' => '(max-width: 999px) 46vw, 20vw',
 						)
 					);
 				}

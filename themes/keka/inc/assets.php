@@ -12,10 +12,15 @@ defined( 'ABSPATH' ) || exit;
  */
 function keka_assets(): void {
 	$uri = get_template_directory_uri();
-	wp_enqueue_style( 'keka', $uri . '/assets/css/site.css', array(), KEKA_THEME_VERSION );
+	// The compressed files are made by "npm run build"; SCRIPT_DEBUG shows the readable ones.
+	$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+	wp_enqueue_style( 'keka', $uri . '/assets/css/site' . $min . '.css', array(), KEKA_THEME_VERSION );
+	if ( function_exists( 'is_woocommerce' ) && ( is_cart() || is_checkout() || is_account_page() || is_product() ) && keka_shop_on() ) {
+		wp_enqueue_style( 'keka-shop', $uri . '/assets/css/shop' . $min . '.css', array( 'keka' ), KEKA_THEME_VERSION );
+	}
 	wp_enqueue_script(
 		'keka',
-		$uri . '/assets/js/site.js',
+		$uri . '/assets/js/site' . $min . '.js',
 		array(),
 		KEKA_THEME_VERSION,
 		array(
@@ -33,7 +38,6 @@ function keka_assets(): void {
 			'nonce'     => $shop ? wp_create_nonce( 'wc_store_api' ) : '',
 			'checkout'  => $shop && function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
 			'subscribe' => esc_url_raw( rest_url( 'keka/v1/subscribe' ) ),
-			'curtain'   => is_front_page() && function_exists( 'keka_setting' ) && keka_setting( 'curtain', true ),
 			'text'      => array(
 				'added'    => keka_t( 'added' ),
 				'add'      => keka_t( 'add_bag' ),

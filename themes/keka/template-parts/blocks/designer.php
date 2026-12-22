@@ -14,9 +14,9 @@ $keka_q   = array_filter( array_map( 'trim', (array) preg_split( '/\R+/', (strin
 <section class="sec designer" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="designer-in">
 		<?php if ( $keka_img ) : ?>
-			<figure class="designer-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_img ) ); ?>"><?php keka_the_image( $keka_img, 'large' ); ?></figure>
+			<figure class="designer-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_img ) ); ?>"><?php keka_the_image( $keka_img, 'large', keka_sizes( 'min(46vw, calc(84vh * ' . keka_ar( $keka_img ) . '))', 'min(100vw, calc(84vh * ' . keka_ar( $keka_img ) . '))', 899 ) ); ?></figure>
 		<?php endif; ?>
-		<div class="designer-txt" data-stagger>
+		<div class="designer-txt">
 			<?php if ( '' !== (string) $args['label'] ) : ?>
 				<p class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
 			<?php endif; ?>
@@ -38,7 +38,7 @@ $keka_q   = array_filter( array_map( 'trim', (array) preg_split( '/\R+/', (strin
 		</div>
 	</div>
 	<?php if ( $keka_q ) : ?>
-		<figure class="designer-q" data-stagger>
+		<figure class="designer-q">
 			<?php if ( '' !== (string) $args['quoteLabel'] ) : ?>
 				<p class="t-xs grey rv"><?php echo esc_html( (string) $args['quoteLabel'] ); ?></p>
 			<?php endif; ?>

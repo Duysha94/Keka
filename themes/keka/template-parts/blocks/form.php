@@ -11,7 +11,7 @@ $keka_uid = wp_unique_id( 'form-' );
 ?>
 <section class="sec formsec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="formsec-in">
-		<div class="formsec-txt" data-stagger>
+		<div class="formsec-txt">
 			<?php if ( '' !== (string) $args['label'] ) : ?>
 				<p class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
 			<?php endif; ?>

@@ -42,12 +42,13 @@ while ( have_posts() ) :
 								array(
 									'alt'     => 0 === $keka_i ? $keka_p->get_name() : '',
 									'loading' => $keka_i ? 'lazy' : 'eager',
+									'sizes'   => '(max-width: 959px) 64vw, 43vw',
 								)
 							);
 							?>
 						</figure>
 					<?php else : ?>
-						<figure class="shot" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => $keka_p->get_name() ) ); ?></figure>
+						<figure class="shot" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array_merge( array( 'alt' => $keka_p->get_name() ), keka_sizes( '59vw', '88vw', 959 ) ) ); ?></figure>
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</div>

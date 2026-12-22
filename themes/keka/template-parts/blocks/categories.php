@@ -30,7 +30,7 @@ $keka_src = '';
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['meta'] ); ?></span></div>
-	<ul class="cats" data-stagger>
+	<ul class="cats">
 		<?php
 		foreach ( $keka_terms as $keka_t ) :
 			$keka_img = (int) get_term_meta( $keka_t->term_id, 'thumbnail_id', true );
@@ -40,6 +40,10 @@ $keka_src = '';
 						'status'   => 'publish',
 						'limit'    => 1,
 						'category' => array( $keka_t->slug ),
+						'orderby'  => array(
+							'date' => 'DESC',
+							'ID'   => 'DESC',
+						),
 					)
 				);
 				$keka_img   = $keka_first ? (int) $keka_first[0]->get_image_id() : 0;

@@ -22,9 +22,15 @@ $keka_uid  = wp_unique_id( 'camp-' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="camp-ph">
-		<div class="row" data-stagger>
-			<?php foreach ( $keka_ids as $keka_id ) : ?>
-				<a class="rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) $args['title'] ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large' ); ?></a>
+		<div class="row">
+			<?php
+			// On a phone the first two share the row; the third is not shown.
+			$keka_ars   = array_map( 'keka_ar', $keka_ids );
+			$keka_wide  = keka_shares( $keka_ars );
+			$keka_phone = keka_shares( array_slice( $keka_ars, 0, 2 ) );
+			foreach ( $keka_ids as $keka_k => $keka_id ) :
+				?>
+				<a class="rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) $args['title'] ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', keka_sizes( $keka_wide[ $keka_k ] . 'vw', ( $keka_phone[ $keka_k ] ?? 1 ) . 'vw' ) ); ?></a>
 			<?php endforeach; ?>
 		</div>
 		<?php if ( '' !== $keka_word ) : ?>
@@ -37,7 +43,7 @@ $keka_uid  = wp_unique_id( 'camp-' );
 			</span></p>
 		<?php endif; ?>
 	</div>
-	<div class="cap" data-stagger>
+	<div class="cap">
 		<h2 class="t-l rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2>
 		<?php
 		if ( '' !== (string) $args['meta'] ) :

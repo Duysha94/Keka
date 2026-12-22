@@ -12,18 +12,19 @@ $keka_ids  = array_values( array_filter( array_map( 'intval', (array) $args['ima
 if ( ! $keka_rows ) {
 	return;
 }
-$keka_uid = wp_unique_id( 'pillars-' );
+$keka_uid   = wp_unique_id( 'pillars-' );
+$keka_parts = keka_shares( array_map( 'keka_ar', $keka_ids ) );
 ?>
 <section class="sec pillars" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></span></div>
 	<?php if ( '' !== (string) $args['text'] ) : ?>
 		<div class="sec-txt rv"><?php echo wp_kses_post( wpautop( (string) $args['text'] ) ); ?></div>
 	<?php endif; ?>
-	<ol class="pillars-list" data-stagger style="--n:<?php echo esc_attr( (string) count( $keka_rows ) ); ?>">
+	<ol class="pillars-list" style="--n:<?php echo esc_attr( (string) count( $keka_rows ) ); ?>">
 		<?php foreach ( $keka_rows as $keka_i => $keka_r ) : ?>
 			<li<?php echo isset( $keka_ids[ $keka_i ] ) ? ' style="--ar:' . esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ) . '"' : ''; ?>>
 				<?php if ( isset( $keka_ids[ $keka_i ] ) ) : ?>
-					<figure class="pillars-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ); ?>"><?php keka_the_image( $keka_ids[ $keka_i ], 'large', array( 'alt' => (string) ( $keka_r[0] ?? '' ) ) ); ?></figure>
+					<figure class="pillars-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ); ?>"><?php keka_the_image( $keka_ids[ $keka_i ], 'large', array_merge( array( 'alt' => (string) ( $keka_r[0] ?? '' ) ), keka_sizes( $keka_parts[ $keka_i ] . 'vw', '100vw', 899 ) ) ); ?></figure>
 				<?php endif; ?>
 				<div class="pillars-txt rv">
 					<span class="n t-xs grey"><?php echo esc_html( sprintf( '%02d', $keka_i + 1 ) ); ?></span>

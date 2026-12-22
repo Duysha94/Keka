@@ -18,15 +18,18 @@ $keka_uid  = wp_unique_id( 'soon-' );
 			keka_the_image(
 				$keka_img,
 				'large',
-				array(
-					'loading'       => 'eager',
-					'fetchpriority' => 'high',
+				array_merge(
+					array(
+						'loading'       => 'eager',
+						'fetchpriority' => 'high',
+					),
+					keka_sizes( 'min(50vw, calc((100vh - 170px) * ' . keka_ar( $keka_img ) . '))', 'min(100vw, calc(52vh * ' . keka_ar( $keka_img ) . '))', 899 )
 				)
 			);
 			?>
 		</figure>
 	<?php endif; ?>
-	<div class="soon-txt" data-stagger>
+	<div class="soon-txt">
 		<?php if ( '' !== (string) $args['label'] ) : ?>
 			<p class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
 		<?php endif; ?>

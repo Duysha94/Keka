@@ -31,10 +31,23 @@ while ( have_posts() ) :
 			<?php endif; ?>
 		</header>
 		<div class="looks">
-			<?php foreach ( $keka_ids as $keka_k => $keka_id ) : ?>
-				<?php $keka_full = wp_get_attachment_image_src( $keka_id, 'full' ); ?>
-				<figure class="rv" style="--d:<?php echo esc_attr( (string) ( ( $keka_k % 3 ) * 0.09 ) ); ?>s" data-k="<?php echo esc_attr( (string) $keka_k ); ?>" data-full="<?php echo esc_url( $keka_full ? $keka_full[0] : '' ); ?>">
-					<button type="button" class="ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: look number */ __( 'Open look %d', 'keka' ), $keka_k + 1 ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => sprintf( '%s, look %d', get_the_title(), $keka_k + 1 ) ) ); ?></button>
+			<?php
+			// Up to three photographs a row on a computer, two on a phone (.looks in the stylesheet).
+			$keka_ars   = array_map( 'keka_ar', $keka_ids );
+			$keka_wide  = keka_rows( $keka_ars, 2.1, 3 );
+			$keka_phone = keka_rows( $keka_ars, 1.25, 2 );
+			foreach ( $keka_ids as $keka_k => $keka_id ) :
+				$keka_full = wp_get_attachment_image_src( $keka_id, 'full' );
+				$keka_attr = array_merge(
+					array(
+						'alt'     => sprintf( '%s, look %d', get_the_title(), $keka_k + 1 ),
+						'loading' => $keka_k < 2 ? 'eager' : 'lazy',
+					),
+					keka_sizes( ceil( 100 * $keka_wide[ $keka_k ]['part'] ) . 'vw', ceil( 100 * $keka_phone[ $keka_k ]['part'] ) . 'vw' )
+				);
+				?>
+				<figure class="rv" style="<?php echo esc_attr( sprintf( '--w:%s;--wg:%d;--p:%s;--pg:%d', $keka_wide[ $keka_k ]['part'], $keka_wide[ $keka_k ]['gaps'], $keka_phone[ $keka_k ]['part'], $keka_phone[ $keka_k ]['gaps'] ) ); ?>" data-full="<?php echo esc_url( $keka_full ? $keka_full[0] : '' ); ?>">
+					<button type="button" class="ph" style="--ar:<?php echo esc_attr( (string) $keka_ars[ $keka_k ] ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: look number */ __( 'Open look %d', 'keka' ), $keka_k + 1 ) ); ?>"><?php keka_the_image( $keka_id, 'large', $keka_attr ); ?></button>
 					<figcaption class="t-xs grey"><?php echo esc_html( sprintf( keka_t( 'look_n' ), $keka_k + 1 ) ); ?></figcaption>
 				</figure>
 			<?php endforeach; ?>

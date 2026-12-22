@@ -9,7 +9,7 @@
 defined( 'ABSPATH' ) || exit;
 $keka_title = '' !== (string) $args['title'] ? (string) $args['title'] : get_the_title();
 ?>
-<header class="lb-head page-head" data-stagger>
+<header class="lb-head page-head">
 	<?php if ( '' !== (string) $args['label'] ) : ?>
 		<p class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
 	<?php endif; ?>

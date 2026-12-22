@@ -47,6 +47,79 @@ function keka_image( int $id, string $size = 'large', array $attr = array() ): s
 	);
 }
 
+// Every photograph of the theme says how wide it is shown. WordPress's "auto" would let the browser choose again when
+// loading starts early, and fetch a second file.
+add_filter( 'wp_img_tag_add_auto_sizes', '__return_false' );
+
+/**
+ * How wide a photograph is shown, for the browser to choose the right file before the page is laid out
+ * (the "sizes" attribute): never the full original in a small frame, never a small file in a large one.
+ * A phone with three dots a pixel gets a little over two: more is not seen in a frame (the lightbox opens the
+ * photograph whole, in full size).
+ *
+ * @param string $wide  Width on a computer, CSS length.
+ * @param string $phone Width on a phone, CSS length.
+ * @param int    $until Widest phone screen, pixels.
+ * @return array{sizes: string}
+ */
+function keka_sizes( string $wide, string $phone = '100vw', int $until = 699 ): array {
+	return array( 'sizes' => sprintf( '(max-width: %1$dpx) and (min-resolution: 2.5dppx) calc(%2$s * .74), (max-width: %1$dpx) %2$s, %3$s', $until, $phone, $wide ) );
+}
+
+/**
+ * The part of the row each photograph takes when a row has one height and every photograph its own proportions.
+ *
+ * @param float[] $ars Proportions of the photographs of one row.
+ * @return int[] Parts in percent.
+ */
+function keka_shares( array $ars ): array {
+	$sum = array_sum( $ars );
+	return array_map( static fn( float $ar ): int => (int) ceil( 100 * $ar / max( $sum, 0.01 ) ), $ars );
+}
+
+/**
+ * The photographs of a collection broken into rows of one height: nothing cropped, no holes. A row is full when its
+ * photographs' proportions add up to the target or when it holds the most it may.
+ *
+ * @param float[] $ars    Proportions, in order.
+ * @param float   $target Proportions a row adds up to.
+ * @param int     $most   Photographs in a row at most.
+ * @return array<int, array{part: float, gaps: int}> For each photograph its part of the row (0–1) and the gaps in the row.
+ */
+function keka_rows( array $ars, float $target, int $most ): array {
+	$out  = array();
+	$row  = array();
+	$last = array_key_last( $ars );
+	foreach ( $ars as $k => $ar ) {
+		$row[] = $ar;
+		$full  = array_sum( $row ) >= $target || count( $row ) >= $most;
+		if ( $full || $k === $last ) {
+			// The last row, when short, keeps near the height of the others instead of filling the width.
+			$sum = $full ? array_sum( $row ) : max( array_sum( $row ), $target * 0.8 );
+			foreach ( $row as $one ) {
+				$out[] = array(
+					'part' => round( $one / $sum, 5 ),
+					'gaps' => count( $row ) - 1,
+				);
+			}
+			$row = array();
+		}
+	}
+	return $out;
+}
+
+/**
+ * Read photographs and their data in one go instead of one by one.
+ *
+ * @param int[] $ids Attachment IDs.
+ */
+function keka_prime( array $ids ): void {
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+	if ( count( $ids ) > 1 ) {
+		_prime_post_caches( $ids, false, true );
+	}
+}
+
 /**
  * Print an image (core markup, escaped by WordPress).
  *
@@ -162,9 +235,11 @@ function keka_words( string $text ): string {
  * @param WP_Post[] $posts  Stories.
  * @param int       $total  Stories in all (for the counter); 0: these.
  * @param int       $offset Stories on the pages before this one.
+ * @param bool      $first  The cards open the page: the first photograph is loaded at once.
  */
-function keka_news_cards( array $posts, int $total = 0, int $offset = 0 ): void {
+function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $first = false ): void {
 	$total = $total ? $total : count( $posts );
+	keka_prime( array_map( static fn( WP_Post $p ): int => (int) get_post_thumbnail_id( $p ), $posts ) );
 	foreach ( array_values( $posts ) as $i => $post ) {
 		$link  = get_permalink( $post );
 		$thumb = (int) get_post_thumbnail_id( $post );
@@ -178,11 +253,30 @@ function keka_news_cards( array $posts, int $total = 0, int $offset = 0 ): void 
 				<a class="btn" href="<?php echo esc_url( (string) $link ); ?>" tabindex="-1" aria-hidden="true"><?php keka_e( 'read_story' ); ?></a>
 			</div>
 			<?php if ( $thumb ) : ?>
-				<figure class="card-ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $thumb ) ); ?>"><?php keka_the_image( $thumb, 'large', array( 'alt' => '' ) ); ?></figure>
+				<figure class="card-ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $thumb ) ); ?>"><?php keka_the_image( $thumb, 'large', keka_card_image( $thumb, $first && 0 === $i ) ); ?></figure>
 			<?php endif; ?>
 		</article></li>
 		<?php
 	}
+}
+
+/**
+ * Attributes of the photograph on a full-screen news card.
+ *
+ * @param int  $id    Attachment.
+ * @param bool $first It opens the page.
+ * @return array<string, string>
+ */
+function keka_card_image( int $id, bool $first ): array {
+	$ar = keka_ar( $id );
+	return array_merge(
+		array( 'alt' => '' ),
+		keka_sizes( "min(42vw, calc((100vh - 136px) * $ar))", "min(100vw, calc(42vh * $ar))", 899 ),
+		$first ? array(
+			'loading'       => 'eager',
+			'fetchpriority' => 'high',
+		) : array()
+	);
 }
 
 /**
@@ -197,10 +291,10 @@ function keka_news_card( WP_Post $post ): void {
 		<span class="ph" style="--ar:<?php echo esc_attr( (string) ( $thumb ? keka_ar( $thumb ) : 0.6667 ) ); ?>">
 		<?php
 		if ( $thumb ) {
-			keka_the_image( $thumb, 'large', array( 'alt' => '' ) ); }
+			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( '50vw', '100vw', 759 ) ) ); }
 		?>
 		</span>
-		<span class="txt"><span class="t-xs grey"><?php echo esc_html( get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></span>
+		<div class="txt"><span class="t-xs grey"><?php echo esc_html( get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></div>
 	</a>
 	<?php
 }

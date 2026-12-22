@@ -31,6 +31,8 @@ if ( ! $keka_shop ) {
 	unset( $keka_look );
 }
 $keka_link = (string) ( $args['linkUrl'] ?? '' );
+// On the home page the title over the film is the page's title.
+$keka_tag = is_front_page() ? 'h1' : 'p';
 ?>
 <section id="walk" class="walk<?php echo $keka_looks ? '' : ' film-only'; ?>" aria-label="<?php esc_attr_e( 'The runway film and the line-up', 'keka' ); ?>">
 	<div class="stage">
@@ -46,21 +48,22 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 		<div class="backdrop" aria-hidden="true"><?php echo keka_logo( 'bd-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup built by the theme. ?></div>
 		<?php
 		// The still under the film is the film's own first frame: it is on the screen from the first paint, and the
-		// film starts over it without a seam. The film is asked for while the page is still being read.
+		// film starts over it without a seam. The film is asked for while the page is still being read; with the data
+		// saver on, or reduced motion, it waits for Play.
 		$keka_still   = (string) $keka_film['posterDesktop'];
 		$keka_still_m = $keka_film['mobile'] && $keka_film['posterMobile'] ? (string) $keka_film['posterMobile'] : $keka_still;
 		$keka_style   = ( $keka_still ? '--still:url("' . esc_url( $keka_still ) . '");' : '' ) . ( $keka_still_m ? '--still-m:url("' . esc_url( $keka_still_m ) . '");' : '' );
 		?>
 		<div class="film"<?php echo $keka_style ? ' style="' . esc_attr( $keka_style ) . '"' : ''; ?>>
 			<video muted playsinline loop preload="auto" data-d="<?php echo esc_url( $keka_film['desktop'] ); ?>" data-m="<?php echo esc_url( $keka_film['mobile'] ); ?>" aria-label="<?php esc_attr_e( 'Runway film', 'keka' ); ?>"></video>
-			<?php wp_print_inline_script_tag( "(function(v){var m=v.getAttribute('data-m'),k=m&&innerHeight>innerWidth*1.05?'mobile':'desktop',s=k==='mobile'?m:v.getAttribute('data-d');v.setAttribute('data-k',k);if(!s)return;try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)v.autoplay=true;}catch(e){}v.src=s;})(document.currentScript.previousElementSibling);" ); ?>
+			<?php wp_print_inline_script_tag( "(function(v){var m=v.getAttribute('data-m'),k=m&&innerHeight>innerWidth*1.05?'mobile':'desktop',s=k==='mobile'?m:v.getAttribute('data-d'),c=navigator.connection;if(!s||(c&&c.saveData)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;v.setAttribute('data-k',k);v.autoplay=true;v.src=s;})(document.currentScript.previousElementSibling);" ); ?>
 			<button type="button" class="film-btn" aria-pressed="false"><?php keka_e( 'pause' ); ?></button>
 		</div>
 		<div class="intro">
 			<?php
 			if ( '' !== (string) $args['title'] ) :
 				?>
-				<p class="t-l"><?php echo esc_html( (string) $args['title'] ); ?></p><?php endif; ?>
+				<<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- h1 or p, set above. ?> class="t-l"><?php echo is_front_page() ? '<span class="vh">' . esc_html( get_bloginfo( 'name' ) ) . ', </span>' : ''; ?><?php echo esc_html( (string) $args['title'] ); ?></<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- as above. ?>><?php endif; ?>
 			<?php
 			if ( '' !== (string) $args['subtitle'] ) :
 				?>
@@ -91,7 +94,10 @@ $keka_link = (string) ( $args['linkUrl'] ?? '' );
 	echo wp_json_encode(
 		array(
 			'looks' => $keka_looks,
-			'film'  => $keka_film,
+			'film'  => array(
+				'desktop' => $keka_film['desktop'],
+				'mobile'  => $keka_film['mobile'],
+			),
 			'shop'  => $keka_shop,
 		)
 	);

@@ -15,7 +15,7 @@ $keka_uid = wp_unique_id( 'runs-' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['meta'] ); ?></span></div>
-	<div class="runs-wrap"><ol class="runs" data-stagger>
+	<div class="runs-wrap"><ol class="runs">
 		<?php
 		foreach ( $keka_rows as $keka_r ) :
 			[ $keka_date, $keka_title, $keka_place, $keka_href ] = array_pad( $keka_r, 4, '' );

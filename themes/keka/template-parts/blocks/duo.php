@@ -20,12 +20,12 @@ $keka_tag  = $keka_coll && taxonomy_exists( 'product_tag' ) ? get_term_by( 'slug
 $keka_uid  = wp_unique_id( 'duo-' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
-	<div class="duo stagger" data-stagger>
-		<?php foreach ( array_slice( $keka_ids, 0, 2 ) as $keka_id ) : ?>
-			<a class="drift rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) ( $args['title'] ? $args['title'] : ( $keka_coll ? get_the_title( $keka_coll ) : '' ) ) ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large' ); ?></a>
+	<div class="duo stagger">
+		<?php foreach ( array_slice( $keka_ids, 0, 2 ) as $keka_k => $keka_id ) : ?>
+			<a class="drift rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) ( $args['title'] ? $args['title'] : ( $keka_coll ? get_the_title( $keka_coll ) : '' ) ) ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', $keka_k ? keka_sizes( '36vw', '42vw' ) : keka_sizes( '46vw', '54vw' ) ); ?></a>
 		<?php endforeach; ?>
 	</div>
-	<div class="cap" data-stagger>
+	<div class="cap">
 		<h2 class="t-l rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) ( $args['title'] ? $args['title'] : ( $keka_coll ? get_the_title( $keka_coll ) : '' ) ) ); ?></h2>
 		<?php
 		if ( '' !== (string) $args['meta'] ) :

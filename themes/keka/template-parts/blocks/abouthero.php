@@ -18,6 +18,7 @@ $keka_img = (int) $args['image'];
 		array(
 			'loading'       => 'eager',
 			'fetchpriority' => 'high',
+			'sizes'         => 'min(100vw, calc((100vh - 60px) * ' . keka_ar( $keka_img ) . '))',
 		)
 	);
 	?>

@@ -29,7 +29,7 @@ if ( is_home() ) {
 		<?php endif; ?>
 	</header>
 	<?php if ( $keka_query->have_posts() ) : ?>
-		<ol class="stack"><?php keka_news_cards( $keka_query->posts, (int) $keka_query->found_posts, max( 0, ( max( 1, (int) $keka_query->get( 'paged' ) ) - 1 ) * (int) $keka_query->get( 'posts_per_page' ) ) ); ?></ol>
+		<ol class="stack"><?php keka_news_cards( $keka_query->posts, (int) $keka_query->found_posts, max( 0, ( max( 1, (int) $keka_query->get( 'paged' ) ) - 1 ) * (int) $keka_query->get( 'posts_per_page' ) ), true ); ?></ol>
 		<?php keka_pager( $keka_query ); ?>
 	<?php else : ?>
 		<p class="cap grey"><?php keka_e( 'no_news' ); ?></p>

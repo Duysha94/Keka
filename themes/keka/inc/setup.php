@@ -23,8 +23,8 @@ add_action(
 		add_theme_support(
 			'woocommerce',
 			array(
-				'thumbnail_image_width' => 700,
-				'single_image_width'    => 1200,
+				'thumbnail_image_width' => 768,
+				'single_image_width'    => 1536,
 				'product_grid'          => array(
 					'default_columns' => 4,
 					'min_columns'     => 2,
@@ -41,15 +41,23 @@ add_action(
 	}
 );
 
-// Photographs are never cropped: shop images keep their own proportions.
-foreach ( array( 'woocommerce_get_image_size_thumbnail', 'woocommerce_get_image_size_single', 'woocommerce_get_image_size_gallery_thumbnail' ) as $keka_hook ) {
+// Photographs are never cropped, and the shop's sizes are the measures WordPress makes anyway (medium 480,
+// medium large 768, 1536 on the long side), so a photograph gets no extra copies for the shop.
+foreach ( array(
+	'thumbnail'         => array( 768, 0 ),
+	'single'            => array( 1536, 1536 ),
+	'gallery_thumbnail' => array( 480, 0 ),
+) as $keka_name => $keka_size ) {
 	add_filter(
-		$keka_hook,
-		static function ( array $size ): array {
-			$size['height'] = 0;
-			$size['crop']   = 0;
-			return $size;
-		}
+		'woocommerce_get_image_size_' . $keka_name,
+		static fn( array $size ): array => array_merge(
+			$size,
+			array(
+				'width'  => $keka_size[0],
+				'height' => $keka_size[1],
+				'crop'   => 0,
+			)
+		)
 	);
 }
 

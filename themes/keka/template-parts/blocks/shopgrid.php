@@ -67,9 +67,12 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 			if ( 8 === $keka_n && is_shop() && 3 === count( $keka_ph ) ) :
 				?>
 				<div class="interlude">
-					<a class="row" data-stagger href="<?php echo esc_url( (string) get_permalink( $keka_coll ) ); ?>" tabindex="-1" aria-hidden="true">
-						<?php foreach ( $keka_ph as $keka_id ) : ?>
-							<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array( 'alt' => '' ) ); ?></span>
+					<a class="row" href="<?php echo esc_url( (string) get_permalink( $keka_coll ) ); ?>" tabindex="-1" aria-hidden="true">
+						<?php
+						$keka_part = keka_shares( array_map( 'keka_ar', $keka_ph ) );
+						foreach ( $keka_ph as $keka_k => $keka_id ) :
+							?>
+							<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array_merge( array( 'alt' => '' ), keka_sizes( $keka_part[ $keka_k ] . 'vw', $keka_part[ $keka_k ] . 'vw' ) ) ); ?></span>
 						<?php endforeach; ?>
 					</a>
 					<div class="cap"><p class="t-xs grey"><?php echo esc_html( (string) $args['interlude'] ); ?></p><a class="link" href="<?php echo esc_url( keka_collections_url() ); ?>"><?php keka_e( 'the_colls' ); ?></a></div>

@@ -22,7 +22,7 @@ $keka_uid   = wp_unique_id( 'band-' );
 			?>
 		</div></div>
 	<?php endif; ?>
-	<div class="band-in" data-stagger>
+	<div class="band-in">
 		<h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2>
 		<?php
 		if ( '' !== (string) $args['text'] ) :

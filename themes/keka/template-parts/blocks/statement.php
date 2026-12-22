@@ -11,7 +11,7 @@ $keka_links = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( (st
 $keka_uid   = wp_unique_id( 'statement-' );
 ?>
 <section class="statement" data-dark aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
-	<div class="statement-in" data-stagger>
+	<div class="statement-in">
 		<?php if ( '' !== (string) $args['label'] ) : ?>
 			<p class="t-xs rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
 		<?php endif; ?>

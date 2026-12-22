@@ -12,7 +12,7 @@ if ( ! $keka_rows ) {
 	return;
 }
 ?>
-<dl class="facts" data-stagger>
+<dl class="facts">
 	<?php foreach ( $keka_rows as $keka_r ) : ?>
 		<div class="rv"><dt class="t-xs"><?php echo esc_html( (string) ( $keka_r[0] ?? '' ) ); ?></dt><dd><?php echo esc_html( (string) ( $keka_r[1] ?? '' ) ); ?></dd></div>
 	<?php endforeach; ?>
