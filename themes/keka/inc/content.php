@@ -42,7 +42,7 @@ function keka_gallery_rows( array $ids ): string {
 		foreach ( $row as $k => $id ) {
 			$caption = wp_get_attachment_caption( $id );
 			$full    = wp_get_attachment_image_src( $id, 'full' );
-			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '" data-full="' . esc_url( $full ? (string) $full[0] : '' ) . '">' . keka_image( $id, 'large', keka_sizes( sprintf( 'min(%dvw, %dpx)', $shares[ $k ], (int) ceil( 11.8 * $shares[ $k ] ) ), '100vw', 599 ) )
+			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '" data-full="' . esc_url( $full ? (string) $full[0] : '' ) . '">' . keka_image( $id, 'large', keka_sizes( sprintf( 'min(%.1Fvw, %dpx)', 0.94 * $shares[ $k ], 11 * $shares[ $k ] ), '92.5vw', 599 ) )
 				. ( $caption ? '<figcaption>' . esc_html( $caption ) . '</figcaption>' : '' ) . '</figure>';
 		}
 		$out .= '</div>';

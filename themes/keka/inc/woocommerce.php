@@ -48,7 +48,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'main',
 							'alt'   => '',
-							'sizes' => '(max-width: 999px) 46vw, 20vw',
+							'sizes' => '(max-width: 699px) 43vw, (max-width: 999px) 34vw, 17.4vw',
 						)
 					);
 				}
@@ -59,7 +59,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'alt',
 							'alt'   => '',
-							'sizes' => '(max-width: 999px) 46vw, 20vw',
+							'sizes' => '(max-width: 699px) 43vw, (max-width: 999px) 34vw, 17.4vw',
 						)
 					);
 				}

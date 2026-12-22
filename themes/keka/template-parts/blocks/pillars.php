@@ -24,7 +24,7 @@ $keka_parts = keka_shares( array_map( 'keka_ar', $keka_ids ) );
 		<?php foreach ( $keka_rows as $keka_i => $keka_r ) : ?>
 			<li<?php echo isset( $keka_ids[ $keka_i ] ) ? ' style="--ar:' . esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ) . '"' : ''; ?>>
 				<?php if ( isset( $keka_ids[ $keka_i ] ) ) : ?>
-					<figure class="pillars-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ); ?>"><?php keka_the_image( $keka_ids[ $keka_i ], 'large', array_merge( array( 'alt' => (string) ( $keka_r[0] ?? '' ) ), keka_sizes( $keka_parts[ $keka_i ] . 'vw', '100vw', 899 ) ) ); ?></figure>
+					<figure class="pillars-ph rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_ids[ $keka_i ] ) ); ?>"><?php keka_the_image( $keka_ids[ $keka_i ], 'large', array_merge( array( 'alt' => (string) ( $keka_r[0] ?? '' ) ), keka_sizes( round( 0.91 * $keka_parts[ $keka_i ], 1 ) . 'vw', 'min(92.5vw, calc(70vh * ' . keka_ar( $keka_ids[ $keka_i ] ) . '))', 899 ) ) ); ?></figure>
 				<?php endif; ?>
 				<div class="pillars-txt rv">
 					<span class="n t-xs grey"><?php echo esc_html( sprintf( '%02d', $keka_i + 1 ) ); ?></span>

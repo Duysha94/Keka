@@ -57,6 +57,8 @@ add_filter( 'wp_img_tag_add_auto_sizes', '__return_false' );
  * A phone with three dots a pixel gets a little over two: more is not seen in a frame (the lightbox opens the
  * photograph whole, in full size).
  *
+ * The frames' own margins are counted: 92.5vw is a phone's width without them.
+ *
  * @param string $wide  Width on a computer, CSS length.
  * @param string $phone Width on a phone, CSS length.
  * @param int    $until Widest phone screen, pixels.
@@ -68,13 +70,14 @@ function keka_sizes( string $wide, string $phone = '100vw', int $until = 699 ): 
 
 /**
  * The part of the row each photograph takes when a row has one height and every photograph its own proportions.
+ * One upright photograph alone does not fill the row: it takes as much of it as its proportions say.
  *
  * @param float[] $ars Proportions of the photographs of one row.
  * @return int[] Parts in percent.
  */
 function keka_shares( array $ars ): array {
 	$sum = array_sum( $ars );
-	return array_map( static fn( float $ar ): int => (int) ceil( 100 * $ar / max( $sum, 0.01 ) ), $ars );
+	return array_map( static fn( float $ar ): int => (int) ceil( 100 * $ar / max( $sum, 1 ) ), $ars );
 }
 
 /**
@@ -271,7 +274,7 @@ function keka_card_image( int $id, bool $first ): array {
 	$ar = keka_ar( $id );
 	return array_merge(
 		array( 'alt' => '' ),
-		keka_sizes( "min(42vw, calc((100vh - 136px) * $ar))", "min(100vw, calc(42vh * $ar))", 899 ),
+		keka_sizes( "min(39.5vw, calc((100vh - 136px) * $ar))", "min(92.5vw, calc(42vh * $ar))", 899 ),
 		$first ? array(
 			'loading'       => 'eager',
 			'fetchpriority' => 'high',
@@ -291,7 +294,7 @@ function keka_news_card( WP_Post $post ): void {
 		<span class="ph" style="--ar:<?php echo esc_attr( (string) ( $thumb ? keka_ar( $thumb ) : 0.6667 ) ); ?>">
 		<?php
 		if ( $thumb ) {
-			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( '50vw', '100vw', 759 ) ) ); }
+			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( '33.4vw', '100vw', 759 ) ) ); }
 		?>
 		</span>
 		<div class="txt"><span class="t-xs grey"><?php echo esc_html( get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></div>

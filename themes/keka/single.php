@@ -30,7 +30,7 @@ while ( have_posts() ) :
 						array(
 							'loading'       => 'eager',
 							'fetchpriority' => 'high',
-							'sizes'         => 'min(100vw, 820px, calc(82vh * ' . keka_ar( $keka_thumb ) . '))',
+							'sizes'         => 'min(92.5vw, 820px, calc(82vh * ' . keka_ar( $keka_thumb ) . '))',
 						)
 					);
 					?>
