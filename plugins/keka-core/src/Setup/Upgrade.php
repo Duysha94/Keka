@@ -7,6 +7,7 @@
 
 namespace Keka\Core\Setup;
 
+use Keka\Core\Images;
 use Keka\Core\Settings;
 use const Keka\Core\VERSION;
 
@@ -56,6 +57,14 @@ final class Upgrade {
 				$notes[] = $note;
 			}
 			$done[] = 'film-2026-12';
+		}
+		if ( ! in_array( 'photos-2026-12', $done, true ) ) {
+			// Before this version the small admin copy did not exist and large photographs were cut to a square.
+			if ( Images::settings() ) {
+				$notes[] = __( 'KEKA: photographs are no longer cropped, and the media library gets a small copy of every photograph (made in the background; nothing to do). KEKA → Setup shows how far it is.', 'keka-core' );
+			}
+			Images::schedule();
+			$done[] = 'photos-2026-12';
 		}
 		update_option( self::DONE, $done, false );
 		update_option( 'keka_core_version', VERSION, false );

@@ -147,7 +147,7 @@ final class Settings {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Opening curtain', 'keka-core' ); ?></th>
-						<td><label><input type="checkbox" name="<?php echo esc_attr( $name( 'curtain' ) ); ?>" value="1" <?php checked( $v['curtain'] ); ?>> <?php esc_html_e( 'KEKA appears letter by letter, once per visit, before the film', 'keka-core' ); ?></label></td>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( $name( 'curtain' ) ); ?>" value="1" <?php checked( $v['curtain'] ); ?>> <?php esc_html_e( 'The KEKA logo draws itself, once per visit, while the film gets ready', 'keka-core' ); ?></label></td>
 					</tr>
 					<?php
 					$media = array(

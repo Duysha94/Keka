@@ -253,10 +253,11 @@ final class Shop {
 	 * Quick sizes are given only for pieces chosen by one attribute (one size, or one colour); pieces with
 	 * several choices use WooCommerce's own form on their page.
 	 *
-	 * @param int $product_id Product ID.
+	 * @param int  $product_id Product ID.
+	 * @param bool $with_sizes Look the sizes up (a closed shop shows none, so nothing is read for them).
 	 * @return array<string, mixed>|null
 	 */
-	public static function piece( int $product_id ): ?array {
+	public static function piece( int $product_id, bool $with_sizes = true ): ?array {
 		if ( ! function_exists( 'wc_get_product' ) ) {
 			return null;
 		}
@@ -267,9 +268,11 @@ final class Shop {
 		$img   = wp_get_attachment_image_src( (int) $product->get_image_id(), 'large' );
 		$sizes = array();
 		$one   = false;
-		if ( $product instanceof \WC_Product_Variable ) {
-			$one = 1 === count( $product->get_variation_attributes() );
-			foreach ( $one ? $product->get_children() : array() as $child_id ) {
+		if ( $with_sizes && $product instanceof \WC_Product_Variable ) {
+			$one      = 1 === count( $product->get_variation_attributes() );
+			$children = $one ? $product->get_children() : array();
+			Content::prime( $children );
+			foreach ( $children as $child_id ) {
 				$variation = wc_get_product( $child_id );
 				if ( ! $variation instanceof \WC_Product_Variation || ! $variation->variation_is_visible() ) {
 					continue;

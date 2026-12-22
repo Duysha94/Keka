@@ -29,6 +29,7 @@ final class Plugin {
 		Blocks::register();
 		Shop::register();
 		Redirects::register();
+		Images::register();
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();

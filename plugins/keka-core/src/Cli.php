@@ -22,7 +22,7 @@ final class Cli {
 	 * ## OPTIONS
 	 *
 	 * [--only=<steps>]
-	 * : Comma-separated steps: film, collections, products, looks, news, pages, menus.
+	 * : Comma-separated steps: film, collections, products, looks, news, pages, forms, theme, menus, plugins, photos, finish.
 	 *
 	 * @param string[]              $args  Positional arguments.
 	 * @param array<string, string> $assoc Options.

@@ -16,6 +16,13 @@ defined( 'ABSPATH' ) || exit;
 final class Blocks {
 
 	/**
+	 * Fields of every block for the editor script.
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private static array $editor = array();
+
+	/**
 	 * Every block: title, icon, a short note for the editor, and its fields.
 	 * Field: [type, label, default]. Types: text, textarea, url, number, image, images, collection, products, toggle.
 	 *
@@ -267,6 +274,7 @@ final class Blocks {
 	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_blocks' ) );
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'editor_data' ) );
 		add_filter( 'block_categories_all', array( self::class, 'category' ) );
 	}
 
@@ -337,6 +345,13 @@ final class Blocks {
 				),
 			);
 		}
+		self::$editor = $editor;
+	}
+
+	/**
+	 * What the blocks need in the editor: their fields and the list of collections. Asked for only there.
+	 */
+	public static function editor_data(): void {
 		$collections = array_map(
 			static fn( \WP_Post $p ): array => array(
 				'value' => $p->ID,
@@ -348,7 +363,7 @@ final class Blocks {
 			'keka-blocks',
 			'window.kekaBlocks = ' . wp_json_encode(
 				array(
-					'blocks'      => $editor,
+					'blocks'      => self::$editor,
 					'collections' => $collections,
 				)
 			) . ';',

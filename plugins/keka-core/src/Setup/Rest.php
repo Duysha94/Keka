@@ -88,8 +88,7 @@ final class Rest {
 		if ( ! is_email( $email ) ) {
 			return new \WP_REST_Response( array( 'ok' => false ), 400 );
 		}
-		$ip  = sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) );
-		$key = 'keka_sub_' . md5( $ip );
+		$key = 'keka_sub_' . md5( \Keka\Core\Visitor::ip() );
 		$n   = (int) get_transient( $key );
 		if ( $n >= 5 ) {
 			return new \WP_REST_Response( array( 'ok' => false ), 429 );

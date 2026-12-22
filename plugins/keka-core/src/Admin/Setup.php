@@ -55,6 +55,7 @@ final class Setup {
 			'products'    => array( __( 'Shop pieces', 'keka-core' ), __( '16 pieces in sizes XS–XL with sample prices. Visitors see the Coming soon page until the shop opens.', 'keka-core' ) ),
 			'looks'       => array( __( 'Line-up', 'keka-core' ), __( 'Eight looks with their cut-outs and pieces.', 'keka-core' ) ),
 			'news'        => array( __( 'News', 'keka-core' ), __( 'Every story on the site stays as it is; the four runway stories are added only if missing.', 'keka-core' ) ),
+			'photos'      => array( __( 'Photo sizes', 'keka-core' ), __( 'Photographs are fitted, never cropped, in as few copies as the site needs; every photograph gets the small copy the media library shows.', 'keka-core' ) ),
 			'pages'       => array( __( 'Pages', 'keka-core' ), __( 'Home, About, Collections, News, Contact, Shop, Coming soon and the legal pages from KEKA blocks, with the texts of the site. Existing pages keep their address; their previous content is kept. Compare and Wishlist go to the bin.', 'keka-core' ) ),
 			'forms'       => array( __( 'Forms and letters', 'keka-core' ), __( 'The contact form\'s reply in the KEKA letter, newsletter sign-ups to MailPoet, WooCommerce letters in black and white.', 'keka-core' ) ),
 			'theme'       => array( __( 'Theme', 'keka-core' ), __( 'Switches to the KEKA theme. The previous theme stays installed.', 'keka-core' ) ),

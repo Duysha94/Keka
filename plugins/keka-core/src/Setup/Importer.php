@@ -12,6 +12,7 @@
 namespace Keka\Core\Setup;
 
 use Keka\Core\Content;
+use Keka\Core\Images;
 use Keka\Core\Redirects;
 use Keka\Core\Settings;
 use function Keka\Core\path;
@@ -23,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Importer {
 
-	public const STEPS = array( 'film', 'collections', 'products', 'looks', 'news', 'pages', 'forms', 'theme', 'menus', 'plugins', 'finish' );
+	public const STEPS = array( 'film', 'collections', 'products', 'looks', 'news', 'pages', 'forms', 'theme', 'menus', 'plugins', 'photos', 'finish' );
 
 	/**
 	 * Plugins of the previous theme (Konte) that the KEKA theme does not use. They are switched off,
@@ -104,6 +105,19 @@ final class Importer {
 					$this->news( $this->seed['news'][ $offset ] );
 				}
 				break;
+			case 'photos':
+				Images::settings();
+				$done             = Images::backfill( 12 );
+				[ $next, $total ] = Images::progress();
+				if ( $done ) {
+					$this->log[] = __( 'Every photograph has its small copy; new ones get it on upload.', 'keka-core' );
+				}
+				return array(
+					'done'  => $done,
+					'next'  => $next,
+					'total' => $total,
+					'log'   => $this->log,
+				);
 			case 'pages':
 				$pages = new Pages(
 					fn( string $url ): int => $this->photo(
@@ -186,6 +200,7 @@ final class Importer {
 			'products'    => array( function_exists( 'wc_get_product_id_by_sku' ) ? $count( $this->seed['products'] ?? array(), static fn( array $p ): bool => (bool) wc_get_product_id_by_sku( $p['sku'] ) ) : 0, count( $this->seed['products'] ?? array() ) ),
 			'looks'       => array( $count( $this->seed['looks'] ?? array(), static fn( array $l ): bool => (bool) $have( Content::LOOK, 'look:' . $l['key'] ) ), count( $this->seed['looks'] ?? array() ) ),
 			'news'        => array( $count( $this->seed['news'] ?? array(), static fn( array $n ): bool => (bool) get_page_by_path( $n['slug'], OBJECT, 'post' ) ), count( $this->seed['news'] ?? array() ) ),
+			'photos'      => Images::progress(),
 			'pages'       => array( count( array_filter( array_map( array( Pages::class, 'id' ), array_keys( Pages::ROLES ) ) ) ), count( Pages::ROLES ) ),
 			'forms'       => array( get_option( 'keka_forms_done' ) ? 1 : 0, 1 ),
 			'theme'       => array( 'keka' === get_template() ? 1 : 0, 1 ),
@@ -964,6 +979,7 @@ final class Importer {
 			}
 		}
 		delete_option( 'keka_old_wc_email' );
+		Images::restore();
 		delete_option( 'keka_forms_done' );
 		delete_option( 'keka_menus_done' );
 		delete_option( 'keka_setup_finished' );

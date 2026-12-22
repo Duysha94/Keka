@@ -185,11 +185,25 @@ final class Content {
 	 */
 	public static function gallery( int $collection_id ): array {
 		$ids = self::sanitize_ids( get_post_meta( $collection_id, 'keka_gallery', true ) );
+		self::prime( $ids );
 		$ids = array_values( array_filter( $ids, static fn( int $id ): bool => 'attachment' === get_post_type( $id ) ) );
 		if ( ! $ids && has_post_thumbnail( $collection_id ) ) {
 			$ids = array( (int) get_post_thumbnail_id( $collection_id ) );
 		}
 		return $ids;
+	}
+
+	/**
+	 * Read many posts and their fields in one go instead of one by one.
+	 *
+	 * @param int[] $ids   Post IDs.
+	 * @param bool  $terms Their terms too.
+	 */
+	public static function prime( array $ids, bool $terms = false ): void {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( count( $ids ) > 1 ) {
+			_prime_post_caches( $ids, $terms, true );
+		}
 	}
 
 	/**
@@ -206,6 +220,7 @@ final class Content {
 				'orderby'        => array(
 					'menu_order' => 'ASC',
 					'date'       => 'DESC',
+					'ID'         => 'DESC',
 				),
 			)
 		);
@@ -225,10 +240,22 @@ final class Content {
 				'orderby'        => array(
 					'menu_order' => 'ASC',
 					'date'       => 'ASC',
+					'ID'         => 'ASC',
 				),
 			)
 		);
 		$out   = array();
+		$need  = array();
+		$items = array();
+		foreach ( $posts as $post ) {
+			$need[]             = (int) get_post_thumbnail_id( $post );
+			$need[]             = (int) get_post_meta( $post->ID, 'keka_collection', true );
+			$items[ $post->ID ] = self::sanitize_ids( get_post_meta( $post->ID, 'keka_products', true ) );
+		}
+		$all = array_merge( array(), ...array_values( $items ) );
+		self::prime( array_merge( $need, $all ), true );
+		self::prime( array_map( static fn( int $id ): int => (int) get_post_thumbnail_id( $id ), $all ) );
+		$sizes = Shop::visible();
 		foreach ( $posts as $post ) {
 			$img = wp_get_attachment_image_src( (int) get_post_thumbnail_id( $post ), 'full' );
 			if ( ! $img ) {
@@ -236,8 +263,8 @@ final class Content {
 			}
 			$collection = (int) get_post_meta( $post->ID, 'keka_collection', true );
 			$pieces     = array();
-			foreach ( self::sanitize_ids( get_post_meta( $post->ID, 'keka_products', true ) ) as $product_id ) {
-				$piece = Shop::piece( $product_id );
+			foreach ( $items[ $post->ID ] as $product_id ) {
+				$piece = Shop::piece( $product_id, $sizes );
 				if ( $piece ) {
 					$pieces[] = $piece;
 				}
