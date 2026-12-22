@@ -1,0 +1,32 @@
+# KEKA
+
+Тема WordPress и плагин для [keka.design](https://keka.design).
+
+| Папка | Что это |
+| --- | --- |
+| `themes/keka` | тема: внешний вид сайта, магазина и писем |
+| `plugins/keka-core` | плагин KEKA Core: коллекции, лайн-ап, блоки, тексты, настройки, перенос |
+| `docs/INSTALL.md` | установка, обновление и что где правится — для владельца |
+| `docs/AUDIT-1.1.4.md` | аудит и что по нему сделано |
+| `CHANGELOG.md` | история изменений |
+| `dev` | копия сайта для проверки, проверки, сборка архивов |
+| `PRODUCT.md` | бренд и правила оформления |
+
+Нужно: WordPress 7.1+, PHP 8.3+, WooCommerce.
+
+## Работа с кодом
+
+```bash
+npm ci                 # инструменты для JS и CSS
+npm run build          # сжатые файлы темы: *.min.css, *.min.js (хранятся в git)
+npm run lint           # ESLint и Stylelint
+dev/tools.sh lint      # PHPCS
+dev/tools.sh analyse   # PHPStan
+dev/setup.sh           # чистый WordPress в .wp
+dev/serve.sh           # http://localhost:8080
+dev/wp eval-file dev/checks.php   # письма, размеры фото, адрес посетителя
+node dev/e2e.js        # сквозные проверки в браузере (WP_URL, WP_USER)
+dev/build.sh           # архивы в dist/ из закоммиченных файлов
+```
+
+Правки стилей и скрипта вносите в `site.css`, `shop.css` и `site.js`, потом запускайте `npm run build`: сайт загружает сжатые файлы, а при `SCRIPT_DEBUG` — исходные. `dev/build.sh` не соберёт архив, если сжатые файлы отстали.
