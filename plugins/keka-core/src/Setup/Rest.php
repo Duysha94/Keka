@@ -80,21 +80,12 @@ final class Rest {
 	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function subscribe( \WP_REST_Request $request ): \WP_REST_Response {
-		// A filled hidden field means a robot; answer as if all went well.
-		if ( '' !== (string) $request['website'] ) {
-			return new \WP_REST_Response( array( 'ok' => true ) );
-		}
-		$email = sanitize_email( (string) $request['email'] );
-		if ( ! is_email( $email ) ) {
-			return new \WP_REST_Response( array( 'ok' => false ), 400 );
-		}
-		$key = 'keka_sub_' . md5( \Keka\Core\Visitor::ip() );
-		$n   = (int) get_transient( $key );
-		if ( $n >= 5 ) {
-			return new \WP_REST_Response( array( 'ok' => false ), 429 );
-		}
-		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
-		\Keka\Core\Newsletter::subscribe( $email );
-		return new \WP_REST_Response( array( 'ok' => true ) );
+		$state = \Keka\Core\Newsletter::sign_up( (string) $request['email'], (string) $request['website'] );
+		$codes = array(
+			'ok'    => 200,
+			'email' => 400,
+			'error' => 429,
+		);
+		return new \WP_REST_Response( array( 'ok' => 'ok' === $state ), $codes[ $state ] ?? 400 );
 	}
 }

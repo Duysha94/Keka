@@ -16,10 +16,8 @@ add_action(
 		add_theme_support( 'automatic-feed-links' );
 		add_theme_support( 'responsive-embeds' );
 		add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
-		add_theme_support( 'editor-styles' );
 		// KEKA Core shows the theme's own Coming soon page while the store is closed (coming-soon.php).
 		add_theme_support( 'keka-coming-soon' );
-		add_editor_style( 'assets/css/editor.css' );
 		add_theme_support(
 			'woocommerce',
 			array(
@@ -72,8 +70,15 @@ add_filter( 'body_class', 'keka_body_class' );
  * @param WP_Query $query Query.
  */
 function keka_news_query( WP_Query $query ): void {
-	if ( ! is_admin() && $query->is_main_query() && $query->is_home() ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	if ( $query->is_home() ) {
 		$query->set( 'posts_per_page', 12 );
+	}
+	if ( $query->is_home() || $query->is_category() || $query->is_tag() || $query->is_date() || $query->is_author() ) {
+		// A story behind a password is reached by its address, not through the lists.
+		$query->set( 'has_password', false );
 	}
 }
 add_action( 'pre_get_posts', 'keka_news_query' );

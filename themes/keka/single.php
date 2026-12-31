@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 get_header();
 while ( have_posts() ) :
 	the_post();
-	$keka_thumb = (int) get_post_thumbnail_id();
+	$keka_thumb = post_password_required() ? 0 : (int) get_post_thumbnail_id();
 	$keka_news  = (int) get_option( 'page_for_posts' );
 	?>
 	<main id="content" data-page="article">
@@ -28,6 +28,7 @@ while ( have_posts() ) :
 						$keka_thumb,
 						'large',
 						array(
+							'alt'           => keka_alt( $keka_thumb, get_the_title() ),
 							'loading'       => 'eager',
 							'fetchpriority' => 'high',
 							'sizes'         => 'min(92.5vw, 820px, calc(82vh * ' . keka_ar( $keka_thumb ) . '))',
@@ -50,6 +51,7 @@ while ( have_posts() ) :
 				'post_type'      => 'post',
 				'posts_per_page' => 3,
 				'post__not_in'   => array( get_the_ID() ),
+				'has_password'   => false,
 			)
 		);
 		if ( $keka_more ) :

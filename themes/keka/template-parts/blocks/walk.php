@@ -33,6 +33,30 @@ if ( ! $keka_shop ) {
 $keka_link = (string) ( $args['linkUrl'] ?? '' );
 // On the home page the title over the film is the page's title.
 $keka_tag = is_front_page() ? 'h1' : 'p';
+if ( ! empty( $args['preview'] ) ) :
+	// In the editor the scene stands still: the film's own frame with its words, then the models in a row.
+	$keka_frame = $keka_film['posterDesktop'] ? $keka_film['posterDesktop'] : $keka_film['posterMobile'];
+	?>
+	<section class="walk is-still">
+		<div class="stage">
+			<div class="film"<?php echo $keka_frame ? ' style="--still:url(' . esc_url( $keka_frame ) . ');--still-m:url(' . esc_url( $keka_frame ) . ')"' : ''; ?>></div>
+			<div class="intro"><p class="t-l"><?php echo esc_html( (string) $args['title'] ); ?></p><p class="t-xs"><?php echo esc_html( (string) $args['subtitle'] ); ?></p>
+			<?php
+			if ( $keka_link && '' !== (string) $args['linkText'] ) :
+				?>
+				<span class="link"><?php echo esc_html( (string) $args['linkText'] ); ?></span><?php endif; ?></div>
+		</div>
+		<?php if ( $keka_looks ) : ?>
+			<div class="still-line">
+				<?php foreach ( $keka_looks as $keka_look ) : ?>
+					<img src="<?php echo esc_url( (string) $keka_look['cut'][0] ); ?>" alt="" width="<?php echo esc_attr( (string) $keka_look['cut'][1] ); ?>" height="<?php echo esc_attr( (string) $keka_look['cut'][2] ); ?>">
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+	</section>
+	<?php
+	return;
+endif;
 ?>
 <section id="walk" class="walk<?php echo $keka_looks ? '' : ' film-only'; ?>" aria-label="<?php esc_attr_e( 'The runway film and the line-up', 'keka' ); ?>">
 	<div class="stage">
@@ -93,12 +117,18 @@ $keka_tag = is_front_page() ? 'h1' : 'p';
 	<?php
 	echo wp_json_encode(
 		array(
-			'looks' => $keka_looks,
-			'film'  => array(
+			'looks'  => $keka_looks,
+			'film'   => array(
 				'desktop' => $keka_film['desktop'],
 				'mobile'  => $keka_film['mobile'],
 			),
-			'shop'  => $keka_shop,
+			'shop'   => $keka_shop,
+			'finale' => (bool) ( $args['finale'] ?? true ),
+			'title'  => (string) $args['title'],
+			'link'   => array(
+				'url'  => $keka_link,
+				'text' => (string) $args['linkText'],
+			),
 		)
 	);
 	?>

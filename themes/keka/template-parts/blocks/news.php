@@ -11,6 +11,7 @@ $keka_posts = get_posts(
 	array(
 		'post_type'      => 'post',
 		'posts_per_page' => max( 1, (int) $args['count'] ),
+		'has_password'   => false,
 	)
 );
 if ( ! $keka_posts ) {

@@ -12,7 +12,7 @@
 			"palette": [
 				{ "slug": "paper", "name": "Paper", "color": "#ffffff" },
 				{ "slug": "ink", "name": "Ink", "color": "#111111" },
-				{ "slug": "grey", "name": "Grey", "color": "#7a7a7a" },
+				{ "slug": "grey", "name": "Grey", "color": "#6f6f6f" },
 				{ "slug": "wash", "name": "Wash", "color": "#f3f3f2" }
 			]
 		},

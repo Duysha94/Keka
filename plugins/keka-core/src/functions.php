@@ -40,13 +40,33 @@ if ( ! function_exists( 'keka_shop_visible' ) ) {
 
 if ( ! function_exists( 'keka_collection_photos' ) ) {
 	/**
-	 * Attachment IDs of a collection's photographs, in order.
+	 * Attachment IDs of a collection's photographs, in order. None from a collection the visitor may not read.
 	 *
 	 * @param int $collection_id Collection post ID.
 	 * @return int[]
 	 */
 	function keka_collection_photos( int $collection_id ): array {
-		return \Keka\Core\Content::gallery( $collection_id );
+		return \Keka\Core\Content::readable( $collection_id ) ? \Keka\Core\Content::gallery( $collection_id ) : array();
+	}
+}
+
+if ( ! function_exists( 'keka_collection_tag' ) ) {
+	/**
+	 * The product tag that marks the pieces of a collection.
+	 *
+	 * @param int $collection_id Collection post ID.
+	 */
+	function keka_collection_tag( int $collection_id ): ?\WP_Term {
+		return \Keka\Core\Content::tag( $collection_id );
+	}
+}
+
+if ( ! function_exists( 'keka_size_guide' ) ) {
+	/**
+	 * The size guide page, once it is published and holds measurements; 0 until then.
+	 */
+	function keka_size_guide(): int {
+		return \Keka\Core\Shop::size_guide();
 	}
 }
 

@@ -23,8 +23,16 @@ final class Blocks {
 	private static array $editor = array();
 
 	/**
+	 * The block is drawn for the editor.
+	 *
+	 * @var bool
+	 */
+	private static bool $preview = false;
+
+	/**
 	 * Every block: title, icon, a short note for the editor, and its fields.
-	 * Field: [type, label, default]. Types: text, textarea, url, number, image, images, collection, products, toggle.
+	 * Field: [type, label, default, columns]. Types: text, textarea, url, number, image, images, collection, products,
+	 * toggle, rows (a list, one item per line, its parts separated by |; the columns name the parts, * marks a long one).
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -40,6 +48,7 @@ final class Blocks {
 					'linkText' => array( 'text', __( 'Link text', 'keka-core' ), 'Discover the collection' ),
 					'linkUrl'  => array( 'url', __( 'Link address', 'keka-core' ), '' ),
 					'hint'     => array( 'text', __( 'Hint under the line-up', 'keka-core' ), 'Scroll or drag to walk the line' ),
+					'finale'   => array( 'toggle', __( 'Finale: after the last look all the models come out together', 'keka-core' ), true ),
 				),
 			),
 			'campaign'    => array(
@@ -143,19 +152,19 @@ final class Blocks {
 			'runs'        => array(
 				'title'  => __( 'Shows list', 'keka-core' ),
 				'icon'   => 'calendar-alt',
-				'note'   => __( 'One show per line: date | title | place | link', 'keka-core' ),
+				'note'   => __( 'The shows, one under another. A show with a link opens its story.', 'keka-core' ),
 				'fields' => array(
 					'title' => array( 'text', __( 'Title', 'keka-core' ), 'On the runway' ),
 					'meta'  => array( 'text', __( 'Line on the right', 'keka-core' ), 'Shows' ),
-					'rows'  => array( 'textarea', __( 'Shows', 'keka-core' ), '' ),
+					'rows'  => array( 'rows', __( 'Shows', 'keka-core' ), '', array( __( 'Date', 'keka-core' ), __( 'Title', 'keka-core' ), __( 'Place', 'keka-core' ), __( 'Link', 'keka-core' ) ) ),
 				),
 			),
 			'facts'       => array(
 				'title'  => __( 'Facts', 'keka-core' ),
 				'icon'   => 'editor-table',
-				'note'   => __( 'One fact per line: label | text', 'keka-core' ),
+				'note'   => __( 'Facts side by side, each with a link if it needs one. The address “topic:Collaboration” leads to the form of this page with that subject chosen.', 'keka-core' ),
 				'fields' => array(
-					'rows' => array( 'textarea', __( 'Facts', 'keka-core' ), '' ),
+					'rows' => array( 'rows', __( 'Facts', 'keka-core' ), '', array( __( 'Label', 'keka-core' ), '*' . __( 'Text', 'keka-core' ), __( 'Link text', 'keka-core' ), __( 'Link address, or topic:Subject', 'keka-core' ) ) ),
 				),
 			),
 			'pagehead'    => array(
@@ -233,24 +242,24 @@ final class Blocks {
 			'pillars'     => array(
 				'title'  => __( 'Numbered points with photographs', 'keka-core' ),
 				'icon'   => 'editor-ol',
-				'note'   => __( 'Points side by side, each under its own photograph (whole, never cropped). One point per line: title | text. The photographs go to the points in order.', 'keka-core' ),
+				'note'   => __( 'Points side by side, each under its own photograph (whole, never cropped). The photographs go to the points in order.', 'keka-core' ),
 				'fields' => array(
 					'images' => array( 'images', __( 'Photographs, one per point', 'keka-core' ), array() ),
 					'label'  => array( 'text', __( 'Line on the right', 'keka-core' ), '' ),
 					'title'  => array( 'text', __( 'Title', 'keka-core' ), '' ),
 					'text'   => array( 'textarea', __( 'Text under the title', 'keka-core' ), '' ),
-					'rows'   => array( 'textarea', __( 'Points', 'keka-core' ), '' ),
+					'rows'   => array( 'rows', __( 'Points', 'keka-core' ), '', array( __( 'Title', 'keka-core' ), '*' . __( 'Text', 'keka-core' ) ) ),
 				),
 			),
 			'statement'   => array(
 				'title'  => __( 'Statement on black', 'keka-core' ),
 				'icon'   => 'megaphone',
-				'note'   => __( 'A large statement on a black band with links. One link per line: text | address', 'keka-core' ),
+				'note'   => __( 'A large statement on a black band with links.', 'keka-core' ),
 				'fields' => array(
 					'label' => array( 'text', __( 'Label above', 'keka-core' ), '' ),
 					'title' => array( 'text', __( 'Statement', 'keka-core' ), '' ),
 					'text'  => array( 'textarea', __( 'Text', 'keka-core' ), '' ),
-					'links' => array( 'textarea', __( 'Links', 'keka-core' ), '' ),
+					'links' => array( 'rows', __( 'Links', 'keka-core' ), '', array( __( 'Text', 'keka-core' ), __( 'Address', 'keka-core' ) ) ),
 					'note'  => array( 'textarea', __( 'Last line', 'keka-core' ), '' ),
 				),
 			),
@@ -276,6 +285,21 @@ final class Blocks {
 		add_action( 'init', array( self::class, 'register_blocks' ) );
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'editor_data' ) );
 		add_filter( 'block_categories_all', array( self::class, 'category' ) );
+		add_filter( 'rest_request_before_callbacks', array( self::class, 'asked_by_editor' ), 10, 3 );
+	}
+
+	/**
+	 * The editor asks for a block as it stands on the site: long scenes are drawn as one still view.
+	 *
+	 * @param mixed            $answer  Answer so far.
+	 * @param mixed            $handler Handler.
+	 * @param \WP_REST_Request $request Request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
+	 * @return mixed
+	 */
+	public static function asked_by_editor( $answer, $handler, \WP_REST_Request $request ) {
+		self::$preview = str_starts_with( $request->get_route(), '/wp/v2/block-renderer/keka/' );
+		return $answer;
 	}
 
 	/**
@@ -299,7 +323,7 @@ final class Blocks {
 	 * Register the blocks and the editor script.
 	 */
 	public static function register_blocks(): void {
-		wp_register_script( 'keka-blocks', url( 'assets/blocks.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n' ), VERSION, true );
+		wp_register_script( 'keka-blocks', url( 'assets/blocks.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n', 'wp-server-side-render' ), VERSION, true );
 		wp_register_style( 'keka-blocks', url( 'assets/blocks.css' ), array(), VERSION );
 		$editor = array();
 		foreach ( self::schema() as $name => $block ) {
@@ -338,8 +362,9 @@ final class Blocks {
 				'note'   => $block['note'],
 				'fields' => array_map(
 					static fn( array $f ): array => array(
-						'type'  => $f[0],
-						'label' => $f[1],
+						'type'    => $f[0],
+						'label'   => $f[1],
+						'columns' => $f[3] ?? array(),
 					),
 					$block['fields']
 				),
@@ -357,7 +382,7 @@ final class Blocks {
 				'value' => $p->ID,
 				'label' => get_the_title( $p ),
 			),
-			Content::collections()
+			Content::collections( true )
 		);
 		wp_add_inline_script(
 			'keka-blocks',
@@ -382,7 +407,8 @@ final class Blocks {
 		foreach ( self::schema()[ $name ]['fields'] ?? array() as $key => $field ) {
 			$defaults[ $key ] = $field[2];
 		}
-		$attrs = wp_parse_args( $attrs, $defaults );
+		$attrs            = wp_parse_args( $attrs, $defaults );
+		$attrs['preview'] = self::$preview;
 		if ( ! locate_template( 'template-parts/blocks/' . $name . '.php' ) ) {
 			return '';
 		}

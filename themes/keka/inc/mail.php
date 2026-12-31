@@ -28,7 +28,7 @@ function keka_letter( string $inner, string $subject = '' ): string {
 	$copy  = str_replace( '{year}', wp_date( 'Y' ), keka_t( 'foot_copy' ) );
 	$ink   = '#111111';
 	$soft  = '#3d3d3d';
-	$grey  = '#7a7a7a';
+	$grey  = '#6f6f6f';
 	$wash  = '#f3f3f2';
 	$fam   = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
 	// Inline styles for the few tags the words use (some mail clients ignore the style block).
@@ -208,8 +208,8 @@ a, .link { color: #111111 !important; text-decoration: underline !important; }
 .td, .email-order-details td, .email-order-details th { border-color: #e6e6e6 !important; color: #3d3d3d !important; }
 .email-order-details .order-totals-total th, .email-order-details .order-totals-total td { color: #111111 !important; }
 .address { padding: 14px 16px !important; border: 1px solid #e6e6e6 !important; border-radius: 0 !important; color: #3d3d3d !important; }
-.email-order-item-meta, .wc-item-meta { color: #7a7a7a !important; }
-#template_footer #credit, #template_footer #credit p { color: #7a7a7a !important; font: 400 11px/1.6 {$fam} !important; letter-spacing: .08em !important; text-align: center !important; }
+.email-order-item-meta, .wc-item-meta { color: #6f6f6f !important; }
+#template_footer #credit, #template_footer #credit p { color: #6f6f6f !important; font: 400 11px/1.6 {$fam} !important; letter-spacing: .08em !important; text-align: center !important; }
 #template_footer { border-top: 0 !important; }
 .button, .wc-button, a.button { background-color: #111111 !important; border-radius: 0 !important; color: #ffffff !important; text-decoration: none !important; font: 500 11px/1 {$fam} !important; letter-spacing: .16em !important; text-transform: uppercase !important; padding: 16px 28px !important; }
 ";

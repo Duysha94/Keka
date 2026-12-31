@@ -36,6 +36,9 @@ function keka_texts(): array {
 		__( 'Newsletter form', 'keka' )   => array(
 			'email_ph'  => array( __( 'Field placeholder', 'keka' ), __( 'Email address', 'keka' ) ),
 			'subscribe' => array( __( 'Button', 'keka' ), __( 'Subscribe', 'keka' ) ),
+			'sending'   => array( __( 'Button while the address is being sent', 'keka' ), __( 'Sending', 'keka' ) ),
+			'consent'   => array( __( 'Line under the field', 'keka' ), __( 'By subscribing you agree to receive letters from KEKA. Unsubscribe in one click.', 'keka' ), 'text' ),
+			'privacy'   => array( __( 'Link to the privacy policy in that line', 'keka' ), __( 'Privacy Policy', 'keka' ) ),
 			'thanks'    => array( __( 'After signing up', 'keka' ), __( 'Thank you for subscribing.', 'keka' ), 'text' ),
 			'bademail'  => array( __( 'Wrong address', 'keka' ), __( 'Enter an email address like name@example.com.', 'keka' ) ),
 			'error'     => array( __( 'Something went wrong', 'keka' ), __( 'Something went wrong. Please try again.', 'keka' ) ),
@@ -44,6 +47,7 @@ function keka_texts(): array {
 			'pause'      => array( __( 'Film: pause', 'keka' ), __( 'Pause', 'keka' ) ),
 			'play'       => array( __( 'Film: play', 'keka' ), __( 'Play', 'keka' ) ),
 			'lineup'     => array( __( 'Line-up label', 'keka' ), __( 'The line-up', 'keka' ) ),
+			'finale'     => array( __( 'Line-up: all the models together at the end', 'keka' ), __( 'The finale', 'keka' ) ),
 			'prev'       => array( __( 'Previous', 'keka' ), __( 'Previous', 'keka' ) ),
 			'next'       => array( __( 'Next', 'keka' ), __( 'Next', 'keka' ) ),
 			'all_looks'  => array( __( 'Link to all looks', 'keka' ), __( 'All looks', 'keka' ) ),
@@ -61,6 +65,13 @@ function keka_texts(): array {
 				/* translators: %02d: look number */
 				__( 'Look %02d', 'keka' ),
 			),
+			'looks_all'  => array(
+				__( 'Number of looks above the photographs (keep the number mark)', 'keka' ),
+				/* translators: %d: number of looks */
+				__( '%d looks', 'keka' ),
+			),
+			'view_full'  => array( __( 'Photographs: large, one after another', 'keka' ), __( 'Full', 'keka' ) ),
+			'view_over'  => array( __( 'Photographs: all of them, small', 'keka' ), __( 'Overview', 'keka' ) ),
 			'next_coll'  => array( __( 'Link to the next collection', 'keka' ), __( 'Next collection', 'keka' ) ),
 			'all_colls'  => array( __( 'Link to all collections', 'keka' ), __( 'All collections', 'keka' ) ),
 			'front_look' => array( __( 'Viewer: the look in front', 'keka' ), __( 'The front look', 'keka' ) ),
@@ -69,6 +80,12 @@ function keka_texts(): array {
 		__( 'News', 'keka' )              => array(
 			'more_news' => array( __( 'Under a story: more news', 'keka' ), __( 'More news', 'keka' ) ),
 			'all_news'  => array( __( 'Link to all news', 'keka' ), __( 'All news', 'keka' ) ),
+			'photo_n'   => array(
+				__( 'Description of a photograph without one of its own, for search engines and screen readers (keep both marks)', 'keka' ),
+				/* translators: 1: story title, 2: number of the photograph */
+				__( '%1$s, photograph %2$d', 'keka' ),
+			),
+			'archive'   => array( __( 'Phone: title over the older stories', 'keka' ), __( 'Archive', 'keka' ) ),
 			'no_news'   => array( __( 'No news yet', 'keka' ), __( 'No news yet.', 'keka' ) ),
 			'prev_page' => array( __( 'Pages: previous', 'keka' ), __( 'Previous', 'keka' ) ),
 			'next_page' => array( __( 'Pages: next', 'keka' ), __( 'Next', 'keka' ) ),
@@ -94,6 +111,7 @@ function keka_texts(): array {
 			'view_piece'   => array( __( 'Line-up: link to a piece with several choices', 'keka' ), __( 'View', 'keka' ) ),
 			'size'         => array( __( 'Size', 'keka' ), __( 'Size', 'keka' ) ),
 			'unisex'       => array( __( 'Next to the sizes', 'keka' ), __( 'Unisex', 'keka' ) ),
+			'size_guide'   => array( __( 'Size guide (shown once the page “Size guide” is published with its measurements)', 'keka' ), __( 'Size guide', 'keka' ) ),
 			'choose'       => array( __( 'No size chosen', 'keka' ), __( 'Choose a size', 'keka' ) ),
 			'colour'       => array( __( 'Colour', 'keka' ), __( 'Colour', 'keka' ) ),
 			'details'      => array( __( 'Product: details', 'keka' ), __( 'Details', 'keka' ) ),
@@ -135,6 +153,9 @@ function keka_texts(): array {
 				__( 'Search: %s', 'keka' ),
 			),
 			'nothing'   => array( __( 'Nothing found', 'keka' ), __( 'Nothing here yet.', 'keka' ) ),
+			'not_found' => array( __( 'Search without results', 'keka' ), __( 'Nothing was found. Try another word, or look here:', 'keka' ), 'text' ),
+			'search_ph' => array( __( 'Search field', 'keka' ), __( 'Search the site', 'keka' ) ),
+			'search_go' => array( __( 'Search button', 'keka' ), __( 'Search', 'keka' ) ),
 		),
 	);
 	return $texts;
@@ -159,6 +180,28 @@ function keka_t( string $key ): string {
 		}
 	}
 	return $key;
+}
+
+/**
+ * One text with its marks (%s, %d, %02d, %1$02d) filled in. Only the marks are read: a per cent sign the owner
+ * writes is just a sign, and a text without a mark is shown as it is.
+ *
+ * @param string     $key     Key from keka_texts().
+ * @param string|int ...$args What the marks stand for, in order.
+ */
+function keka_tf( string $key, string|int ...$args ): string {
+	$next = 0;
+	return (string) preg_replace_callback(
+		'/%(?:(\d)\$)?(?:0(\d))?([ds])/',
+		static function ( array $m ) use ( $args, &$next ): string {
+			$at = '' !== $m[1] ? (int) $m[1] - 1 : $next++;
+			if ( ! isset( $args[ $at ] ) ) {
+				return $m[0];
+			}
+			return 'd' === $m[3] ? str_pad( (string) (int) $args[ $at ], (int) $m[2], '0', STR_PAD_LEFT ) : (string) $args[ $at ];
+		},
+		keka_t( $key )
+	);
 }
 
 /**

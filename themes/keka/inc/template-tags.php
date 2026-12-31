@@ -135,6 +135,55 @@ function keka_the_image( int $id, string $size = 'large', array $attr = array() 
 }
 
 /**
+ * What a photograph shows, for those who do not see it: the words written where it stands, else those of the media
+ * library, else what it belongs to. Nothing is stored.
+ *
+ * @param int    $id       Attachment ID.
+ * @param string $fallback What it belongs to (the story's title).
+ * @param string $written  Words written where it stands.
+ */
+function keka_alt( int $id, string $fallback, string $written = '' ): string {
+	foreach ( array( $written, (string) get_post_meta( $id, '_wp_attachment_image_alt', true ), $fallback ) as $words ) {
+		$words = trim( html_entity_decode( wp_strip_all_tags( $words ), ENT_QUOTES, 'UTF-8' ) );
+		if ( '' !== $words ) {
+			return $words;
+		}
+	}
+	return '';
+}
+
+/**
+ * A search field in the house manner.
+ */
+function keka_search_form(): void {
+	$id = wp_unique_id( 'search-' );
+	?>
+	<form class="notify find" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+		<label class="vh" for="<?php echo esc_attr( $id ); ?>"><?php keka_e( 'search_ph' ); ?></label>
+		<input id="<?php echo esc_attr( $id ); ?>" type="search" name="s" value="<?php echo esc_attr( get_search_query( false ) ); ?>" placeholder="<?php echo esc_attr( keka_t( 'search_ph' ) ); ?>">
+		<button type="submit"><?php keka_e( 'search_go' ); ?></button>
+	</form>
+	<?php
+}
+
+/**
+ * Where to go from a page with nothing on it: home, the collections, the news.
+ */
+function keka_ways_on(): void {
+	$news  = (int) get_option( 'page_for_posts' );
+	$links = array(
+		'back_home' => home_url( '/' ),
+		'all_colls' => keka_collections_url(),
+		'all_news'  => $news ? (string) get_permalink( $news ) : '',
+	);
+	echo '<p class="links">';
+	foreach ( array_filter( $links ) as $key => $href ) {
+		printf( '<a class="link" href="%s">%s</a>', esc_url( $href ), esc_html( keka_t( $key ) ) );
+	}
+	echo '</p>';
+}
+
+/**
  * The shop shows for this visitor.
  */
 function keka_shop_on(): bool {
@@ -180,7 +229,7 @@ function keka_menu_fallback( array $args = array() ): void {
  * @param WP_Post $post Post.
  */
 function keka_date_lines( WP_Post $post ): string {
-	return esc_html( get_the_date( 'd.m', $post ) ) . '<br>' . esc_html( get_the_date( 'Y', $post ) );
+	return esc_html( get_the_date( 'd.m', $post ) ) . '<br><span class="y">' . esc_html( get_the_date( 'Y', $post ) ) . '</span>';
 }
 
 /**
@@ -190,6 +239,9 @@ function keka_date_lines( WP_Post $post ): string {
  * @param int     $max  Characters.
  */
 function keka_excerpt( WP_Post $post, int $max = 230 ): string {
+	if ( post_password_required( $post ) ) {
+		return '';
+	}
 	$text = $post->post_excerpt ? $post->post_excerpt : wp_strip_all_tags( strip_shortcodes( $post->post_content ) );
 	$text = trim( (string) preg_replace( '/\s+/', ' ', $text ) );
 	if ( mb_strlen( $text ) <= $max ) {
@@ -239,15 +291,21 @@ function keka_words( string $text ): string {
  * @param int       $total  Stories in all (for the counter); 0: these.
  * @param int       $offset Stories on the pages before this one.
  * @param bool      $first  The cards open the page: the first photograph is loaded at once.
+ * @param int       $full   On a phone so many stories are full-screen cards, the rest a quiet list (-1: all are cards).
  */
-function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $first = false ): void {
+function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $first = false, int $full = -1 ): void {
 	$total = $total ? $total : count( $posts );
 	keka_prime( array_map( static fn( WP_Post $p ): int => (int) get_post_thumbnail_id( $p ), $posts ) );
 	foreach ( array_values( $posts ) as $i => $post ) {
 		$link  = get_permalink( $post );
-		$thumb = (int) get_post_thumbnail_id( $post );
+		$thumb = post_password_required( $post ) ? 0 : (int) get_post_thumbnail_id( $post );
+		$row   = $full >= 0 && $i >= $full;
+		if ( $row && $i === $full ) {
+			// Only a phone shows this line: there the older stories are a list.
+			printf( '<li class="stack-h" aria-hidden="true"><span class="t-s">%s</span><span class="t-xs">%s</span></li>', esc_html( keka_t( 'archive' ) ), esc_html( sprintf( '%02d', $total - $offset - $full ) ) );
+		}
 		?>
-		<li class="card"><article class="card-in" aria-labelledby="nt-<?php echo esc_attr( (string) $post->ID ); ?>">
+		<li class="card<?php echo $row ? ' is-row' : ''; ?>"><article class="card-in" aria-labelledby="nt-<?php echo esc_attr( (string) $post->ID ); ?>">
 			<div class="card-text">
 				<p class="t-xs card-no"><?php echo esc_html( sprintf( '%02d / %02d', $offset + $i + 1, $total ) ); ?></p>
 				<p class="card-date"><time datetime="<?php echo esc_attr( get_the_date( 'c', $post ) ); ?>"><?php echo keka_date_lines( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></time></p>
@@ -256,7 +314,7 @@ function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $f
 				<a class="btn" href="<?php echo esc_url( (string) $link ); ?>" tabindex="-1" aria-hidden="true"><?php keka_e( 'read_story' ); ?></a>
 			</div>
 			<?php if ( $thumb ) : ?>
-				<figure class="card-ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $thumb ) ); ?>"><?php keka_the_image( $thumb, 'large', keka_card_image( $thumb, $first && 0 === $i ) ); ?></figure>
+				<figure class="card-ph" style="--ar:<?php echo esc_attr( (string) keka_ar( $thumb ) ); ?>"><?php keka_the_image( $thumb, 'large', keka_card_image( $thumb, $first && 0 === $i, $row ) ); ?></figure>
 			<?php endif; ?>
 		</article></li>
 		<?php
@@ -268,13 +326,15 @@ function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $f
  *
  * @param int  $id    Attachment.
  * @param bool $first It opens the page.
+ * @param bool $row   On a phone it is a small picture in the list of older stories.
  * @return array<string, string>
  */
-function keka_card_image( int $id, bool $first ): array {
+function keka_card_image( int $id, bool $first, bool $row = false ): array {
 	$ar = keka_ar( $id );
 	return array_merge(
-		array( 'alt' => '' ),
-		keka_sizes( "min(39.5vw, calc((100vh - 136px) * $ar))", "min(92.5vw, calc(42vh * $ar))", 899 ),
+		// The title stands next to it: only words written for the photograph itself add something.
+		array( 'alt' => keka_alt( $id, '' ) ),
+		keka_sizes( "min(39.5vw, calc((100vh - 136px) * $ar))", $row ? '84px' : "min(92.5vw, calc(42vh * $ar))", 899 ),
 		$first ? array(
 			'loading'       => 'eager',
 			'fetchpriority' => 'high',
@@ -288,7 +348,7 @@ function keka_card_image( int $id, bool $first ): array {
  * @param WP_Post $post Story.
  */
 function keka_news_card( WP_Post $post ): void {
-	$thumb = (int) get_post_thumbnail_id( $post );
+	$thumb = post_password_required( $post ) ? 0 : (int) get_post_thumbnail_id( $post );
 	?>
 	<a class="ncard rv" href="<?php echo esc_url( (string) get_permalink( $post ) ); ?>">
 		<span class="ph" style="--ar:<?php echo esc_attr( (string) ( $thumb ? keka_ar( $thumb ) : 0.6667 ) ); ?>">
@@ -346,12 +406,32 @@ function keka_newsletter_form( string $id_prefix ): void {
 		return;
 	}
 	?>
-	<form class="notify" novalidate>
+	<form class="notify" id="<?php echo esc_attr( $id_prefix ); ?>-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" novalidate>
+		<input type="hidden" name="action" value="keka_subscribe">
+		<input type="hidden" name="back" value="<?php echo esc_attr( $id_prefix ); ?>-form">
 		<label class="vh" for="<?php echo esc_attr( $id_prefix ); ?>-email"><?php esc_html_e( 'Email', 'keka' ); ?></label>
-		<input id="<?php echo esc_attr( $id_prefix ); ?>-email" type="email" name="email" autocomplete="email" required placeholder="<?php echo esc_attr( keka_t( 'email_ph' ) ); ?>">
+		<input id="<?php echo esc_attr( $id_prefix ); ?>-email" type="email" name="email" autocomplete="email" required aria-describedby="<?php echo esc_attr( $id_prefix ); ?>-consent" placeholder="<?php echo esc_attr( keka_t( 'email_ph' ) ); ?>">
 		<input class="vh" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 		<button type="submit"><?php keka_e( 'subscribe' ); ?></button>
-		<p class="status" role="status"></p>
+		<?php
+		// Without the script the form is sent the ordinary way and the page comes back with the answer in its address.
+		$answers = array(
+			'ok'    => 'thanks',
+			'email' => 'bademail',
+			'error' => 'error',
+		);
+		$got     = isset( $_GET['signup'] ) ? sanitize_key( wp_unslash( $_GET['signup'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses which of three texts is shown.
+		$answer  = $answers[ $got ] ?? '';
+		?>
+		<p class="status" role="status"<?php echo $answer ? ' data-state="' . esc_attr( 'ok' === $got ? 'ok' : 'error' ) . '"' : ''; ?>><?php echo $answer ? esc_html( keka_t( $answer ) ) : ''; ?></p>
+		<p class="consent" id="<?php echo esc_attr( $id_prefix ); ?>-consent"><?php keka_e( 'consent' ); ?>
+		<?php
+		$policy = get_privacy_policy_url();
+		if ( $policy ) {
+			printf( ' <a href="%s">%s</a>', esc_url( $policy ), esc_html( keka_t( 'privacy' ) ) );
+		}
+		?>
+		</p>
 	</form>
 	<?php
 }

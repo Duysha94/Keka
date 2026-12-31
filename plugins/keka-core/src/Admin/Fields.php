@@ -101,6 +101,25 @@ final class Fields {
 				<option value="runway" <?php selected( $kind, 'runway' ); ?>><?php esc_html_e( 'Runway collection', 'keka-core' ); ?></option>
 				<option value="lookbook" <?php selected( $kind, 'lookbook' ); ?>><?php esc_html_e( 'Lookbook', 'keka-core' ); ?></option>
 			</select></label></p>
+		<?php
+		$tags = taxonomy_exists( 'product_tag' ) ? get_terms(
+			array(
+				'taxonomy'   => 'product_tag',
+				'hide_empty' => false,
+			)
+		) : array();
+		if ( is_array( $tags ) && $tags ) :
+			$tag = Content::tag( $post->ID );
+			?>
+			<p><label><?php esc_html_e( 'Its pieces in the shop (product tag)', 'keka-core' ); ?><br>
+				<select name="keka_tag">
+					<option value="0">—</option>
+					<?php foreach ( $tags as $t ) : ?>
+						<option value="<?php echo esc_attr( (string) $t->term_id ); ?>" <?php selected( $tag ? $tag->term_id : 0, $t->term_id ); ?>><?php echo esc_html( sprintf( '%s (%d)', $t->name, $t->count ) ); ?></option>
+					<?php endforeach; ?>
+				</select></label><br>
+				<span class="description"><?php esc_html_e( '“Shop the collection” leads to the pieces with this tag.', 'keka-core' ); ?></span></p>
+		<?php endif; ?>
 		<div class="keka-gallery">
 			<p><strong><?php esc_html_e( 'Photographs, in order', 'keka-core' ); ?></strong> <span class="description"><?php esc_html_e( 'Shown whole, never cropped. Drag to reorder.', 'keka-core' ); ?></span></p>
 			<input type="hidden" name="keka_gallery" value="<?php echo esc_attr( implode( ',', $ids ) ); ?>">
@@ -128,7 +147,7 @@ final class Fields {
 		<p><label><?php esc_html_e( 'Collection', 'keka-core' ); ?><br>
 			<select name="keka_collection">
 				<option value="0">—</option>
-				<?php foreach ( Content::collections() as $c ) : ?>
+				<?php foreach ( Content::collections( true ) as $c ) : ?>
 					<option value="<?php echo esc_attr( (string) $c->ID ); ?>" <?php selected( $collection, $c->ID ); ?>><?php echo esc_html( get_the_title( $c ) ); ?></option>
 				<?php endforeach; ?>
 			</select></label></p>
@@ -173,6 +192,9 @@ final class Fields {
 		}
 		$kind = sanitize_key( wp_unslash( $_POST['keka_kind'] ?? 'runway' ) );
 		update_post_meta( $post_id, 'keka_kind', in_array( $kind, array( 'runway', 'lookbook' ), true ) ? $kind : 'runway' );
+		if ( isset( $_POST['keka_tag'] ) ) {
+			update_post_meta( $post_id, 'keka_tag', absint( $_POST['keka_tag'] ) );
+		}
 		$ids = Content::sanitize_ids( sanitize_text_field( wp_unslash( $_POST['keka_gallery'] ?? '' ) ) );
 		update_post_meta( $post_id, 'keka_gallery', $ids );
 		if ( $ids && ! has_post_thumbnail( $post_id ) ) {

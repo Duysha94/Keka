@@ -45,9 +45,12 @@ function keka_assets(): void {
 				'size'     => keka_t( 'size' ),
 				'choose'   => keka_t( 'choose' ),
 				'error'    => keka_t( 'error' ),
+				'sending'  => keka_t( 'sending' ),
 				'thanks'   => keka_t( 'thanks' ),
 				'bademail' => keka_t( 'bademail' ),
 				'pause'    => keka_t( 'pause' ),
+				'finale'   => keka_t( 'finale' ),
+				'lineup'   => keka_t( 'lineup' ),
 				'play'     => keka_t( 'play' ),
 				'emptyBag' => keka_t( 'bag_empty' ),
 				'close'    => keka_t( 'close' ),
@@ -109,3 +112,20 @@ function keka_preload_still(): void {
 	}
 }
 add_action( 'wp_head', 'keka_preload_still', 2 );
+
+/**
+ * The editor shows a page as it stands on the site: the site's own styles inside the frame of the page, and only
+ * there. The controls around it stay WordPress's own.
+ */
+add_action(
+	'enqueue_block_assets',
+	static function (): void {
+		// Inside the frame WordPress answers "no editor here"; for the screen around it the answer is "yes".
+		if ( ! is_admin() || wp_should_load_block_editor_scripts_and_styles() ) {
+			return;
+		}
+		$uri = get_template_directory_uri();
+		wp_enqueue_style( 'keka-page', $uri . '/assets/css/site.min.css', array(), KEKA_THEME_VERSION );
+		wp_enqueue_style( 'keka-page-editor', $uri . '/assets/css/editor.css', array( 'keka-page' ), KEKA_THEME_VERSION );
+	}
+);

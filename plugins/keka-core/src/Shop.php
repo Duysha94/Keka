@@ -35,6 +35,51 @@ final class Shop {
 		add_filter( 'wpseo_sitemap_exclude_post_type', array( self::class, 'sitemap_exclude' ), 10, 2 );
 		add_filter( 'wpseo_sitemap_exclude_taxonomy', array( self::class, 'sitemap_exclude' ), 10, 2 );
 		add_action( 'pre_get_posts', array( self::class, 'search' ) );
+		add_filter( 'rest_pre_dispatch', array( self::class, 'rest' ), 10, 3 );
+		add_filter( 'rest_post_search_query', array( self::class, 'rest_search' ) );
+	}
+
+	/**
+	 * Closed store: visitors get no pieces, prices or categories from the site's data addresses either
+	 * (WooCommerce's Store API and WordPress's own lists of products).
+	 *
+	 * @param mixed            $result  Answer so far.
+	 * @param mixed            $server  Server.
+	 * @param \WP_REST_Request $request Request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
+	 * @return mixed
+	 */
+	public static function rest( $result, $server, \WP_REST_Request $request ) {
+		if ( null !== $result || ! preg_match( '#^/(?:wc/store(?:/v\d+)?/products|wp/v2/product(?:_[a-z_]+|s)?)(?:/|$)#', $request->get_route() ) || self::visible() ) {
+			return $result;
+		}
+		return new \WP_Error( 'keka_shop_closed', __( 'The shop is not open yet.', 'keka-core' ), array( 'status' => 403 ) );
+	}
+
+	/**
+	 * Closed store: the search of the data address finds no pieces for visitors.
+	 *
+	 * @param array<string, mixed> $args Query.
+	 * @return array<string, mixed>
+	 */
+	public static function rest_search( array $args ): array {
+		if ( ! self::visible() && isset( $args['post_type'] ) ) {
+			$left              = array_values( array_diff( (array) $args['post_type'], array( 'product', 'product_variation' ) ) );
+			$args['post_type'] = $left ? $left : array( 'keka_none' );
+		}
+		return $args;
+	}
+
+	/**
+	 * The size guide page, once it is published and holds measurements (a figure somewhere in it); 0 until then.
+	 */
+	public static function size_guide(): int {
+		static $id = null;
+		if ( null === $id ) {
+			$page = Setup\Pages::id( 'sizeguide' );
+			$id   = $page && 'publish' === get_post_status( $page ) && ! post_password_required( $page ) && preg_match( '/\d/', wp_strip_all_tags( (string) get_post_field( 'post_content', $page ) ) ) ? $page : 0;
+		}
+		return $id;
 	}
 
 	/**

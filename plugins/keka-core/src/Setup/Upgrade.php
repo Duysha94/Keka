@@ -7,6 +7,7 @@
 
 namespace Keka\Core\Setup;
 
+use Keka\Core\Content;
 use Keka\Core\Images;
 use Keka\Core\Settings;
 use const Keka\Core\VERSION;
@@ -20,6 +21,7 @@ final class Upgrade {
 
 	private const DONE = 'keka_fixes';
 	private const NOTE = 'keka_upgrade_note';
+	private const WAIT = 'keka_fix_wait_';
 
 	/**
 	 * The film the site was set up with: 2560 × 1440 HEVC at 15 Mbit/s, 33 MB, its index at the end of the file.
@@ -48,30 +50,130 @@ final class Upgrade {
 		}
 		$done  = (array) get_option( self::DONE, array() );
 		$notes = array();
-		if ( ! in_array( 'film-2026-12', $done, true ) ) {
-			$note = self::film();
+		$left  = false;
+		foreach ( self::fixes() as $id => $fix ) {
+			if ( in_array( $id, $done, true ) ) {
+				continue;
+			}
+			if ( get_transient( self::WAIT . $id ) ) {
+				$left = true;
+				continue;
+			}
+			$note = $fix();
 			if ( null === $note ) {
-				return; // Could not copy the files this time: try again on the next screen.
+				// It could not be done this time (files not copied): again in an hour, the rest goes on.
+				set_transient( self::WAIT . $id, 1, HOUR_IN_SECONDS );
+				$left = true;
+				continue;
 			}
 			if ( '' !== $note ) {
 				$notes[] = $note;
 			}
-			$done[] = 'film-2026-12';
+			$done[] = $id;
+			update_option( self::DONE, $done, false );
 		}
-		if ( ! in_array( 'sizes-2026-12', $done, true ) ) {
-			// Version 1.3.0 made a small copy of every photograph in the background: nothing of that is left.
-			wp_clear_scheduled_hook( 'keka_photo_sizes' );
-			delete_option( 'keka_photo_sizes_after' );
-			if ( Images::settings() ) {
-				$notes[] = __( 'KEKA: photographs are no longer cropped. WordPress makes its standard sizes of a new photograph and nothing else; the theme and the plugin make no copies. Settings → Media shows the sizes.', 'keka-core' );
-			}
-			$done[] = 'sizes-2026-12';
+		if ( ! $left ) {
+			update_option( 'keka_core_version', VERSION, false );
 		}
-		update_option( self::DONE, $done, false );
-		update_option( 'keka_core_version', VERSION, false );
 		if ( $notes ) {
 			set_transient( self::NOTE, implode( ' ', $notes ), WEEK_IN_SECONDS );
 		}
+	}
+
+	/**
+	 * Every fix: id => what does it. A fix answers with a note for the owner ('' when nothing needed to change),
+	 * or null when it could not be done yet.
+	 *
+	 * @return array<string, callable(): (string|null)>
+	 */
+	private static function fixes(): array {
+		return array(
+			'film-2026-12'    => array( self::class, 'film' ),
+			'sizes-2026-12'   => array( self::class, 'sizes' ),
+			'bag-2026-12'     => array( self::class, 'bag' ),
+			'tags-2026-12'    => array( self::class, 'tags' ),
+			'contact-2026-12' => array( self::class, 'contact' ),
+			'guide-2026-12'   => array( self::class, 'guide' ),
+		);
+	}
+
+	/**
+	 * Version 1.3.0 made a small copy of every photograph in the background: nothing of that is left.
+	 */
+	public static function sizes(): string {
+		wp_clear_scheduled_hook( 'keka_photo_sizes' );
+		delete_option( 'keka_photo_sizes_after' );
+		return Images::settings() ? __( 'KEKA: photographs are no longer cropped. WordPress makes its standard sizes of a new photograph and nothing else; the theme and the plugin make no copies. Settings → Media shows the sizes.', 'keka-core' ) : '';
+	}
+
+	/**
+	 * The page of the bag is called what the rest of the site calls it, unless the owner has named it.
+	 */
+	public static function bag(): string {
+		$id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'cart' ) : 0;
+		if ( $id < 1 || 'Cart' !== get_post_field( 'post_title', $id ) ) {
+			return '';
+		}
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => 'Bag',
+			)
+		);
+		return __( 'KEKA: the page “Cart” is now called “Bag”, as everywhere else on the site; its address is the same.', 'keka-core' );
+	}
+
+	/**
+	 * Each collection keeps the product tag of its pieces, so changing its address no longer breaks the link.
+	 */
+	public static function tags(): string {
+		foreach ( Content::collections( true ) as $collection ) {
+			$tag = Content::tag( $collection->ID );
+			if ( $tag && ! metadata_exists( 'post', $collection->ID, 'keka_tag' ) ) {
+				update_post_meta( $collection->ID, 'keka_tag', $tag->term_id );
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Contact: Press, Collab and Retail lead to the form with the subject chosen. Only where the three lines are
+	 * still the setup's own words.
+	 */
+	public static function contact(): string {
+		$id = Pages::id( 'contact' );
+		if ( ! $id ) {
+			return '';
+		}
+		$content = (string) get_post_field( 'post_content', $id );
+		$blocks  = parse_blocks( $content );
+		$changed = false;
+		foreach ( $blocks as $k => $block ) {
+			if ( 'keka/facts' === $block['blockName'] && Pages::CONTACT_WAS === str_replace( "\r\n", "\n", trim( (string) ( $block['attrs']['rows'] ?? '' ) ) ) ) {
+				$blocks[ $k ]['attrs']['rows'] = Pages::CONTACT_NOW;
+				$changed                       = true;
+			}
+		}
+		if ( ! $changed ) {
+			return '';
+		}
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_content' => wp_slash( serialize_blocks( $blocks ) ),
+			)
+		);
+		return __( 'KEKA: on Contact, Press, Collab and Retail now open the form with the subject chosen. The previous version is in the page\'s revisions.', 'keka-core' );
+	}
+
+	/**
+	 * A draft for the size guide, with empty cells for the owner's measurements.
+	 */
+	public static function guide(): string {
+		if ( ! class_exists( 'WooCommerce' ) || ! Pages::size_guide() ) {
+			return '';
+		}
+		return __( 'KEKA: a draft page “Size guide” is waiting for your measurements (Pages → Size guide). Published with figures in it, it opens next to the sizes of every piece.', 'keka-core' );
 	}
 
 	/**

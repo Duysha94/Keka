@@ -7,9 +7,11 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-$keka_uid = wp_unique_id( 'form-' );
+$keka_uid = wp_unique_prefixed_id( 'form-' );
+// The first form of a page is where the links with a subject lead.
+$keka_id = 'form-1' === $keka_uid ? 'enquiry' : $keka_uid . '-s';
 ?>
-<section class="sec formsec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
+<section class="sec formsec" id="<?php echo esc_attr( $keka_id ); ?>" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="formsec-in">
 		<div class="formsec-txt">
 			<?php if ( '' !== (string) $args['label'] ) : ?>

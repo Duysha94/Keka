@@ -16,7 +16,9 @@ if ( is_home() ) {
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
 			'paged'          => max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) ),
-			'posts_per_page' => (int) get_option( 'posts_per_page', 12 ),
+			// In the editor the latest three stand for the rest.
+			'posts_per_page' => ! empty( $args['preview'] ) ? 3 : (int) get_option( 'posts_per_page', 12 ),
+			'has_password'   => false,
 		)
 	);
 }
@@ -29,7 +31,7 @@ if ( is_home() ) {
 		<?php endif; ?>
 	</header>
 	<?php if ( $keka_query->have_posts() ) : ?>
-		<ol class="stack"><?php keka_news_cards( $keka_query->posts, (int) $keka_query->found_posts, max( 0, ( max( 1, (int) $keka_query->get( 'paged' ) ) - 1 ) * (int) $keka_query->get( 'posts_per_page' ) ), true ); ?></ol>
+		<ol class="stack"><?php keka_news_cards( $keka_query->posts, (int) $keka_query->found_posts, max( 0, ( max( 1, (int) $keka_query->get( 'paged' ) ) - 1 ) * (int) $keka_query->get( 'posts_per_page' ) ), true, (int) $keka_query->get( 'paged' ) > 1 ? 0 : 3 ); ?></ol>
 		<?php keka_pager( $keka_query ); ?>
 	<?php else : ?>
 		<p class="cap grey"><?php keka_e( 'no_news' ); ?></p>

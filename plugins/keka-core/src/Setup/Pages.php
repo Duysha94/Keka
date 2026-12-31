@@ -39,6 +39,13 @@ final class Pages {
 	);
 
 	/**
+	 * The three ways to write to the house on Contact: as the setup used to put them, and as they are now, each
+	 * with a link that opens the form with the subject chosen.
+	 */
+	public const CONTACT_WAS = "Press | Editorial, media and press-related enquiries.\nCollab | Creative partnerships, projects and collaborations.\nRetail | Stockist, showroom and retail opportunities.";
+	public const CONTACT_NOW = "Press | Editorial, media and press-related enquiries. | Write to the press office | topic:Press & Media\nCollab | Creative partnerships, projects and collaborations. | Propose a collaboration | topic:Collaboration\nRetail | Stockist, showroom and retail opportunities. | Ask about stock | topic:Stockists & Retail";
+
+	/**
 	 * Old pages of the previous theme's plugins, moved to the bin (the bin keeps them 30 days).
 	 */
 	public const RETIRED = array( 'compare', 'wishlist' );
@@ -166,6 +173,9 @@ final class Pages {
 				Redirects::add( $old, $collections );
 			}
 		}
+		if ( class_exists( 'WooCommerce' ) && self::size_guide() ) {
+			$this->log[] = 'Page "Size guide" created as a draft for your measurements.';
+		}
 		$this->retire();
 		\Keka\Core\Content::refresh_rewrites();
 	}
@@ -236,6 +246,38 @@ final class Pages {
 			$this->log[] = sprintf( 'Page "%s" created.', $title );
 		}
 		update_post_meta( $id, '_keka_page', $role );
+	}
+
+	/**
+	 * The draft of the size guide: an ordinary page with a table to fill in. Nothing is shown on the site until the
+	 * owner writes the measurements and publishes it.
+	 *
+	 * @return bool Whether it was made now.
+	 */
+	public static function size_guide(): bool {
+		if ( self::id( 'sizeguide' ) || get_page_by_path( 'size-guide', OBJECT, 'page' ) instanceof \WP_Post ) {
+			return false;
+		}
+		$sizes = array( 'XS', 'S', 'M', 'L', 'XL' );
+		$head  = '<th></th>' . implode( '', array_map( static fn( string $s ): string => '<th>' . $s . '</th>', $sizes ) );
+		$body  = '';
+		foreach ( array( 'Chest', 'Shoulder', 'Length', 'Sleeve' ) as $row ) {
+			$body .= '<tr><td>' . $row . '</td>' . str_repeat( '<td></td>', count( $sizes ) ) . '</tr>';
+		}
+		$id = (int) wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'draft',
+				'post_title'   => 'Size guide',
+				'post_name'    => 'size-guide',
+				'post_content' => "<!-- wp:paragraph -->\n<p>Every piece is cut unisex. Measurements of the garment, in centimetres.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:table {\"hasFixedLayout\":false} -->\n<figure class=\"wp-block-table\"><table><thead><tr>{$head}</tr></thead><tbody>{$body}</tbody></table></figure>\n<!-- /wp:table -->",
+			)
+		);
+		if ( ! $id ) {
+			return false;
+		}
+		update_post_meta( $id, '_keka_page', 'sizeguide' );
+		return true;
 	}
 
 	/**
@@ -515,7 +557,7 @@ final class Pages {
 						'text'  => "Have a question, idea or project in mind? We’d be glad to hear from you.\n\nContact KEKA for general enquiries, press and media requests, collaborations, retail opportunities or other brand-related matters.",
 					)
 				)
-					. self::block( 'facts', array( 'rows' => "Press | Editorial, media and press-related enquiries.\nCollab | Creative partnerships, projects and collaborations.\nRetail | Stockist, showroom and retail opportunities." ) )
+					. self::block( 'facts', array( 'rows' => self::CONTACT_NOW ) )
 					. self::block(
 						'form',
 						array(

@@ -16,13 +16,16 @@ if ( ! $keka_ids ) {
 	return;
 }
 $keka_link = $keka_coll ? (string) get_permalink( $keka_coll ) : '';
-$keka_tag  = $keka_coll && taxonomy_exists( 'product_tag' ) ? get_term_by( 'slug', get_post_field( 'post_name', $keka_coll ), 'product_tag' ) : false;
+$keka_tag  = $keka_coll && function_exists( 'keka_collection_tag' ) ? keka_collection_tag( $keka_coll ) : null;
+// Without a collection the photographs lead nowhere: they are plain frames, not links.
+$keka_open = $keka_link ? 'a href="' . esc_url( $keka_link ) . '" aria-label="' . esc_attr( (string) ( $args['title'] ? $args['title'] : get_the_title( $keka_coll ) ) ) . '"' : 'span';
+$keka_end  = $keka_link ? 'a' : 'span';
 $keka_uid  = wp_unique_id( 'duo-' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="duo stagger">
 		<?php foreach ( array_slice( $keka_ids, 0, 2 ) as $keka_k => $keka_id ) : ?>
-			<a class="drift rv-up" href="<?php echo esc_url( $keka_link ? $keka_link : '#' ); ?>" aria-label="<?php echo esc_attr( (string) ( $args['title'] ? $args['title'] : ( $keka_coll ? get_the_title( $keka_coll ) : '' ) ) ); ?>" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', $keka_k ? keka_sizes( '36vw', '42vw' ) : keka_sizes( '44vw', '50vw' ) ); ?></a>
+			<<?php echo $keka_open; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?> class="drift rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', $keka_k ? keka_sizes( '36vw', '42vw' ) : keka_sizes( '44vw', '50vw' ) ); ?></<?php echo esc_attr( $keka_end ); ?>>
 		<?php endforeach; ?>
 	</div>
 	<div class="cap">

@@ -10,11 +10,39 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * What a photograph of a story shows, for those who do not see it: the words written where it stands, else those of
+ * the media library, else the story's title and the number of the photograph in it. Nothing is stored.
+ *
+ * @param int    $id      Attachment ID.
+ * @param string $written Words written in the block.
+ * @param bool   $restart Count from the first photograph again.
+ */
+function keka_photo_alt( int $id, string $written = '', bool $restart = false ): string {
+	static $n = 0;
+	if ( $restart ) {
+		$n = 0;
+		return '';
+	}
+	++$n;
+	$post = get_post();
+	return keka_alt( $id, $post instanceof WP_Post ? keka_tf( 'photo_n', get_the_title( $post ), $n ) : '', $written );
+}
+add_filter(
+	'the_content',
+	static function ( string $html ): string {
+		keka_photo_alt( 0, '', true );
+		return $html;
+	},
+	1
+);
+
+/**
  * Photographs in rows of equal height, each at its own proportions: nothing is cropped.
  *
- * @param int[] $ids Attachment IDs.
+ * @param int[]                                             $ids   Attachment IDs.
+ * @param array<int, array{alt?: string, caption?: string}> $words What the block says of a photograph, by its ID.
  */
-function keka_gallery_rows( array $ids ): string {
+function keka_gallery_rows( array $ids, array $words = array() ): string {
 	$ids = array_values( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => (bool) wp_attachment_is_image( $id ) ) );
 	if ( ! $ids ) {
 		return '';
@@ -40,14 +68,30 @@ function keka_gallery_rows( array $ids ): string {
 		$out   .= '<div class="row">';
 		$shares = keka_shares( array_map( 'keka_ar', $row ) );
 		foreach ( $row as $k => $id ) {
-			$caption = wp_get_attachment_caption( $id );
+			$caption = wp_strip_all_tags( (string) ( $words[ $id ]['caption'] ?? '' ) );
+			$caption = '' !== $caption ? $caption : (string) wp_get_attachment_caption( $id );
 			$full    = wp_get_attachment_image_src( $id, 'full' );
-			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '" data-full="' . esc_url( $full ? (string) $full[0] : '' ) . '">' . keka_image( $id, 'large', keka_sizes( sprintf( 'min(%.1Fvw, %dpx)', 0.94 * $shares[ $k ], 11 * $shares[ $k ] ), '92.5vw', 599 ) )
+			$out    .= '<figure class="rv-up" style="--ar:' . esc_attr( (string) keka_ar( $id ) ) . '" data-full="' . esc_url( $full ? (string) $full[0] : '' ) . '">' . keka_image( $id, 'large', array_merge( array( 'alt' => keka_photo_alt( $id, (string) ( $words[ $id ]['alt'] ?? '' ) ) ), keka_sizes( sprintf( 'min(%.1Fvw, %dpx)', 0.94 * $shares[ $k ], 11 * $shares[ $k ] ), '92.5vw', 599 ) ) )
 				. ( $caption ? '<figcaption>' . esc_html( $caption ) . '</figcaption>' : '' ) . '</figure>';
 		}
 		$out .= '</div>';
 	}
 	return $out . '</div>';
+}
+
+/**
+ * The caption and the description written in an image block.
+ *
+ * @param string $html The block's own markup.
+ * @return array{alt: string, caption: string}
+ */
+function keka_block_words( string $html ): array {
+	$tags = new WP_HTML_Tag_Processor( $html );
+	$alt  = $tags->next_tag( array( 'tag_name' => 'img' ) ) ? $tags->get_attribute( 'alt' ) : '';
+	return array(
+		'alt'     => is_string( $alt ) ? $alt : '',
+		'caption' => preg_match( '#<figcaption[^>]*>(.*?)</figcaption>#is', $html, $m ) ? html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ) : '',
+	);
 }
 
 /**
@@ -59,10 +103,12 @@ function keka_gallery_rows( array $ids ): string {
 function keka_render_gallery( string $html, array $block ): string {
 	$name = (string) ( $block['blockName'] ?? '' );
 	$ids  = array();
+	$say  = array();
 	if ( 'core/gallery' === $name ) {
 		foreach ( (array) ( $block['innerBlocks'] ?? array() ) as $inner ) {
 			if ( ! empty( $inner['attrs']['id'] ) ) {
-				$ids[] = (int) $inner['attrs']['id'];
+				$ids[]                              = (int) $inner['attrs']['id'];
+				$say[ (int) $inner['attrs']['id'] ] = keka_block_words( (string) ( $inner['innerHTML'] ?? '' ) );
 			}
 		}
 		if ( ! $ids && ! empty( $block['attrs']['ids'] ) ) {
@@ -71,13 +117,23 @@ function keka_render_gallery( string $html, array $block ): string {
 	} elseif ( str_starts_with( $name, 'pgcsimplygalleryblock/' ) ) {
 		foreach ( (array) ( $block['attrs']['images'] ?? array() ) as $image ) {
 			if ( is_array( $image ) && ! empty( $image['id'] ) ) {
-				$ids[] = (int) $image['id'];
+				$ids[]                     = (int) $image['id'];
+				$say[ (int) $image['id'] ] = array(
+					'alt'     => is_string( $image['alt'] ?? null ) ? $image['alt'] : '',
+					'caption' => is_string( $image['caption'] ?? null ) ? $image['caption'] : '',
+				);
 			}
 		}
+	} elseif ( 'core/image' === $name && is_singular( 'post' ) && ! empty( $block['attrs']['id'] ) ) {
+		$tags = new WP_HTML_Tag_Processor( $html );
+		if ( $tags->next_tag( array( 'tag_name' => 'img' ) ) ) {
+			$tags->set_attribute( 'alt', keka_photo_alt( (int) $block['attrs']['id'], (string) $tags->get_attribute( 'alt' ) ) );
+		}
+		return $tags->get_updated_html();
 	} else {
 		return $html;
 	}
-	$rows = keka_gallery_rows( $ids );
+	$rows = keka_gallery_rows( $ids, $say );
 	return '' !== $rows ? $rows : $html;
 }
 add_filter( 'render_block', 'keka_render_gallery', 10, 2 );

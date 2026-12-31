@@ -28,10 +28,18 @@ $keka_tags    = get_terms(
 );
 $keka_is      = static fn( WP_Term $t ): bool => $keka_current instanceof WP_Term && $keka_current->term_id === $t->term_id;
 $keka_title   = is_product_taxonomy() ? (string) single_term_title( '', false ) : ( '' !== (string) $args['title'] ? (string) $args['title'] : get_the_title( wc_get_page_id( 'shop' ) ) );
-$keka_query   = $GLOBALS['wp_query'];
-$keka_total   = (int) $keka_query->found_posts;
-$keka_coll    = (int) $args['collection'];
-$keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
+$keka_still   = ! empty( $args['preview'] );
+// In the editor WordPress has asked for no pieces: the newest eight stand for the rest.
+$keka_query = $keka_still ? new WP_Query(
+	array(
+		'post_type'      => 'product',
+		'post_status'    => 'publish',
+		'posts_per_page' => 8,
+	)
+) : $GLOBALS['wp_query'];
+$keka_total = (int) $keka_query->found_posts;
+$keka_coll  = (int) $args['collection'];
+$keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
 ?>
 <header class="shop-head">
 	<h1 class="t-m"><?php echo esc_html( $keka_title ); ?></h1>
@@ -43,7 +51,7 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 	</nav>
 </header>
 <div class="shop-bar">
-	<p class="t-xs grey"><?php echo esc_html( sprintf( keka_t( 'pieces' ), $keka_total ) ); ?></p>
+	<p class="t-xs grey"><?php echo esc_html( keka_tf( 'pieces', $keka_total ) ); ?></p>
 	<?php if ( is_array( $keka_tags ) && $keka_tags ) : ?>
 		<nav class="filters" aria-label="<?php esc_attr_e( 'Collection', 'keka' ); ?>">
 			<?php foreach ( $keka_tags as $keka_t ) : ?>
@@ -53,7 +61,11 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 	<?php endif; ?>
 	<p class="t-xs grey"><?php echo class_exists( '\Keka\Core\Shop' ) && ! \Keka\Core\Shop::open() ? esc_html( keka_t( 'preview' ) ) : '&nbsp;'; ?></p>
 </div>
-<?php woocommerce_output_all_notices(); ?>
+<?php
+if ( ! $keka_still ) {
+	woocommerce_output_all_notices();
+}
+?>
 <?php if ( $keka_query->have_posts() ) : ?>
 	<div class="shop-grid"><div class="pgrid">
 		<?php
@@ -64,7 +76,7 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 				keka_pcard( $keka_product );
 			}
 			++$keka_n;
-			if ( 8 === $keka_n && is_shop() && 3 === count( $keka_ph ) ) :
+			if ( 8 === $keka_n && ( $keka_still || is_shop() ) && 3 === count( $keka_ph ) ) :
 				?>
 				<div class="interlude">
 					<a class="row" href="<?php echo esc_url( (string) get_permalink( $keka_coll ) ); ?>" tabindex="-1" aria-hidden="true">
@@ -82,7 +94,7 @@ $keka_ph      = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 
 		endforeach;
 		?>
 	</div></div>
-	<?php keka_pager(); ?>
+	<?php keka_pager( $keka_query ); ?>
 <?php else : ?>
 	<p class="cap grey"><?php keka_e( 'empty' ); ?></p>
 <?php endif; ?>

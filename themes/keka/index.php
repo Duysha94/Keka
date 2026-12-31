@@ -10,7 +10,12 @@ get_header();
 ?>
 <main id="content" data-page="list" class="list-page">
 	<header class="coll-head">
-		<h1 class="t-m"><?php echo esc_html( wp_strip_all_tags( is_search() ? sprintf( keka_t( 'search' ), get_search_query() ) : get_the_archive_title() ) ); ?></h1>
+		<h1 class="t-m"><?php echo esc_html( wp_strip_all_tags( is_search() ? keka_tf( 'search', get_search_query( false ) ) : get_the_archive_title() ) ); ?></h1>
+		<?php
+		if ( is_search() ) {
+			keka_search_form();
+		}
+		?>
 	</header>
 	<?php if ( have_posts() ) : ?>
 		<div class="news-grid">
@@ -23,7 +28,10 @@ get_header();
 		</div>
 		<?php keka_pager(); ?>
 	<?php else : ?>
-		<p class="cap grey"><?php keka_e( 'nothing' ); ?></p>
+		<div class="cap">
+			<p><?php keka_e( is_search() ? 'not_found' : 'nothing' ); ?></p>
+			<?php keka_ways_on(); ?>
+		</div>
 	<?php endif; ?>
 </main>
 <?php

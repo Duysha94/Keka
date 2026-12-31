@@ -630,6 +630,11 @@ final class Importer {
 		update_term_meta( $cat, 'order', (int) array_search( $p['cat'], array_keys( $cats ), true ) );
 		$tag = $this->term( 'product_tag', $p['collection'], 'trace' === $p['collection'] ? 'TRACE' : ucfirst( $p['collection'] ) );
 
+		$collection = $this->collection_id( (string) $p['collection'] );
+		if ( $tag && $collection && ! (int) get_post_meta( $collection, 'keka_tag', true ) ) {
+			update_post_meta( $collection, 'keka_tag', $tag );
+		}
+
 		$product = new \WC_Product_Variable();
 		$product->set_name( $p['name'] );
 		$product->set_status( 'publish' );
@@ -789,7 +794,7 @@ final class Importer {
 				'woocommerce_email_background_color'      => '#f3f3f2',
 				'woocommerce_email_body_background_color' => '#ffffff',
 				'woocommerce_email_text_color'            => '#111111',
-				'woocommerce_email_footer_text_color'     => '#7a7a7a',
+				'woocommerce_email_footer_text_color'     => '#6f6f6f',
 				'woocommerce_email_header_alignment'      => 'center',
 			);
 			$old     = array();

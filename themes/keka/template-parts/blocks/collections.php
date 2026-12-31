@@ -52,6 +52,9 @@ if ( ! $keka_items ) :
 	return;
 endif;
 ?>
+<?php if ( ! empty( $args['preview'] ) ) : // In the editor the flight stands still: its title and hint, then the list. ?>
+	<header class="lb-head page-head"><h1><?php echo esc_html( (string) $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( (string) $args['hint'] ); ?></p></header>
+<?php else : ?>
 <section class="arch" aria-labelledby="arch-h">
 	<div class="arch-stage">
 		<div class="arch-world" aria-hidden="true"></div>
@@ -88,6 +91,7 @@ endif;
 		?>
 	</template>
 </section>
+<?php endif; ?>
 <section class="sec" aria-labelledby="all-h">
 	<div class="sec-row"><h2 class="t-m rv-line" id="all-h"><?php echo esc_html( (string) $args['listTitle'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( sprintf( '%02d', count( $keka_items ) ) ); ?></span></div>
 	<?php if ( '' !== (string) ( $args['text'] ?? '' ) ) : ?>

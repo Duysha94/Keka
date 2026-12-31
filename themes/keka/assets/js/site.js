@@ -27,12 +27,16 @@
 
   // ------------------------------------------------------------ header and menu
   const menuBtn = $('.menu-btn'), menu = $('#menu');
-  function setMenu(o) { if (!menu || menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? (T.close || 'Close') : (T.menu || 'Menu'); document.body.classList.toggle('lock', o); }
+  // While the menu lies over the page, the page under it cannot be reached: not by Tab, not by a screen reader.
+  const under = [main, $('.foot'), $('.skip')].filter(Boolean);
+  function setMenu(o) { if (!menu || menu.hidden === !o) return; menu.hidden = !o; menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.textContent = o ? (T.close || 'Close') : (T.menu || 'Menu'); document.body.classList.toggle('lock', o); under.forEach(el => { el.inert = o; }); }
   if (menuBtn && menu) {
     T.menu = menuBtn.textContent;
     menuBtn.addEventListener('click', () => setMenu(menu.hidden));
     menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+    // A phone turned on its side may show the whole menu in the header: the sheet closes.
+    onLayout.push(() => { if (!menuBtn.offsetWidth) setMenu(false); });
   }
   const darkPage = document.body.classList.contains('keka-dark-page');
   if (darkPage) top.classList.add('dark');
@@ -150,18 +154,37 @@
   });
 
   // ------------------------------------------------------------ dialogs
-  function Dlg(el) {
+  // With back, the Back button of a phone closes the window and stays on the page.
+  function Dlg(el, back) {
     if (!el) return null;
-    let opener = null;
-    const close = () => {
-      if (!el.open) return;
+    let opener = null, step = false;
+    const close = gone => {
+      if (!el.open || el.classList.contains('is-closing')) return;
+      if (step) { step = false; if (gone !== true) history.back(); }
       const done = () => { el.close(); document.body.classList.remove('lock'); if (opener && opener.focus) opener.focus({ preventScroll: true }); };
       if (RM) return done();
       el.classList.add('is-closing'); setTimeout(() => { el.classList.remove('is-closing'); done(); }, 300);
     };
     el.addEventListener('cancel', e => { e.preventDefault(); close(); });
     el.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === el) close(); });
-    return { el, close, open() { opener = document.activeElement; if (!el.open) { el.showModal(); document.body.classList.add('lock'); } const c = $('.dlg-close', el); if (c) c.focus({ preventScroll: true }); } };
+    if (back) addEventListener('popstate', () => { if (step) close(true); });
+    return { el, close, open() { opener = document.activeElement; if (!el.open) { el.showModal(); document.body.classList.add('lock'); if (back) { step = true; history.pushState({ keka: 'window' }, ''); } } const c = $('.dlg-close', el); if (c) c.focus({ preventScroll: true }); } };
+  }
+
+  // ------------------------------------------------------------ one press, one answer
+  // What a button has done is said aloud to those who do not see it.
+  const voice = document.createElement('p');
+  voice.className = 'vh voice'; voice.setAttribute('role', 'status'); document.body.append(voice);
+  const say = words => { voice.textContent = ''; setTimeout(() => { voice.textContent = words; }, 60); };
+  // While the answer is on its way the button takes no second press; then it tells the result and, after three
+  // seconds, says its own word again.
+  function press(btn, job, done, wait) {
+    if (btn._busy) return Promise.resolve();
+    const word = btn.firstChild;
+    btn._word = btn._word || word.textContent; btn._busy = true; clearTimeout(btn._back);
+    btn.setAttribute('aria-busy', 'true'); if (wait) word.textContent = wait;
+    const end = words => { btn._busy = false; btn.removeAttribute('aria-busy'); word.textContent = words || btn._word; if (words) { say(words); btn._back = setTimeout(() => { word.textContent = btn._word; }, 3000); } };
+    return job().then(() => end(done), err => { end(done ? T.error || 'Error' : ''); if (!done) throw err; });
   }
 
   // ------------------------------------------------------------ the bag (WooCommerce Store API)
@@ -204,60 +227,98 @@
     $('.bag-empty', bagDlg.el).hidden = items.length > 0;
     $('.bag-sum', bagDlg.el).hidden = items.length === 0;
     $('.bag-checkout', bagDlg.el).hidden = items.length === 0;
-    if (cart.totals) $('.bag-total', bagDlg.el).textContent = money(cart.totals.total_items, cart.totals);
+    // The sum of the lines above, in the prices shown there (with tax where the shop shows prices with tax).
+    if (cart.totals) $('.bag-total', bagDlg.el).textContent = money(items.reduce((sum, it) => sum + it.prices.price * it.quantity, 0), cart.totals);
     count(cart);
   }
   if (bagBtn && bagDlg && K.store) {
     // The number in a cached page is somebody else's: with something in the bag, ask the shop.
     if (/(^|;\s*)woocommerce_items_in_cart=[1-9]/.test(document.cookie)) addEventListener('load', () => later(() => store('cart').then(count, () => {})));
-    bagBtn.addEventListener('click', async () => { bagDlg.open(); try { renderBag(await store('cart')); } catch { /* the drawer still opens */ } });
+    bagBtn.addEventListener('click', async () => { setMenu(false); bagDlg.open(); try { renderBag(await store('cart')); } catch { /* the drawer still opens */ } });
     $('.bag-list', bagDlg.el).addEventListener('click', async e => {
       const li = e.target.closest('li'); if (!li || !e.target.closest('.rm')) return;
-      try { renderBag(await store('cart/remove-item', { key: li.dataset.key })); $('.dlg-close', bagDlg.el).focus(); } catch { /* keep the line */ }
+      if (li._gone) return;
+      li._gone = true;
+      try { renderBag(await store('cart/remove-item', { key: li.dataset.key })); $('.dlg-close', bagDlg.el).focus(); } catch { li._gone = false; }
     });
   }
 
-  // quick sizes on product cards: Add opens the sizes, a size goes to the bag
-  document.addEventListener('click', async e => {
-    const add = e.target.closest('.pcard-add');
-    if (add && add.dataset.simple && K.store) {
-      try { await addToBag(add.dataset.simple); add.firstChild.textContent = T.added || 'Added'; } catch { add.firstChild.textContent = T.error || 'Error'; }
+  // Quick sizes, on the cards and in the line-up: Add opens the sizes, a size goes to the bag. The focus comes back
+  // to Add, which says what was added.
+  document.addEventListener('click', e => {
+    const add = e.target.closest('button.pcard-add, button.piece-add');
+    if (add) {
+      if (add.dataset.simple) { if (K.store) press(add, () => addToBag(add.dataset.simple === '1' ? add.closest('[data-id]').dataset.id : add.dataset.simple), T.added || 'Added'); return; }
+      const sizes = add.nextElementSibling, open = sizes.hidden;
+      sizes.hidden = !open; add.setAttribute('aria-expanded', String(open));
+      if (open) { const first = $('button:not(:disabled)', sizes); if (first) first.focus({ preventScroll: true }); }
       return;
     }
-    if (add) { const sizes = add.nextElementSibling; const open = sizes.hidden; sizes.hidden = !open; add.setAttribute('aria-expanded', String(open)); if (open) { const first = $('button:not(:disabled)', sizes); if (first) first.focus(); } return; }
-    const size = e.target.closest('.pcard-sizes button');
-    if (size && K.store) {
-      const wrap = size.closest('.pcard-quick'), btn = $('.pcard-add', wrap);
-      try { await addToBag(size.dataset.id, size.dataset.attr, size.dataset.value); btn.firstChild.textContent = (T.added || 'Added') + ' ' + size.textContent; }
-      catch { btn.firstChild.textContent = T.error || 'Error'; }
-      size.parentElement.hidden = true; btn.setAttribute('aria-expanded', 'false');
-    }
+    const size = e.target.closest('.pcard-sizes button, .piece-sizes button');
+    if (!size || !K.store) return;
+    const box = size.parentElement, btn = box.previousElementSibling;
+    if (btn._busy) return;
+    box.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true });
+    press(btn, () => addToBag(size.dataset.id, size.dataset.attr, size.dataset.value), `${T.added || 'Added'}, ${size.textContent}`);
   });
 
   // the product form: the chosen size goes to the bag without leaving the page
   const cartForm = $('.keka-cart');
   if (cartForm && K.store) {
-    const msg = $('.add-msg', cartForm);
-    cartForm.addEventListener('change', e => { const r = e.target.closest('input[type=radio]'); if (r) { cartForm.variation_id && (cartForm.variation_id.value = r.dataset.id); msg.textContent = ''; } });
+    const msg = $('.add-msg', cartForm), addBtn = $('.js-add', cartForm), bar = $('.buybar'), buy = bar && $('.js-buy', bar), sized = $('input[type=radio]', cartForm);
+    const chosen = () => !sized || $('input[type=radio]:checked', cartForm);
+    const word = () => { if (buy && !buy._busy) { buy._word = chosen() ? T.add || 'Add to bag' : T.choose || 'Choose a size'; clearTimeout(buy._back); buy.firstChild.textContent = buy._word; } };
+    cartForm.addEventListener('change', e => { const r = e.target.closest('input[type=radio]'); if (r) { cartForm.variation_id && (cartForm.variation_id.value = r.dataset.id); msg.textContent = ''; word(); } });
+    // The line at the bottom of a phone: there while neither the button itself nor the footer is on the screen.
+    if (bar && 'IntersectionObserver' in window) {
+      const seen = new Set(), eye = new IntersectionObserver(es => { es.forEach(en => (en.isIntersecting ? seen.add(en.target) : seen.delete(en.target))); const on = !seen.size; bar.classList.toggle('on', on); bar.inert = !on; });
+      [addBtn, foot].forEach(el => el && eye.observe(el));
+      word();
+      buy.addEventListener('click', () => {
+        if (chosen()) return press(buy, () => add(), T.added || 'Added');
+        $('#keka-sizes', cartForm).scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
+        const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus({ preventScroll: true });
+      });
+    }
+    const add = () => { const r = $('input[type=radio]:checked', cartForm); return addToBag(r ? r.dataset.id : cartForm.elements['add-to-cart'].value, r ? r.name.replace(/^attribute_/, '') : '', r ? r.value : ''); };
     cartForm.addEventListener('submit', async e => {
       e.preventDefault();
+      if (addBtn._busy) return;
       const r = $('input[type=radio]:checked', cartForm);
-      if ($('input[type=radio]', cartForm) && !r) { msg.textContent = T.choose || 'Choose a size'; const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus(); return; }
+      if (sized && !r) { msg.textContent = T.choose || 'Choose a size'; const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus(); return; }
       try {
-        await addToBag(r ? r.dataset.id : cartForm.elements['add-to-cart'].value, r ? r.name.replace(/^attribute_/, '') : '', r ? r.value : '');
+        await press(addBtn, add, '');
         msg.textContent = (T.added || 'Added') + (r ? ', ' + (T.size || 'size') + ' ' + r.nextElementSibling.textContent : '') + '.';
       } catch (err) { msg.textContent = err.message || T.error; }
     });
   }
 
+  // the size guide opens over the piece; without the script its link leads to the page
+  const guide = Dlg($('#size-guide'), true);
+  if (guide) document.addEventListener('click', e => { if (e.target.closest('.guide-link')) { e.preventDefault(); guide.open(); } });
+
+  // ------------------------------------------------------------ contact: a link chooses the subject of the form
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-topic]'), box = a && $('#enquiry'); if (!box) return;
+    const list = $$('select', box).find(s => [...s.options].some(o => o.value === a.dataset.topic || o.text === a.dataset.topic)); if (!list) return;
+    list.value = [...list.options].find(o => o.value === a.dataset.topic || o.text === a.dataset.topic).value;
+    // No "change" is sent: Contact Form 7 answers it by marking the empty fields above in red.
+    // On a phone the field is left alone: the keyboard would cover the form before it is read.
+    if (FINE) setTimeout(() => { const f = $$('input:not([type=hidden]), textarea', box).find(i => i.offsetWidth && !i.value); if (f) f.focus({ preventScroll: true }); }, 60);
+  });
+
   // ------------------------------------------------------------ newsletter (when no plugin form is set)
-  $$('form.notify').forEach(f => f.addEventListener('submit', async e => {
+  $$('form.notify:not(.find)').forEach(f => f.addEventListener('submit', async e => {
     e.preventDefault();
-    const em = $('input[type=email]', f), out = $('.status', f);
+    const em = $('input[type=email]', f), out = $('.status', f), btn = $('button[type=submit]', f);
+    if (btn._busy) return;
     if (!em.checkValidity()) { out.textContent = T.bademail; out.dataset.state = 'error'; em.focus(); return; }
+    out.textContent = '';
     try {
-      const res = await fetch(K.subscribe, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em.value, website: (f.elements.website || {}).value || '' }) });
-      if (!res.ok) throw new Error();
+      await press(btn, async () => {
+        const res = await fetch(K.subscribe, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em.value, website: (f.elements.website || {}).value || '' }) });
+        if (!res.ok) throw new Error();
+      }, '', T.sending || 'Sending');
       out.textContent = T.thanks; out.dataset.state = 'ok'; em.value = '';
     } catch { out.textContent = T.error; out.dataset.state = 'error'; }
   }));
@@ -307,13 +368,14 @@
 
   // ------------------------------------------------------------ news cards laid one over the other
   $$('.stack').forEach(stack => {
-    const cards = $$('.card-in', stack), was = cards.map(() => 0);
-    let tops = [];
+    const cards = $$('.card-in', stack), was = cards.map(() => 0), row = cards.map(c => c.parentElement.classList.contains('is-row'));
+    let tops = [], list = false;
     // Where each card would lie if it did not stick: the list's top and the heights before it.
-    places.push(() => { let y = placeOf(stack).y; tops = $$('.card', stack).map(c => { const t = y; y += c.offsetHeight; return t; }); });
+    places.push(() => { let y = placeOf(stack).y; list = innerWidth < 900; tops = []; [...stack.children].forEach(c => { if (c.classList.contains('card')) tops.push(y); y += c.offsetHeight; }); });
     onScroll.push((dy, y) => cards.forEach((c, k) => {
       if (k + 1 >= cards.length) return;
-      const p = Math.round(clamp(1 - (tops[k + 1] - y) / winH, 0, 1) * 500) / 500;
+      // On a phone the older stories are a plain list: they lie still.
+      const p = list && row[k] ? 0 : Math.round(clamp(1 - (tops[k + 1] - y) / winH, 0, 1) * 500) / 500;
       if (p === was[k]) return;
       was[k] = p; c.style.transform = p > 0 ? `scale(${(1 - .06 * p).toFixed(4)})` : ''; c.style.setProperty('--dim', (.65 * p).toFixed(3));
     }));
@@ -328,6 +390,8 @@
   function walkScene(root, data) {
     const stage = $('.stage', root), film = $('.film', root), video = $('video', film), intro = $('.intro', root);
     const looks = data.looks || [], N = looks.length, INTRO = 1, STEP = .72, TAIL = .35;
+    // After the last look everyone comes out once more and stands together: the finale.
+    const FIN = data.finale && N > 1 ? .95 : 0;
     const fbtn = $('.film-btn', film);
     // The page asked for the film while it was being read (video[data-k]); here it only changes when the screen
     // turns. The film shows itself once its first frame is really drawn, over the same frame as a still. With the
@@ -359,14 +423,23 @@
 
     const line = $('.line', root), look = $('.look', root), index = $('.index', root), live = $('#look-live'), hint = $('.walk-hint', root);
     const rwSvg = $('.runway', root), rwFloor = $('.rw-floor', root), rwEdge = $('.rw-edge', root), backdrop = $('.backdrop', root);
-    line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><img class="refl" src="${esc(l.cut[0])}" alt="" decoding="async" draggable="false"><span class="shadow"></span><img class="fig-im" src="${esc(l.cut[0])}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
+    line.innerHTML = looks.map((l, i) => `<div class="fig" data-i="${i}"><img class="refl" src="${esc(l.cut[0])}" alt="" decoding="async" draggable="false"><img class="cast" src="${esc(l.cut[0])}" alt="" decoding="async" draggable="false"><span class="shadow"></span><img class="fig-im" src="${esc(l.cut[0])}" alt="" width="${l.cut[1]}" height="${l.cut[2]}" decoding="async" draggable="false"></div>`).join('');
     const figs = $$('.fig', line);
     index.innerHTML = looks.map((l, i) => `<li><button type="button" data-go="${i}" aria-label="${esc(l.name)}"><img src="${esc(l.cut[0])}" alt="" width="${Math.round(50 * l.cut[1] / l.cut[2])}" height="50" decoding="async"></button></li>`).join('');
-    let G = null, secTop = 0, P = 0, pT = 0, Q = 0, qT = 0, cur = -1;
+    let G = null, secTop = 0, P = 0, pT = 0, Q = 0, qT = 0, R = 0, rT = 0, cur = -1;
     function layout() {
       const W = stage.clientWidth, H = stage.clientHeight, mob = W < 900, hh = 60;
-      if (!mob) G = { W, H, mob, a: .62, frontX: W * .47, vpX: W * .86, floorY: H * .905, horizonY: H * .5, frontH: H * .745 };
-      else { const floor = H - look.offsetHeight - 6; G = { W, H, mob, a: .8, frontX: W * .42, vpX: W * .8, floorY: floor, horizonY: hh + (floor - hh) * .36, frontH: (floor - hh - 8) * .96 }; }
+      if (!mob) G = { W, H, mob, a: .62, frontX: W * .47, vpX: W * .86, floorY: H * .905, horizonY: H * .5, frontH: H * .765 };
+      else {
+        // The panel under the models keeps one height, the tallest any look needs: the floor never moves.
+        const was = cur; look.style.minHeight = '';
+        let tall = 0;
+        for (let i = 0; i < N; i++) { setLook(i); tall = Math.max(tall, look.offsetHeight); }
+        look.style.minHeight = tall + 'px'; setLook(was < 0 ? 0 : was);
+        const floor = H - tall - 10; G = { W, H, mob, a: 1.12, frontX: W * .36, vpX: W * .86, floorY: floor, horizonY: hh + (floor - hh) * .36, frontH: (floor - hh - 8) * .95 };
+      }
+      if (!mob) look.style.minHeight = '';
+      if (FIN) family(hh);
       figs.forEach((f, i) => { const w = G.frontH * looks[i].cut[1] / looks[i].cut[2]; f._w = w; f.style.width = w + 'px'; f.style.height = G.frontH + 'px'; });
       const ar = kind() === 'mobile' ? 9 / 16 : 16 / 9;
       const fw = mob ? W * .17 : clamp(W * .15, 150, 250), fh = fw / ar;
@@ -386,21 +459,56 @@
         backdrop.style.width = bw.toFixed(0) + 'px';
         backdrop.style.transform = `translate3d(${(G.vpX - bw / 2).toFixed(1)}px,${(G.horizonY - bw * 1.02 - fh * .12).toFixed(1)}px,0)`;
       }
-      root.style.height = (H * (1 + INTRO + STEP * (N - 1) + TAIL)) + 'px';
+      root.style.height = (H * (1 + INTRO + STEP * (N - 1) + FIN + TAIL)) + 'px';
       lastQ = -1;
     }
     places.push(() => { if (G) { secTop = placeOf(root).y; read(atY); render(true); } });
-    const read = page => { const y = page - secTop; qT = clamp(y / (INTRO * G.H), 0, 1); pT = clamp((y - INTRO * G.H) / (STEP * G.H), 0, N - 1); };
+    const END = INTRO + STEP * (N - 1);
+    const read = page => { const y = page - secTop; qT = clamp(y / (INTRO * G.H), 0, 1); pT = clamp((y - INTRO * G.H) / (STEP * G.H), 0, N - 1); rT = FIN ? clamp((y / G.H - END - .08) / (FIN - .1), 0, 1) : 0; };
+    // Where everyone stands in the finale: side by side, whole, the look that closed the show in the middle.
+    function family(hh) {
+      const { W, H, mob } = G, per = mob ? 4 : 9, rows = Math.ceil(N / per);
+      const x0 = mob ? 6 : look.offsetLeft + look.offsetWidth + 36, x1 = W - (mob ? 6 : 34), y0 = hh + (mob ? 10 : 44), y1 = mob ? G.floorY : H * .84;
+      const order = looks.map((l, i) => i).slice(0, N - 1), front = Math.floor(N / rows); order.splice(N - front + Math.floor(front / 2), 0, N - 1);
+      const wide = i => looks[i].cut[1] / looks[i].cut[2];
+      G.spots = [];
+      for (let r = 0, at = 0; r < rows; r++) {
+        const n = Math.ceil((N - at) / (rows - r)), row = order.slice(at, at + n); at += n;
+        const sum = row.reduce((t, i) => t + wide(i), 0), h = Math.min((x1 - x0) / (sum * (mob ? .94 : .86)), (y1 - y0) / rows * (rows > 1 ? .97 : .74));
+        const w = sum * h * (mob ? .94 : .86); let x = (x0 + x1) / 2 - w / 2;
+        row.forEach((i, k) => {
+          const c = wide(i) * h * (mob ? .94 : .86), deep = rows === 1 && k % 2 ? .93 : 1;
+          G.spots[i] = { x: x + c / 2, y: y0 + (r + 1) * (y1 - y0) / rows - (1 - deep) * h * .6, s: h / G.frontH * deep, z: r * 20 + (deep === 1 ? 10 : 0) };
+          x += c;
+        });
+      }
+    }
+    // Air between the hall and a model: far ones take on the wall's grey, and nobody is see-through.
+    const air = h => (h < .015 ? 'none' : `contrast(${((1 - h) / (1 + .84 * h)).toFixed(2)}) brightness(${(1 + .84 * h).toFixed(2)})`);
     function place(i, Qe) {
       const f = figs[i], k = i - P + (1 - Qe) * 7;
-      let s, x, y, o;
-      if (k >= 0) { s = 1 / (1 + G.a * k); x = G.vpX + (G.frontX - G.vpX) * s; y = G.horizonY + (G.floorY - G.horizonY) * s; o = clamp(1.1 - k * .17, 0, 1); }
-      else { const e = Math.min(-k, 1.3); s = 1 + e * .55; x = G.frontX - e * G.W * (G.mob ? .7 : .36); y = G.floorY + e * G.H * .12; o = clamp(1 - e * 1.4, 0, 1); }
+      let s, x, y, o, h, step = k * 2, z;
+      if (k >= 0) { s = 1 / (1 + G.a * k); x = G.vpX + (G.frontX - G.vpX) * s; y = G.horizonY + (G.floorY - G.horizonY) * s; o = clamp(8 - k, 0, 1); h = .62 * Math.pow(1 - s, 1.6); }
+      else { const e = Math.min(-k, 1.3); s = 1 + e * .55; x = G.frontX - e * G.W * (G.mob ? .7 : .36); y = G.floorY + e * G.H * .12; o = clamp(1.1 - e * 1.9, 0, 1); h = 0; }
+      z = 200 - Math.round(k * 10);
+      if (R > 0 && G.spots) {
+        const at = G.spots[i], last = i === N - 1, gap = .34 / N, u = clamp((R - (last ? 0 : i * gap)) / (1 - gap * (N - 1)), 0, 1), v = u * u * (3 - 2 * u);
+        if (last) { s = 1 / (1 + (1 / at.s - 1) * v); x = G.frontX + (at.x - G.frontX) * v; y = G.floorY + (at.y - G.floorY) * v; o = 1; h = 0; }
+        else {
+          // From the door to the spot, at one pace: the nearer, the faster they seem to grow.
+          const far = 9; s = 1 / (far + (1 / at.s - far) * v); const t = s / at.s;
+          x = G.vpX + (at.x - G.vpX) * t; y = G.horizonY + (at.y - G.horizonY) * t; o = clamp(u * 9, 0, 1); h = .5 * Math.pow(1 - t, 1.6);
+        }
+        step = v * 6; z = Math.round(100 + s * 60 + v * at.z);
+      }
       o *= clamp(Qe * 1.5 - .2, 0, 1);
       if (o < .01) { if (f._on !== false) { f._on = false; f.style.visibility = 'hidden'; } return; }
-      f.style.transform = `translate3d(${(x - f._w / 2).toFixed(1)}px,${(y - G.frontH).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      // A walk, not a glide: the weight goes from one foot to the other, and comes to rest when the look stands.
+      const gait = RM ? 0 : Math.sin(step * Math.PI), lift = Math.abs(gait) * G.frontH * s * .009;
+      f.style.transform = `translate3d(${(x - f._w / 2).toFixed(1)}px,${(y - G.frontH - lift).toFixed(1)}px,0) rotate(${(gait * .5).toFixed(3)}deg) scale(${s.toFixed(4)})`;
       f.style.opacity = o.toFixed(3);
-      f.style.zIndex = String(200 - Math.round(k * 10));
+      const haze = air(h); if (haze !== f._air) { f._air = haze; f.style.filter = haze; }
+      f.style.zIndex = String(z);
       if (!f._on) { f._on = true; f.style.visibility = 'visible'; }
     }
     // The header is light only over the film.
@@ -430,7 +538,8 @@
       }
       over(atY);
       for (let i = 0; i < N; i++) place(i, Qe);
-      const c = clamp(Math.round(P), 0, N - 1);
+      if (FIN) { rwEdge.style.opacity = (1 - R).toFixed(3); if (backdrop) backdrop.style.visibility = R > .02 && G.mob ? 'hidden' : 'visible'; }
+      const c = R > .4 ? N : clamp(Math.round(P), 0, N - 1);
       if (c !== cur) setLook(c);
     }
     const pieceRow = p => `<li class="piece" data-id="${p.id}"><a class="piece-img" href="${esc(p.url)}" tabindex="-1" aria-hidden="true">${p.img ? `<img src="${esc(p.img[0])}" alt="" width="${p.img[1]}" height="${p.img[2]}">` : ''}</a>
@@ -439,41 +548,29 @@
       ${data.shop && p.quick ? `<button type="button" class="piece-add" aria-expanded="false" ${p.simple ? 'data-simple="1"' : ''}>${esc(T.add || 'Add to bag')}<span class="vh"> ${esc(p.name)}</span></button>
       <div class="piece-sizes" role="group" aria-label="${esc(T.size || 'Size')}" hidden>${(p.sizes || []).map(s => `<button type="button" data-id="${s.id}" data-attr="${esc(s.attr)}" data-value="${esc(s.value)}"${s.stock ? '' : ' disabled'}>${esc(s.label)}</button>`).join('')}</div>` : ''}</div></li>`;
     function setLook(i) {
-      cur = i; const l = looks[i];
-      $('.look-no', look).textContent = `${pad(i + 1)} / ${pad(N)}`;
+      const end = i === N, l = end ? { name: data.title || T.lineup || '', pieces: [] } : looks[i], to = end ? data.link : { url: l.link, text: l.collection + (l.season ? ', ' + l.season : '') };
+      cur = i;
+      $('.look-no', look).textContent = end ? T.finale || '' : `${pad(i + 1)} / ${pad(N)}`;
       // A new heading each time, so its entrance plays again.
       const was = $('.look-name', look), name = was.cloneNode(false); name.textContent = l.name; was.replaceWith(name);
-      $('.pieces', look).innerHTML = l.pieces.length ? l.pieces.map(pieceRow).join('') : (l.link ? `<li class="piece-coll"><a class="link" href="${esc(l.link)}">${esc(l.collection)}${l.season ? ', ' + esc(l.season) : ''}</a></li>` : '');
+      $('.pieces', look).innerHTML = l.pieces.length ? l.pieces.map(pieceRow).join('') : (to && to.url ? `<li class="piece-coll"><a class="link" href="${esc(to.url)}">${esc(to.text)}</a></li>` : '');
       $$('button', index).forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
-      $('.js-prev', look).disabled = i === 0; $('.js-next', look).disabled = i === N - 1;
-      if (!look.classList.contains('off') && live) live.textContent = (T.lookOf || 'Look %1$s of %2$s, %3$s').replace('%1$s', i + 1).replace('%2$s', N).replace('%3$s', l.name);
+      $('.js-prev', look).disabled = i === 0; $('.js-next', look).disabled = i === (FIN ? N : N - 1);
+      if (!look.classList.contains('off') && live) live.textContent = end ? `${T.finale || ''}, ${l.name}` : (T.lookOf || 'Look %1$s of %2$s, %3$s').replace('%1$s', i + 1).replace('%2$s', N).replace('%3$s', l.name);
       look.classList.add('swap');
     }
-    look.addEventListener('click', async e => {
-      const add = e.target.closest('.piece-add');
-      if (add) {
-        if (add.dataset.simple) { try { await addToBag(add.closest('.piece').dataset.id); add.firstChild.textContent = T.added; } catch { add.firstChild.textContent = T.error; } return; }
-        const sizes = add.nextElementSibling; sizes.hidden = !sizes.hidden; add.setAttribute('aria-expanded', String(!sizes.hidden)); return;
-      }
-      const size = e.target.closest('.piece-sizes button');
-      if (size) {
-        const row = size.closest('.piece'), btn = $('.piece-add', row);
-        try { await addToBag(size.dataset.id, size.dataset.attr, size.dataset.value); btn.firstChild.textContent = (T.added || 'Added') + ', ' + size.textContent; } catch { btn.firstChild.textContent = T.error; }
-        size.parentElement.hidden = true; btn.setAttribute('aria-expanded', 'false');
-      }
-    });
-
     let raf = 0, last = 0;
     function tick(t) {
       const dt = clamp(t - last, 1, 64); last = t;
-      P += (pT - P) * (RM ? 1 : 1 - Math.exp(-dt * .0075)); Q += (qT - Q) * (RM ? 1 : 1 - Math.exp(-dt * .01));
+      P += (pT - P) * (RM ? 1 : 1 - Math.exp(-dt * .0075)); Q += (qT - Q) * (RM ? 1 : 1 - Math.exp(-dt * .01)); R += (rT - R) * (RM ? 1 : 1 - Math.exp(-dt * .006));
       if (Math.abs(pT - P) < .0004) P = pT;
       if (Math.abs(qT - Q) < .0004) Q = qT;
+      if (Math.abs(rT - R) < .0004) R = rT;
       render(false);
-      raf = (P !== pT || Q !== qT) ? requestAnimationFrame(tick) : 0;
+      raf = (P !== pT || Q !== qT || R !== rT) ? requestAnimationFrame(tick) : 0;
     }
-    const yOf = i => secTop + G.H * (INTRO + STEP * i);
-    const go = i => scrollTo({ top: yOf(clamp(i, 0, N - 1)), behavior: RM ? 'auto' : 'smooth' });
+    const yOf = i => secTop + G.H * (i >= N ? END + FIN : INTRO + STEP * i);
+    const go = i => scrollTo({ top: yOf(clamp(i, 0, FIN ? N : N - 1)), behavior: RM ? 'auto' : 'smooth' });
     let snapT = 0, dragging = false;
     function snap() {
       clearTimeout(snapT);
@@ -481,7 +578,8 @@
         if (dragging || !G) return;
         const y = scrollY - secTop;
         if (qT > .3 && qT < 1) return go(0);
-        if (y < INTRO * G.H || y > G.H * (INTRO + STEP * (N - 1))) return;
+        if (FIN && rT > 0 && rT < 1) return go(rT > .3 ? N : N - 1);
+        if (y < INTRO * G.H || y > G.H * END) return;
         const r = Math.round(pT); if (Math.abs(pT - r) > .015) go(r);
       }, 180);
     }
@@ -489,8 +587,8 @@
     onScroll.push((dy, y) => {
       if (!G) return;
       read(y); over(y);
-      if ((P !== pT || Q !== qT) && !raf) { last = performance.now() - 16; tick(performance.now()); }
-      if (y < secTop + G.H * (INTRO + STEP * N)) snap(); else clearTimeout(snapT);
+      if ((P !== pT || Q !== qT || R !== rT) && !raf) { last = performance.now() - 16; tick(performance.now()); }
+      if (y < secTop + G.H * (INTRO + STEP * N + FIN)) snap(); else clearTimeout(snapT);
     });
     $('.js-prev', look).addEventListener('click', () => go(cur - 1));
     $('.js-next', look).addEventListener('click', () => go(cur + 1));
@@ -498,7 +596,7 @@
     addEventListener('keydown', e => {
       if (e.defaultPrevented || $('dialog[open]') || e.target.closest('input, textarea, select')) return;
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const y = scrollY - secTop; if (y < G.H * .5 || y > G.H * (INTRO + STEP * (N - 1) + TAIL)) return;
+      const y = scrollY - secTop; if (y < G.H * .5 || y > G.H * (END + FIN + TAIL)) return;
       e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1));
     });
     let pid = null, x0 = 0, s0 = 0, moved = 0;
@@ -532,8 +630,9 @@
     const items = [];
     books.forEach((b, i) => {
       const D = BOOK0 + i * SP, flip = i % 2 ? -1 : 1;
-      items.push({ kind: 't', i, D, x: 0, y: 0 });
-      (b.photos || []).forEach((ph, k) => items.push({ kind: 'p', i, D: D + 620 + k * 470, x: PAT[k % 3][0] * flip, y: PAT[k % 3][1], ph }));
+      // One name at a time, above the photographs it belongs to, gone before the next collection comes.
+      items.push({ kind: 't', i, D, x: 0, y: -.46 });
+      (b.photos || []).forEach((ph, k) => items.push({ kind: 'p', i, D: D + 330 + k * 470, x: PAT[k % 3][0] * flip, y: PAT[k % 3][1], ph }));
     });
     const DEPTH = BOOK0 + books.length * SP + 300;
     world.innerHTML = items.map(it => it.kind === 't'
@@ -566,7 +665,7 @@
         const it = items[n], rel = it.D - cam;
         if (rel > FAR || rel < -PERSP * .5) { if (el._v) { el.style.visibility = 'hidden'; el._v = false; } return; }
         let o = clamp((FAR - rel) / 1800, 0, 1) * clamp((rel + PERSP * .5) / (PERSP * .38), 0, 1);
-        if (it.kind === 't') { const k = clamp(1 - rel / 4000, 0, 1), g = 200 + 20 * Math.round(15 * k); if (g !== el._g) { el._g = g; el.firstChild.style.fontWeight = g; } o *= clamp((rel + 200) / 600, 0, 1); }
+        if (it.kind === 't') { const k = clamp(1 - rel / 4000, 0, 1), g = 200 + 20 * Math.round(15 * k); if (g !== el._g) { el._g = g; el.firstChild.style.fontWeight = g; } o *= clamp((rel - 380) / 240, 0, 1) * clamp((2050 - rel) / 600, 0, 1); }
         el.style.transform = `translate3d(${(it.x * W * (mob ? .82 : 1)).toFixed(1)}px,${(it.y * H).toFixed(1)}px,${(-rel).toFixed(1)}px)`;
         el.style.opacity = o.toFixed(3);
         if (!el._v) { el.style.visibility = 'visible'; el._v = true; }
@@ -619,7 +718,7 @@
       <div class="lbx-stage"><img class="lbx-img" alt="" decoding="async"></div>
       <div class="lbx-bar"><button type="button" class="lbx-prev">${esc(T.prev || 'Previous')}</button><p class="t-xs lbx-at"></p><button type="button" class="lbx-next">${esc(T.next || 'Next')}</button></div>`;
     document.body.appendChild(el);
-    const d = Dlg(el), img = $('.lbx-img', el);
+    const d = Dlg(el, true), img = $('.lbx-img', el);
     let list = [], at = 0;
     const go = k => {
       if (!list.length) return;
@@ -653,6 +752,24 @@
     lightbox().open(items, Math.max(0, items.indexOf(img)));
   });
   $$(LB_ZONES).forEach(zone => lbImages(zone).forEach(img => img.classList.add('zoomable')));
+
+  // ------------------------------------------------------------ a lookbook at one glance: large, or all of it small
+  $$('.looks-bar').forEach(bar => {
+    const looks = bar.nextElementSibling, shots = $$('img', looks), btns = $$('button', bar);
+    bar.hidden = false;
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button[data-view]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      const small = b.dataset.view === 'over';
+      btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      // A small frame asks for a small file; the photographs already here stay as they are.
+      shots.forEach(i => { i._s = i._s || i.sizes; if (!small) i.sizes = i._s; else if (!i.complete || !i.naturalWidth) i.sizes = '(max-width: 699px) 25vw, 10vw'; });
+      $$('.rv', looks).forEach(el => show(el, true));
+      looks.classList.toggle('over', small);
+      const y = bar.getBoundingClientRect().top - (top ? top.offsetHeight : 0);
+      if (y < 0) scrollBy({ top: y, behavior: 'instant' });
+      measure();
+    });
+  });
 
   // ------------------------------------------------------------ about: the text inks itself in; leave only what matters
   const words = $$('.mani-text .w');

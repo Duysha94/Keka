@@ -24,6 +24,47 @@ final class Content {
 		add_action( 'init', array( self::class, 'register_types' ) );
 		add_action( 'init', array( self::class, 'heal_rewrites' ), 99 );
 		add_filter( 'wpseo_metadesc', array( self::class, 'description' ) );
+		add_action( 'load-revision.php', array( self::class, 'show_in_revisions' ) );
+		add_action( 'wp_ajax_get-revision-diffs', array( self::class, 'show_in_revisions' ), 0 );
+	}
+
+	/**
+	 * The Revisions screen shows the season, the place and the photographs in their order next to the text.
+	 */
+	public static function show_in_revisions(): void {
+		$labels = array(
+			'keka_season'  => __( 'Season', 'keka-core' ),
+			'keka_place'   => __( 'Shown at', 'keka-core' ),
+			'keka_gallery' => __( 'Photographs, in order', 'keka-core' ),
+		);
+		add_filter(
+			'_wp_post_revision_fields',
+			static function ( array $fields, $post = null ) use ( $labels ): array {
+				$post   = is_object( $post ) ? get_object_vars( $post ) : (array) $post;
+				$parent = 'revision' === ( $post['post_type'] ?? '' ) ? (int) ( $post['post_parent'] ?? 0 ) : (int) ( $post['ID'] ?? 0 );
+				return self::COLLECTION === get_post_type( $parent ) ? $fields + $labels : $fields;
+			},
+			10,
+			2
+		);
+		foreach ( array_keys( $labels ) as $key ) {
+			add_filter(
+				'_wp_post_revision_field_' . $key,
+				static function ( $value, $field, $revision ) use ( $key ): string {
+					$stored = $revision instanceof \WP_Post ? get_metadata( 'post', $revision->ID, $key, true ) : $value;
+					if ( 'keka_gallery' !== $key ) {
+						return (string) $stored;
+					}
+					$lines = array();
+					foreach ( self::sanitize_ids( $stored ) as $n => $id ) {
+						$lines[] = sprintf( '%02d  %s', $n + 1, wp_basename( (string) get_attached_file( $id ) ) );
+					}
+					return implode( "\n", $lines );
+				},
+				10,
+				3
+			);
+		}
 	}
 
 	/**
@@ -126,6 +167,7 @@ final class Content {
 					'show_in_rest'      => true,
 					'sanitize_callback' => 'sanitize_text_field',
 					'auth_callback'     => $auth,
+					'revisions_enabled' => true,
 				)
 			);
 		}
@@ -137,6 +179,19 @@ final class Content {
 				'single'            => true,
 				'show_in_rest'      => array( 'schema' => array( 'items' => array( 'type' => 'integer' ) ) ),
 				'sanitize_callback' => array( self::class, 'sanitize_ids' ),
+				'auth_callback'     => $auth,
+				'revisions_enabled' => true,
+			)
+		);
+		// The product tag that marks the pieces of the collection, so its address may change freely.
+		register_post_meta(
+			self::COLLECTION,
+			'keka_tag',
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
 				'auth_callback'     => $auth,
 			)
 		);
@@ -178,6 +233,37 @@ final class Content {
 	}
 
 	/**
+	 * The product tag of a collection's pieces: the one chosen for it, else the tag with the collection's address.
+	 *
+	 * @param int $collection_id Collection ID.
+	 */
+	public static function tag( int $collection_id ): ?\WP_Term {
+		if ( ! taxonomy_exists( 'product_tag' ) ) {
+			return null;
+		}
+		$chosen = (int) get_post_meta( $collection_id, 'keka_tag', true );
+		$term   = $chosen ? get_term( $chosen, 'product_tag' ) : null;
+		if ( ! $term instanceof \WP_Term ) {
+			$slug = (string) get_post_field( 'post_name', $collection_id );
+			$term = '' !== $slug ? get_term_by( 'slug', $slug, 'product_tag' ) : null;
+		}
+		return $term instanceof \WP_Term ? $term : null;
+	}
+
+	/**
+	 * This visitor may see what is inside a collection: it is published and its password, if any, was given
+	 * (or the visitor edits it).
+	 *
+	 * @param int $collection_id Collection ID.
+	 */
+	public static function readable( int $collection_id ): bool {
+		if ( post_password_required( $collection_id ) ) {
+			return false;
+		}
+		return 'publish' === get_post_status( $collection_id ) || current_user_can( 'edit_post', $collection_id );
+	}
+
+	/**
 	 * Photographs of a collection: its gallery, else its featured image.
 	 *
 	 * @param int $collection_id Collection ID.
@@ -209,13 +295,15 @@ final class Content {
 	/**
 	 * Collections in their set order (menu order, then newest first).
 	 *
+	 * @param bool $locked Those behind a password too (for the lists in the admin).
 	 * @return \WP_Post[]
 	 */
-	public static function collections(): array {
+	public static function collections( bool $locked = false ): array {
 		return get_posts(
 			array(
 				'post_type'      => self::COLLECTION,
 				'post_status'    => 'publish',
+				'has_password'   => $locked ? null : false,
 				'posts_per_page' => 100,
 				'orderby'        => array(
 					'menu_order' => 'ASC',
@@ -236,6 +324,7 @@ final class Content {
 			array(
 				'post_type'      => self::LOOK,
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'posts_per_page' => 24,
 				'orderby'        => array(
 					'menu_order' => 'ASC',
@@ -262,6 +351,7 @@ final class Content {
 				continue;
 			}
 			$collection = (int) get_post_meta( $post->ID, 'keka_collection', true );
+			$collection = $collection && self::readable( $collection ) ? $collection : 0;
 			$pieces     = array();
 			foreach ( $items[ $post->ID ] as $product_id ) {
 				$piece = Shop::piece( $product_id, $sizes );

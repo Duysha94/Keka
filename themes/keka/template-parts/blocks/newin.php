@@ -12,7 +12,7 @@ if ( ! function_exists( 'wc_get_products' ) ) {
 }
 $keka_ids      = array_values( array_filter( array_map( 'absint', explode( ',', (string) $args['products'] ) ) ) );
 $keka_products = $keka_ids
-	? array_filter( array_map( 'wc_get_product', $keka_ids ) )
+	? array_filter( array_map( 'wc_get_product', $keka_ids ), 'keka_piece_public' )
 	: wc_get_products(
 		array(
 			'status'  => 'publish',

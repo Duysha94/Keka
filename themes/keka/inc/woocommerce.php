@@ -93,6 +93,68 @@ function keka_pcard( WC_Product $product ): void {
 }
 
 /**
+ * A piece this visitor may see: published, or a draft for those who edit pieces.
+ *
+ * @param mixed $product Product.
+ */
+function keka_piece_public( $product ): bool {
+	return $product instanceof WC_Product && ( 'publish' === $product->get_status() || current_user_can( 'edit_products' ) );
+}
+
+/**
+ * WooCommerce says "cart" where the site says "bag". Its own pages are drawn partly by the server, partly by scripts;
+ * both take their words here. Applies to the original English words only: a translation stays as it is.
+ *
+ * @return array<string, string>
+ */
+function keka_bag_words(): array {
+	return array(
+		'Cart totals'                         => __( 'Bag totals', 'keka' ),
+		'Your cart is currently empty!'       => __( 'Your bag is empty.', 'keka' ),
+		'Your cart is currently empty.'       => __( 'Your bag is empty.', 'keka' ),
+		'Return to Cart'                      => __( 'Return to the bag', 'keka' ),
+		'View cart'                           => __( 'View bag', 'keka' ),
+		'Update cart'                         => __( 'Update bag', 'keka' ),
+		'Add to cart'                         => __( 'Add to bag', 'keka' ),
+		'Remove %s from cart'                 => __( 'Remove %s from the bag', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
+		'%s has been added to your cart.'     => __( '%s has been added to your bag.', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
+		'Products in cart'                    => __( 'Pieces in the bag', 'keka' ),
+		'%s has been removed from your cart.' => __( '%s has been removed from your bag.', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
+	);
+}
+
+/**
+ * The words above in what the server draws.
+ *
+ * @param string $translation Shown text.
+ * @param string $text        Original.
+ */
+function keka_say_bag( string $translation, string $text ): string {
+	static $words = null;
+	if ( $translation !== $text || is_admin() || ! did_action( 'init' ) ) {
+		return $translation;
+	}
+	$words = $words ?? keka_bag_words();
+	return $words[ $text ] ?? $translation;
+}
+add_filter( 'gettext_woocommerce', 'keka_say_bag', 10, 2 );
+add_filter( 'ngettext_woocommerce', 'keka_say_bag', 10, 2 );
+
+/**
+ * The words above in what WooCommerce's scripts draw (the bag and the checkout).
+ */
+function keka_say_bag_scripts(): void {
+	if ( ! is_cart() && ! is_checkout() ) {
+		return;
+	}
+	wp_add_inline_script(
+		'wp-i18n',
+		'(function(w){if(window.wp&&wp.hooks)wp.hooks.addFilter("i18n.gettext_woocommerce","keka/bag",function(t,s){return t===s&&Object.prototype.hasOwnProperty.call(w,s)?w[s]:t;});})(' . wp_json_encode( keka_bag_words() ) . ');'
+	);
+}
+add_action( 'wp_enqueue_scripts', 'keka_say_bag_scripts', 20 );
+
+/**
  * The look a piece belongs to, and the other pieces of it.
  *
  * @param int $product_id Product.
@@ -116,7 +178,7 @@ function keka_look_of( int $product_id ): array {
 		if ( in_array( $product_id, $ids, true ) ) {
 			return array(
 				'look'   => $look,
-				'others' => array_values( array_diff( $ids, array( $product_id ) ) ),
+				'others' => array_values( array_filter( array_diff( $ids, array( $product_id ) ), static fn( int $id ): bool => keka_piece_public( wc_get_product( $id ) ) ) ),
 			);
 		}
 	}

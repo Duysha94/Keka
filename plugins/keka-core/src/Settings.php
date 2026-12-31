@@ -140,6 +140,7 @@ final class Settings {
 							<input type="hidden" name="<?php echo esc_attr( $name( 'shop_form' ) ); ?>" value="1">
 							<label><input type="checkbox" name="<?php echo esc_attr( $name( 'shop_open' ) ); ?>" value="1" <?php checked( Shop::open() ); ?><?php disabled( ! class_exists( 'WooCommerce' ) ); ?>> <?php esc_html_e( 'Show the shop, prices and the bag to every visitor', 'keka-core' ); ?></label>
 							<p class="description"><?php esc_html_e( 'This is WooCommerce\'s own switch (WooCommerce → Settings → Site visibility). While it is off, visitors see the Coming soon page on every shop page, and no prices or bag anywhere. You and the shop managers see everything, so the shop can be filled and checked before it opens. The text of the Coming soon page is edited like any page: Pages → Coming soon.', 'keka-core' ); ?></p>
+							<?php Admin\Ready::render(); ?>
 						</td>
 					</tr>
 				</table>

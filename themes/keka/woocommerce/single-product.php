@@ -24,6 +24,8 @@ while ( have_posts() ) :
 	$keka_own           = $keka_piece && ( $keka_p->is_type( 'simple' ) || $keka_sizes );
 	$keka_look          = keka_look_of( $keka_p->get_id() );
 	$keka_lcoll         = $keka_look['look'] ? (int) get_post_meta( $keka_look['look']->ID, 'keka_collection', true ) : 0;
+	$keka_lcoll         = $keka_lcoll && 'publish' === get_post_status( $keka_lcoll ) ? $keka_lcoll : 0;
+	$keka_guide         = function_exists( 'keka_size_guide' ) ? keka_size_guide() : 0;
 	$keka_mate          = $keka_look['others'] ? wc_get_product( $keka_look['others'][0] ) : null;
 	$keka_buy           = keka_shop_on() && $keka_p->is_purchasable();
 	$keka_shop          = (string) get_permalink( wc_get_page_id( 'shop' ) );
@@ -33,8 +35,11 @@ while ( have_posts() ) :
 		<div id="product-<?php the_ID(); ?>" <?php wc_product_class( 'pdp', $keka_p ); ?>>
 			<div class="gal">
 				<?php foreach ( $keka_ids as $keka_i => $keka_id ) : ?>
-					<?php if ( keka_is_cutout( $keka_id ) ) : ?>
-						<figure class="pack">
+					<?php
+					if ( keka_is_cutout( $keka_id ) ) :
+						$keka_file = (array) wp_get_attachment_image_src( $keka_id, 'full' );
+						?>
+						<figure class="pack" style="--fw:<?php echo esc_attr( (string) (int) ( $keka_file[1] ?? 0 ) ); ?>;--fh:<?php echo esc_attr( (string) (int) ( $keka_file[2] ?? 0 ) ); ?>">
 							<?php
 							keka_the_image(
 								$keka_id,
@@ -73,7 +78,12 @@ while ( have_posts() ) :
 				<?php if ( $keka_buy && $keka_own && $keka_p->is_in_stock() ) : ?>
 					<form class="keka-cart" action="<?php echo esc_url( (string) get_permalink() ); ?>" method="post" novalidate>
 						<?php if ( $keka_sizes ) : ?>
-							<fieldset class="opt"><legend class="opt-h t-xs"><span><?php keka_e( 'size' ); ?></span><span class="grey"><?php keka_e( 'unisex' ); ?></span></legend>
+							<fieldset class="opt" id="keka-sizes"><legend class="vh"><?php keka_e( 'size' ); ?></legend>
+								<div class="opt-h t-xs"><span aria-hidden="true"><?php keka_e( 'size' ); ?></span><span class="grey"><?php keka_e( 'unisex' ); ?>
+								<?php
+								if ( $keka_guide ) :
+									?>
+									/ <a class="guide-link" href="<?php echo esc_url( (string) get_permalink( $keka_guide ) ); ?>" aria-haspopup="dialog"><?php keka_e( 'size_guide' ); ?></a><?php endif; ?></span></div>
 								<div class="sizes">
 									<?php foreach ( $keka_sizes as $keka_s ) : ?>
 										<label class="size"><input type="radio" name="attribute_<?php echo esc_attr( (string) $keka_s['attr'] ); ?>" value="<?php echo esc_attr( (string) $keka_s['value'] ); ?>" data-id="<?php echo esc_attr( (string) $keka_s['id'] ); ?>" required<?php disabled( ! $keka_s['stock'] ); ?>><span><?php echo esc_html( (string) $keka_s['label'] ); ?></span></label>
@@ -88,6 +98,11 @@ while ( have_posts() ) :
 						<div class="add-row"><button type="submit" class="btn wide js-add"><?php keka_e( 'add_bag' ); ?></button></div>
 						<p class="add-msg" role="status"></p>
 					</form>
+					<?php // On a phone the choice is below the photographs: a quiet line at the bottom keeps it at hand until the button itself is on the screen. ?>
+					<div class="buybar" inert>
+						<p><b><?php echo esc_html( $keka_p->get_name() ); ?></b><span><?php echo wp_kses_post( $keka_p->get_price_html() ); ?></span></p>
+						<button type="button" class="btn js-buy"><?php keka_e( $keka_sizes ? 'choose' : 'add_bag' ); ?></button>
+					</div>
 				<?php elseif ( $keka_buy && ! $keka_own ) : ?>
 					<div class="wc-form"><?php woocommerce_template_single_add_to_cart(); ?></div>
 				<?php endif; ?>
@@ -99,9 +114,9 @@ while ( have_posts() ) :
 					<?php if ( $keka_look['look'] ) : ?>
 						<details<?php echo $keka_p->get_short_description() ? '' : ' open'; ?>><summary><?php keka_e( 'the_look' ); ?></summary><p>
 							<?php
-							echo esc_html( sprintf( keka_t( 'shown_in' ), get_the_title( $keka_look['look'] ) ) );
+							echo esc_html( keka_tf( 'shown_in', get_the_title( $keka_look['look'] ) ) );
 							if ( $keka_lcoll ) {
-								echo ' <a href="' . esc_url( (string) get_permalink( $keka_lcoll ) ) . '">' . esc_html( sprintf( keka_t( 'view_x' ), get_the_title( $keka_lcoll ) ) ) . '</a>';
+								echo ' <a href="' . esc_url( (string) get_permalink( $keka_lcoll ) ) . '">' . esc_html( keka_tf( 'view_x', get_the_title( $keka_lcoll ) ) ) . '</a>';
 							}
 							?>
 						</p></details>
@@ -129,6 +144,15 @@ while ( have_posts() ) :
 				<div class="sec-row"><h2 class="t-m rv-line" id="more-h"><?php keka_e( 'related' ); ?></h2><a class="link rv" href="<?php echo esc_url( $keka_shop ); ?>"><?php keka_e( 'all_pieces' ); ?></a></div>
 				<div class="pgrid"><?php array_map( 'keka_pcard', $keka_rel ); ?></div>
 			</section>
+		<?php endif; ?>
+		<?php if ( $keka_guide && $keka_buy && $keka_sizes ) : ?>
+			<dialog id="size-guide" class="guide" aria-labelledby="size-guide-t">
+				<button type="button" class="dlg-close" data-close><?php keka_e( 'close' ); ?></button>
+				<div class="dlg-body guide-body">
+					<h2 class="t-m" id="size-guide-t"><?php echo esc_html( get_the_title( $keka_guide ) ); ?></h2>
+					<div class="entry"><?php echo do_blocks( (string) get_post_field( 'post_content', $keka_guide ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the owner's own page, drawn as WordPress draws it. ?></div>
+				</div>
+			</dialog>
 		<?php endif; ?>
 		<?php do_action( 'woocommerce_after_single_product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook, for its extensions. ?>
 	</main>

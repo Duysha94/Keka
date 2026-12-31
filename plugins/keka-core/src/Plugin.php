@@ -30,6 +30,7 @@ final class Plugin {
 		Shop::register();
 		Redirects::register();
 		Images::register();
+		Newsletter::register();
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();
