@@ -48,12 +48,15 @@ async function owner(b) {
   const homeId = +(((await p.getAttribute('body', 'class')) || '').match(/page-id-(\d+)/) || [0, 0])[1];
   await p.goto(base + `/wp-admin/post.php?post=${homeId}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const editor = p.frameLocator('iframe[name="editor-canvas"]');
-  await editor.locator('.keka-block-card').first().waitFor({ timeout: 60000 }).catch(() => {});
-  const cards = await editor.locator('.keka-block-card').count();
-  check('Block editor shows the KEKA blocks of the home page', cards >= 6, cards + ' blocks');
+  await editor.locator('.keka-block').first().waitFor({ timeout: 60000 }).catch(() => {});
+  for (let i = 0; i < 60 && await editor.locator('.keka-block:not(:has(section))').count(); i++) await p.waitForTimeout(500);
+  const drawn = await editor.locator('.keka-block').evaluateAll(list => list.map(x => [x.dataset.type, !!x.querySelector('section') && x.offsetHeight > 100]));
+  check('Block editor draws the KEKA blocks of the home page as they stand on the site', drawn.length >= 6 && drawn.every(x => x[1]), drawn.map(x => x.join(' ')).join(', '));
+  const wide = await editor.locator('.keka-block').evaluateAll(list => list.filter(x => x.offsetWidth < document.documentElement.clientWidth - 2).length);
+  check('  over the whole width of the page', wide === 0, wide + ' narrower');
   await p.evaluate(() => { const k = wp.data.select('core/block-editor').getBlocks().filter(x => x.name.startsWith('keka/')); if (k[1]) wp.data.dispatch('core/block-editor').selectBlock(k[1].clientId); });
-  await editor.locator('.keka-card-fields').first().waitFor({ timeout: 15000 }).catch(() => {});
-  check('A selected KEKA block shows its fields in the page', (await editor.locator('.keka-card-fields input, .keka-card-fields textarea').count()) > 0);
+  await p.locator('.keka-fields').first().waitFor({ timeout: 15000 }).catch(() => {});
+  check('A selected KEKA block has its fields in the sidebar', (await p.locator('.keka-fields input, .keka-fields textarea').count()) > 0);
   if (out) await p.screenshot({ path: out + '/editor.png' });
 
   // shop as a shop manager: product page, size, add to bag (the bag starts empty)

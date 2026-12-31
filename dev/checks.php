@@ -101,5 +101,105 @@ $keka_ok( 'The server\'s own proxy without Cloudflare: the address it saw, not t
 $keka_ok( 'From anywhere else the header is not believed', '198.51.100.4' === $ask( '198.51.100.4', '203.0.113.7' ) && '198.51.100.4' === $ask( '198.51.100.4', 'nonsense' ) );
 unset( $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR'] );
 
+// Words the owner writes: a per cent sign, a lost mark, never an error.
+$page  = static function ( string $url ): string {
+	$got = wp_remote_get( $url, array( 'timeout' => 30 ) );
+	return is_wp_error( $got ) ? $got->get_error_message() : (string) wp_remote_retrieve_body( $got );
+};
+$words = get_option( 'keka_texts', array() );
+$first = \Keka\Core\Content::collections()[0];
+update_option( 'keka_texts', array( 'coll_of' => '100% KEKA, %02d of %02d', 'look_n' => 'Look %d %' ) );
+$in = html_entity_decode( $page( (string) get_permalink( $first ) ) );
+update_option( 'keka_texts', $words );
+$keka_ok( 'A per cent sign in a text breaks nothing', str_contains( $in, '100% KEKA, 01 of ' ) && str_contains( $in, 'Look 1 %' ) && str_contains( $in, '</html>' ) );
+
+// Behind a password: nothing of it in the lists, on its page only the form.
+$make  = static function ( array $post, array $meta = array() ): int {
+	$id = (int) wp_insert_post( array_merge( array( 'post_status' => 'publish', 'post_title' => 'Keka check secret', 'post_content' => 'Hidden words of the check.' ), $post ) );
+	foreach ( $meta as $k => $v ) {
+		update_post_meta( $id, $k, $v );
+	}
+	return $id;
+};
+$shots = array_slice( array_map( 'intval', get_posts( array( 'post_type' => 'attachment', 'post_mime_type' => 'image/jpeg', 'posts_per_page' => 4, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'ASC' ) ) ), 0, 4 );
+$coll  = $make( array( 'post_type' => 'keka_collection', 'post_password' => 'x', 'menu_order' => -5 ), array( 'keka_gallery' => $shots ) );
+$story = $make( array( 'post_type' => 'post', 'post_password' => 'x' ), array( '_thumbnail_id' => $shots[0] ) );
+$files = array_map( static fn( int $id ): string => pathinfo( (string) get_attached_file( $id ), PATHINFO_FILENAME ), $shots );
+$shown = static fn( string $html ): bool => (bool) array_filter( $files, static fn( string $f ): bool => str_contains( $html, $f ) );
+$in    = $page( (string) get_permalink( $coll ) );
+$keka_ok( 'A collection behind a password shows the form and no photograph', str_contains( $in, 'post-password-form' ) && ! $shown( substr( $in, (int) strpos( $in, '<main' ), (int) strpos( $in, '</main>' ) - (int) strpos( $in, '<main' ) ) ) && ! str_contains( $in, 'Hidden words' ) );
+$keka_ok( '  and is not in the list of collections', ! in_array( $coll, wp_list_pluck( \Keka\Core\Content::collections(), 'ID' ), true ) && in_array( $coll, wp_list_pluck( \Keka\Core\Content::collections( true ), 'ID' ), true ) && ! str_contains( $page( home_url( '/collections/' ) ), 'Keka check secret' ) );
+$in    = $page( (string) get_permalink( $story ) );
+$keka_ok( 'A story behind a password shows the form, no words and no cover', str_contains( $in, 'post-password-form' ) && ! str_contains( $in, 'Hidden words' ) && ! $shown( substr( $in, (int) strpos( $in, '<header class="art"' ), 2500 ) ) );
+$keka_ok( '  and is not in News nor on the home page', ! str_contains( $page( home_url( '/news/' ) ), 'Keka check secret' ) && ! str_contains( $page( home_url( '/' ) ), 'Keka check secret' ) );
+
+// The set of photographs has its history.
+wp_update_post( array( 'ID' => $coll, 'post_password' => '', 'post_content' => 'One.' ) );
+update_post_meta( $coll, 'keka_gallery', array_reverse( $shots ) );
+wp_update_post( array( 'ID' => $coll, 'post_content' => 'Two.' ) );
+$old   = array_values( wp_get_post_revisions( $coll, array( 'order' => 'DESC' ) ) );
+$was   = array();
+foreach ( $old as $rev ) {
+	$was[] = array_map( 'intval', (array) get_metadata( 'post', $rev->ID, 'keka_gallery', true ) );
+}
+$keka_ok( 'The photographs of a collection are kept in its revisions', in_array( $shots, $was, true ) && in_array( array_reverse( $shots ), $was, true ), count( $was ) . ' revisions' );
+foreach ( $old as $i => $rev ) {
+	if ( $was[ $i ] === $shots ) {
+		wp_restore_post_revision( $rev->ID );
+		break;
+	}
+}
+$keka_ok( '  and come back with a revision', array_map( 'intval', (array) get_post_meta( $coll, 'keka_gallery', true ) ) === $shots );
+
+// The pieces of a collection stay with it when its address changes.
+$tag = get_terms( array( 'taxonomy' => 'product_tag', 'hide_empty' => true, 'number' => 1 ) );
+if ( is_array( $tag ) && $tag ) {
+	update_post_meta( $coll, 'keka_tag', $tag[0]->term_id );
+	wp_update_post( array( 'ID' => $coll, 'post_name' => 'another-address' ) );
+	$to = keka_collection_tag( $coll );
+	$keka_ok( 'A collection keeps its pieces when its address changes', $to instanceof WP_Term && $to->term_id === $tag[0]->term_id );
+}
+wp_delete_post( $coll, true );
+wp_delete_post( $story, true );
+
+// Words of a gallery: what is written in the block, else the media library, else the story and the number.
+$plain = array_values( array_filter( $shots, static fn( int $id ): bool => '' === trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) ) ) );
+$one   = $plain[0] ?? $shots[0];
+$two   = $plain[1] ?? $shots[1];
+$img   = static fn( int $id, string $alt, string $cap ): string => '<!-- wp:image {"id":' . $id . '} --><figure class="wp-block-image"><img src="' . wp_get_attachment_url( $id ) . '" alt="' . $alt . '" class="wp-image-' . $id . '"/>' . ( $cap ? '<figcaption class="wp-element-caption">' . $cap . '</figcaption>' : '' ) . '</figure><!-- /wp:image -->';
+$id    = $make( array( 'post_type' => 'post', 'post_title' => 'Keka check “gallery”', 'post_status' => 'draft', 'post_content' => '<!-- wp:gallery --><figure class="wp-block-gallery">' . $img( $one, 'A coat &amp; a hat', 'Look <em>one</em> &amp; two' ) . $img( $two, '', '' ) . '</figure><!-- /wp:gallery -->' ) );
+$GLOBALS['post'] = get_post( $id );
+setup_postdata( $GLOBALS['post'] );
+$html = apply_filters( 'the_content', get_post_field( 'post_content', $id ) );
+$keka_ok( 'A caption and a description written in a gallery reach the page', str_contains( $html, 'alt="A coat &amp; a hat"' ) && str_contains( $html, 'Look one &amp; two' ) );
+$keka_ok( '  a photograph without words is named after its story', $plain ? 1 === preg_match( '/alt="Keka check “gallery”, photograph 2"/u', html_entity_decode( $html ) ) : true );
+wp_reset_postdata();
+wp_delete_post( $id, true );
+
+// Photographs without a collection lead nowhere.
+foreach ( array( 'campaign', 'duo' ) as $block ) {
+	$html = \Keka\Core\Blocks::render( $block, array( 'collection' => 0, 'images' => array_slice( $shots, 0, 3 ), 'title' => 'X' ) );
+	$keka_ok( "Block $block without a collection: photographs, no empty link", str_contains( $html, '<img' ) && ! str_contains( $html, 'href="#"' ) && ! str_contains( $html, 'href=""' ) );
+}
+
+// Pieces kept as drafts are for the owner's eyes.
+if ( class_exists( 'WooCommerce' ) ) {
+	foreach ( wc_get_products( array( 'limit' => 20, 'status' => 'publish' ) ) as $piece ) {
+		$mates = keka_look_of( $piece->get_id() )['others'];
+		if ( $mates ) {
+			wp_update_post( array( 'ID' => $mates[0], 'post_status' => 'draft' ) );
+			clean_post_cache( $mates[0] );
+			$left = keka_look_of( $piece->get_id() )['others'];
+			$rail = \Keka\Core\Blocks::render( 'newin', array( 'products' => $piece->get_id() . ',' . $mates[0] ) );
+			wp_update_post( array( 'ID' => $mates[0], 'post_status' => 'publish' ) );
+			$keka_ok( 'A draft piece is not in Complete the look nor in New in', ! in_array( $mates[0], $left, true ) && 1 === preg_match_all( '/class="pcard[" ]/', $rail ) );
+			break;
+		}
+	}
+	wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+	$rows = \Keka\Core\Admin\Ready::rows();
+	$keka_ok( 'The list before opening knows every point', 8 === count( $rows ) && ! array_filter( $rows, static fn( array $r ): bool => '' === $r['text'] || ( 'ok' !== $r['state'] && '' === $r['url'] ) ) );
+}
+
 echo $keka_bad ? "$keka_bad failed\n" : "all passed\n";
 exit( $keka_bad ? 1 : 0 );

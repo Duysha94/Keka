@@ -1,0 +1,203 @@
+// The details of the second audit, one by one, on a filled stand: node dev/e2e-details.js [screenshot-dir]
+// WP_URL=http://localhost:8083 WP_USER=KEKA for the rehearsal copy of the live site. The shop is closed for guests;
+// what needs an open shop is seen as its manager. Every part has a page of its own, so the parts run side by side.
+const { chromium } = require('playwright');
+const base = process.env.WP_URL || 'http://localhost:8080';
+const user = process.env.WP_USER || 'admin';
+const out = process.argv[2] || '';
+const only = (process.env.ONLY || '').split(',').filter(Boolean);
+const results = [];
+const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', name, note]); };
+const PHONE = { width: 390, height: 844 }, DESK = { width: 1440, height: 900 };
+let b, state;
+const page = async (viewport, admin) => {
+  const c = await b.newContext({ viewport, storageState: admin ? state : undefined });
+  await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
+  const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
+  return p;
+};
+const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
+const go = (p, path) => p.goto(base + path, { waitUntil: 'load' });
+const PIECE = '/product/belted-trench/', LOOKS = '/collections/keka-ss24/';
+
+const parts = {
+  // a phone: the menu holds the focus, the page under it is out of reach
+  async menu() {
+    const p = await page(PHONE); await go(p, '/about/');
+    await p.click('.menu-btn'); await shot(p, 'menu');
+    const seen = [];
+    for (let i = 0; i < 14; i++) { await p.keyboard.press('Tab'); seen.push(await p.evaluate(() => { const a = document.activeElement; return !a || a === document.body || !!a.closest('.menu, .top'); })); }
+    check('Phone menu: the focus never leaves it for the page under it', seen.every(Boolean), seen.filter(x => !x).length + ' times outside');
+    await p.keyboard.press('Escape');
+    check('Phone menu: Escape closes it and gives the page back', await p.evaluate(() => document.querySelector('.menu').hidden && !document.querySelector('main').inert && document.activeElement.classList.contains('menu-btn')));
+  },
+  // a photograph is open: the Back button of the phone closes it and stays on the page
+  async back() {
+    const p = await page(PHONE); await go(p, '/collections/'); await go(p, LOOKS);
+    const open = async () => { await p.locator('.looks .ph').nth(2).click(); await p.waitForSelector('dialog.lightbox[open]'); await p.waitForTimeout(500); };
+    const shut = () => p.waitForFunction(() => !document.querySelector('dialog.lightbox').open, null, { timeout: 4000 }).then(() => true, () => false);
+    await open(); await p.goBack({ waitUntil: 'commit' }).catch(() => {});
+    check('Back closes the photograph and stays on the page', await shut() && p.url().endsWith(LOOKS));
+    await open(); await p.keyboard.press('Escape'); await shut(); await p.waitForTimeout(300);
+    await p.goBack({ waitUntil: 'load' });
+    check('  closed another way, it leaves no empty step behind', p.url().endsWith('/collections/'), p.url());
+  },
+  // every photograph of a lookbook at one glance
+  async overview() {
+    const notes = [];
+    for (const [name, v] of [['phone', PHONE], ['computer', DESK]]) {
+      const p = await page(v); await go(p, LOOKS);
+      const tall = () => p.evaluate(() => document.querySelector('.looks').offsetHeight / innerHeight);
+      const was = await tall(); await p.click('.looks-view [data-view="over"]'); await p.waitForTimeout(400); const now = await tall();
+      await p.evaluate(() => document.querySelector('.looks-bar').scrollIntoView()); await p.waitForTimeout(900); await shot(p, 'overview-' + name);
+      const bent = await p.evaluate(() => [...document.querySelectorAll('.looks .ph')].filter(f => { const r = f.getBoundingClientRect(), ar = +getComputedStyle(f).getPropertyValue('--ar'); return Math.abs(r.width / r.height / ar - 1) > .03; }).length);
+      const rows = await p.evaluate(() => { const box = document.querySelector('.looks').getBoundingClientRect(), last = {}; document.querySelectorAll('.looks figure').forEach(f => { const r = f.getBoundingClientRect(); last[Math.round(r.top)] = r.right; }); const ends = Object.values(last); return ends.slice(0, -1).filter(x => box.right - x > 6).length; });
+      notes.push(`${name}: ${was.toFixed(1)} → ${now.toFixed(1)} screens`);
+      check(`Overview on a ${name}: much shorter, every photograph whole, every row full`, now < was / 3 && !bent && !rows, `${notes.pop()}, bent ${bent}, short rows ${rows}`);
+      await p.locator('.looks .ph').nth(20).click();
+      check('  a photograph opens from it', await p.waitForSelector('dialog.lightbox[open]', { timeout: 5000 }).then(() => true, () => false));
+    }
+  },
+  // the news on a phone: three cards, then a list
+  async news() {
+    const p = await page(PHONE); await go(p, '/news/');
+    const m = await p.evaluate(() => { const c = [...document.querySelectorAll('.stack .card')]; return { full: c.filter(x => x.offsetHeight > innerHeight * .9).length, rows: c.filter(x => x.offsetHeight < 200).length, all: c.length, tall: document.querySelector('.stack').offsetHeight / innerHeight, head: getComputedStyle(document.querySelector('.stack-h')).display }; });
+    check('News on a phone: three stories large, the older ones a list', m.full === 3 && m.rows === m.all - 3 && m.head !== 'none', JSON.stringify(m));
+    await p.evaluate(() => { const y = document.querySelector('.stack-h').getBoundingClientRect().top + scrollY; scrollTo(0, y - 60); }); await p.waitForTimeout(900); await shot(p, 'news-list');
+    check('  each row can be read and opened', await p.evaluate(() => [...document.querySelectorAll('.card.is-row')].slice(0, 4).every(x => { const r = x.getBoundingClientRect(), a = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return a && a.closest('.is-row') === x && a.closest('a'); })));
+    const d = await page(DESK); await go(d, '/news/');
+    check('News on a computer: every story keeps its full-screen card', await d.evaluate(() => [...document.querySelectorAll('.stack .card')].every(x => x.offsetHeight === innerHeight) && getComputedStyle(document.querySelector('.stack-h')).display === 'none'));
+  },
+  // one name at a time in the flight through the collections
+  async flight() {
+    for (const [name, v] of [['phone', PHONE], ['computer', DESK]]) {
+      const p = await page(v); await go(p, '/collections/');
+      const bad = [], total = await p.evaluate(() => document.querySelector('.arch').offsetHeight - innerHeight); let any = 0;
+      for (let k = 0; k <= 26; k++) {
+        await p.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), total * k / 26); await p.waitForTimeout(420);
+        const seen = await p.evaluate(() => [...document.querySelectorAll('.arch-world .a-item')].filter(e => !e.querySelector('.a-ph')).filter(e => +getComputedStyle(e).opacity > .12 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map(e => e.textContent.trim()));
+        any += seen.length ? 1 : 0; if (seen.length > 1) bad.push(seen.join('+'));
+        if (k === 7) await shot(p, 'flight-' + name);
+      }
+      check(`Collections on a ${name}: one name at a time`, any > 5 && !bad.length, any + ' views with a name, ' + bad.join(' '));
+    }
+  },
+  // the sign-up: one request, a word while it goes, an answer; without the script an answer too
+  async signup() {
+    const p = await page(PHONE); await go(p, '/about/'); let asked = 0;
+    await p.route('**/keka/v1/subscribe*', async r => { asked++; await new Promise(x => setTimeout(x, 700)); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    const f = p.locator('form.notify').first(); await f.scrollIntoViewIfNeeded(); await f.locator('input[type=email]').fill('a@example.com');
+    await f.locator('button').evaluate(x => { x.click(); x.click(); x.click(); }); await p.waitForTimeout(150);
+    const word = await f.locator('button').textContent(); await p.waitForFunction(() => /./.test(document.querySelector('form.notify .status').textContent), null, { timeout: 5000 });
+    check('Sign-up: says it is sending and sends once', asked === 1 && /Sending/i.test(word) && /Thank/i.test(await f.locator('.status').textContent()), `${asked} request, “${word.trim()}”`);
+    check('  says what one agrees to, with the privacy policy', await f.locator('.consent a[href*="privacy"]').count() === 1); await shot(p, 'signup');
+    const c = await b.newContext({ viewport: PHONE, javaScriptEnabled: false }), n = await c.newPage(); await go(n, '/about/');
+    await n.locator('form.notify input[type=email]').first().fill('nojs@example.com'); await n.locator('form.notify button').first().click(); await n.waitForLoadState('load');
+    check('Sign-up without the script: an answer on the page, no address in the link', /Thank/i.test(await n.locator('form.notify .status').first().textContent()) && !/example/.test(n.url()), n.url().replace(base, ''));
+  },
+  // Contact: a link under a topic opens the form with it chosen
+  async contact() {
+    const p = await page(DESK); await go(p, '/contact/'); const got = [];
+    for (const a of await p.locator('a[data-topic]').all()) { await a.click(); await p.waitForTimeout(150); got.push([await a.getAttribute('data-topic'), await p.locator('#enquiry select').inputValue()]); }
+    await shot(p, 'contact');
+    check('Contact: Press, Collab and Retail choose their subject in the form', got.length === 3 && got.every(x => x[0] === x[1]) && await p.locator('#enquiry .wpcf7-not-valid-tip').count() === 0, got.map(x => x.join('=')).join(', '));
+  },
+  // small things of the look: contrast, columns, last words, sizes of letters
+  async look() {
+    const p = await page(DESK); await go(p, '/about/');
+    const m = await p.evaluate(() => { const li = [...document.querySelectorAll('.pillars-list li')], top = li.map(x => Math.round(x.getBoundingClientRect().top)), ph = [...document.querySelectorAll('.pillars-ph')].map(x => Math.round(x.getBoundingClientRect().bottom)), box = document.querySelector('.pillars-list').getBoundingClientRect(); return { top, ph, out: Math.max(...[...document.querySelectorAll('.pillars-list *')].map(x => x.getBoundingClientRect().right)) - box.right }; });
+    check('About: the three photographs end on one line, inside the margins', new Set(m.top).size === 1 && Math.max(...m.ph) - Math.min(...m.ph) <= 2 && m.out < 1, JSON.stringify(m));
+    const grey = await p.evaluate(() => { const lum = s => { const v = s.match(/[\d.]+/g).slice(0, 3).map(x => { const c = x / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; return [...document.querySelectorAll('form.notify input[type=email]')].map(i => { let e = i; while (e && /rgba\(0, 0, 0, 0\)/.test(getComputedStyle(e).backgroundColor)) e = e.parentElement; const a = lum(getComputedStyle(i, '::placeholder').color), z = lum(getComputedStyle(e || document.body).backgroundColor); return (Math.max(a, z) + .05) / (Math.min(a, z) + .05); }); });
+    check('The hint in the sign-up field can be read (contrast 4.5 and more)', grey.length > 0 && grey.every(x => x >= 4.5), grey.map(x => x.toFixed(1)).join(' '));
+    const small = [], ph = await page(PHONE);
+    for (const path of ['/', '/about/', '/news/', LOOKS, '/contact/']) { await go(ph, path); const s = await ph.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), bad = new Set(); for (let n; (n = w.nextNode());) { const e = n.parentElement; if (!n.data.trim() || !e.offsetWidth || e.closest('script, style, noscript, .vh, #cookie-notice, #wpadminbar, .cf-turnstile')) continue; const f = parseFloat(getComputedStyle(e).fontSize); if (f < 11) bad.add(`${e.className || e.tagName}:${f}`); } return [...bad]; }); if (s.length) small.push(path + ' ' + s.join(' ')); }
+    check('Phone: no letters smaller than 11 px', !small.length, small.join(' | '));
+    await go(p, '/?s=zzzzqq'); await shot(p, 'search');
+    check('Empty search: a field to try again and ways on', await p.locator('main form[role=search] input').count() === 1 && await p.locator('main .links a').count() >= 2);
+    await go(p, '/nothing-here-x/');
+    check('Page not found: the same field', await p.locator('main form[role=search] input').count() === 1);
+  },
+  // the line-up: the finale can be reached, stands inside the screen, and lets the page go on
+  async finale() {
+    for (const [name, v] of [['phone', PHONE], ['tablet', { width: 834, height: 1112 }], ['computer', DESK]]) {
+      const p = await page(v); await go(p, '/'); await p.waitForTimeout(400);
+      await p.evaluate(() => scrollTo(0, document.querySelector('.walk').offsetTop + innerHeight * 1.02)); await p.waitForTimeout(1500);
+      const one = await p.evaluate(() => { const f = [...document.querySelectorAll('.walk .fig')].map(x => [x.getBoundingClientRect(), +getComputedStyle(x).opacity, x]).filter(x => x[1] > .9).sort((x, y) => y[0].height - x[0].height)[0][0], l = document.querySelector('.look').getBoundingClientRect(); return { foot: Math.round(f.bottom), panel: Math.round(innerWidth < 900 ? l.top : innerHeight), n: document.querySelector('.look-no').textContent }; });
+      check(`Line-up on a ${name}: the model in front stands on the floor, feet and all`, one.foot <= one.panel + 1 && /^01/.test(one.n), JSON.stringify(one)); await shot(p, 'walk-' + name);
+      await p.evaluate(() => { const w = document.querySelector('.walk'); scrollTo(0, w.offsetTop + w.offsetHeight - innerHeight * 1.36); }); await p.waitForTimeout(3200); await shot(p, 'finale-' + name);
+      const all = await p.evaluate(() => { const f = [...document.querySelectorAll('.walk .fig')]; return { n: f.length, seen: f.filter(x => { const r = x.getBoundingClientRect(); return +getComputedStyle(x).opacity > .95 && r.left > -14 && r.right < innerWidth + 14 && r.top > 0 && r.bottom <= innerHeight + 1; }).length, word: document.querySelector('.look-no').textContent }; });
+      check(`  the finale: every model on the screen, whole`, all.n > 1 && all.seen === all.n && /finale/i.test(all.word), JSON.stringify(all));
+      await p.click('.look .js-prev'); await p.waitForTimeout(1900);
+      check('  Previous goes back to the last look', new RegExp(`^0?${all.n} /`).test(await p.textContent('.look-no')), await p.textContent('.look-no'));
+      check('  no script errors', !p.errors.length, p.errors.join(' | '));
+    }
+  },
+  // the shop's data addresses are closed with the shop
+  async closed() {
+    const p = await page(DESK), got = [];
+    for (const path of ['/wp-json/wc/store/v1/products', '/wp-json/wc/store/products/categories', '/wp-json/wp/v2/product', '/wp-json/wp/v2/product_cat', '/?rest_route=/wc/store/v1/products']) got.push((await p.request.get(base + path)).status());
+    check('Guest: pieces and prices are not given out by the data addresses', got.every(x => x === 403 || x === 404), got.join(' '));
+    const s = await (await p.request.get(base + '/wp-json/wp/v2/search?search=trench')).json();
+    check('  nor by the search of the site', Array.isArray(s) && !s.some(x => x.subtype === 'product'));
+  },
+  // pressing twice adds once; a cached total with tax; the focus after a size
+  async bag() {
+    const p = await page(DESK, true); let asked = 0;
+    await go(p, PIECE); await p.route('**/cart/add-item*', async r => { asked++; await new Promise(x => setTimeout(x, 500)); await r.continue(); });
+    await p.locator('.keka-cart .size input:not(:disabled)').first().check({ force: true });
+    await p.locator('.js-add').evaluate(x => { x.click(); x.click(); x.click(); }); await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
+    check('Add to bag pressed three times adds one piece', asked === 1, asked + ' requests');
+    await go(p, '/shop/'); asked = 0; const card = p.locator('.pcard').nth(2); await card.hover(); await card.locator('.pcard-add').click(); await card.locator('.pcard-sizes button:not(:disabled)').first().click();
+    await p.waitForFunction(() => [...document.querySelectorAll('.pcard-add')].some(x => /Added/.test(x.textContent)), null, { timeout: 20000 });
+    check('A size on a card: the focus is back on its button, which says Added', await p.evaluate(() => /Added/.test(document.activeElement.textContent) && document.activeElement.classList.contains('pcard-add')));
+    check('  it is said aloud', await p.waitForFunction(() => /Added/.test(document.querySelector('.voice').textContent), null, { timeout: 2000 }).then(() => true, () => false)); await p.waitForTimeout(3300);
+    check('  and says Add again', /^\s*Add\b(?!ed)/.test(await card.locator('.pcard-add').textContent()));
+    // prices with 20% tax, as WooCommerce answers when the shop shows them so
+    await p.route('**/wc/store/v1/cart', async r => { const a = await r.fetch(), j = await a.json(); if (j.items) { j.totals.total_items = '345833'; j.totals.total_items_tax = '69167'; j.items = j.items.slice(0, 1).map(i => ({ ...i, quantity: 1, prices: { ...i.prices, price: '415000' } })); } await r.fulfill({ response: a, json: j }); });
+    await go(p, '/shop/'); await p.click('.bag-btn'); await p.waitForSelector('#bag .bag-list li');
+    check('The total in the bag is the sum of the prices shown, tax and all', /4[ ,.]?150/.test(await p.textContent('.bag-total')), await p.textContent('.bag-total'));
+    await go(p, '/cart/'); await p.waitForTimeout(2500); await shot(p, 'cart');
+    const words = await p.evaluate(() => document.querySelector('main').innerText); check('The page of the bag says Bag, not Cart', /bag/i.test(words) && !/\bcart\b/i.test(words), (words.match(/.*\bcart\b.*/i) || [''])[0]);
+    await p.evaluate(async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
+  },
+  // a piece on a phone: the choice is at hand until the button itself is on the screen
+  async buy() {
+    const p = await page(PHONE, true); await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#wpadminbar{display:none!important}'; document.head.append(s); }));
+    await go(p, PIECE); await p.waitForTimeout(800); await shot(p, 'piece');
+    const on = () => p.evaluate(() => { const r = document.querySelector('.buybar').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top < innerHeight - 20 && !document.querySelector('.buybar').inert; });
+    const first = await on(); await p.click('.js-buy'); await p.waitForTimeout(1100);
+    const m = await p.evaluate(() => { const r = document.querySelector('#keka-sizes').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+    check('Piece on a phone: the line at the bottom leads to the sizes and gives way to the button', first && m && !(await on()), [first, m, await on()].join(' ')); await shot(p, 'piece-sizes');
+    check('  nothing wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const d = await page(DESK, true); await go(d, PIECE); check('  on a computer there is no such line', await d.evaluate(() => getComputedStyle(document.querySelector('.buybar')).display === 'none'));
+    check('  a small cut-out is not blown up', await d.evaluate(() => [...document.querySelectorAll('.gal .pack img')].every(i => i.getBoundingClientRect().width <= +getComputedStyle(i.parentElement).getPropertyValue('--fw') * 1.26 + 1 && i.getBoundingClientRect().width > 100)));
+  },
+  // the list before the shop opens; the rows of a block, each in its own fields
+  async admin() {
+    const p = await page(DESK, true); await p.goto(base + '/wp-admin/admin.php?page=keka-settings', { waitUntil: 'domcontentloaded' });
+    check('Settings: what is left before the shop opens, with links', await p.locator('.keka-ready li').count() >= 7 && await p.locator('.keka-ready li.is-todo a').count() >= 1, (await p.textContent('.keka-ready-h')).trim());
+    await go(p, '/contact/'); const id = await p.evaluate(() => (document.body.className.match(/page-id-(\d+)/) || [])[1]);
+    await p.goto(`${base}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    const block = () => p.evaluate(() => wp.data.select('core/block-editor').getBlocks().find(x => x.name === 'keka/facts'));
+    await p.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/block-editor').getBlocks().some(x => x.name === 'keka/facts'), null, { timeout: 60000 });
+    const was = (await block()).attributes.rows; await p.evaluate(i => wp.data.dispatch('core/block-editor').selectBlock(i), (await block()).clientId);
+    const items = p.locator('.keka-fields .keka-item'); await items.first().waitFor({ timeout: 20000 }); const n = await items.count();
+    await p.locator('.keka-items > button').click(); await items.nth(n).locator('input').first().fill('Studio | one'); await items.nth(n).locator('textarea').fill('By appointment.');
+    const added = (await block()).attributes.rows; await items.nth(n).getByRole('button', { name: 'Move up' }).click(); const moved = (await block()).attributes.rows.split('\n');
+    const canvas = p.frameLocator('iframe[name="editor-canvas"]'); const drawn = await canvas.locator('.keka-block .facts', { hasText: 'By appointment.' }).waitFor({ timeout: 20000 }).then(() => true, () => false); await shot(p, 'editor-rows');
+    await items.nth(n - 1).getByRole('button', { name: 'Remove' }).click();
+    check('Editor: a list has fields for every item; add, move and remove work and the page shows it', added === was + '\nStudio one | By appointment.' && /^Studio/.test(moved[n - 1]) && drawn && (await block()).attributes.rows === was, `${n} items, drawn ${drawn}`);
+  }
+};
+
+(async () => {
+  b = await chromium.launch();
+  const c = await b.newContext(), p = await c.newPage();
+  await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit'); await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 });
+  state = await c.storageState(); await c.close();
+  const todo = Object.keys(parts).filter(k => !only.length || only.includes(k));
+  await Promise.all([...Array(5)].map(async () => { for (let k; (k = todo.shift());) { try { await parts[k](); } catch (e) { check(k + ' ran to its end', false, String(e).split('\n')[0].slice(0, 300)); } } }));
+  await b.close();
+  for (const [s, n, note] of results) console.log(`${s}  ${n}${note ? '  (' + note + ')' : ''}`);
+  process.exit(results.some(r => r[0] === 'FAIL') ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
