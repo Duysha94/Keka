@@ -88,6 +88,7 @@ main.page { padding-top: var(--hh); }
 
 /* product card */
 .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 2px; }
+ul.pgrid { margin: 0; padding: 0; list-style: none; }
 @media (min-width: 1000px) { .pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .pcard { position: relative; }
 .pcard-ph { position: relative; display: block; aspect-ratio: 3 / 4; background: var(--wash); overflow: hidden; }
@@ -685,6 +686,8 @@ body.keka-dark-page { background: var(--night); }
 .size:has(input:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .size:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 3px; }
 .size:has(input:disabled) { opacity: .3; cursor: default; text-decoration: line-through; }
+.size.is-out:not(:has(input:disabled)) { text-decoration: line-through; }
+.size.is-out:not(:has(input:disabled, input:checked)) { color: var(--grey); }
 .desc.entry > :first-child { margin-top: 0; }
 
 /* walk pieces: Add to bag opens the sizes */

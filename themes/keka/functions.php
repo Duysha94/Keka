@@ -20,3 +20,4 @@ require get_template_directory() . '/inc/template-tags.php';
 require get_template_directory() . '/inc/content.php';
 require get_template_directory() . '/inc/mail.php';
 require get_template_directory() . '/inc/woocommerce.php';
+require get_template_directory() . '/inc/piece.php';

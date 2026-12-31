@@ -12,6 +12,8 @@ const check = (name, ok, note = '') => { results.push([ok ? 'PASS' : 'FAIL', nam
 async function owner(b) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
+  // WooCommerce's own note to the manager of a closed shop lies over the foot of the page until it is dismissed.
+  await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const n = document.querySelector('#coming-soon-footer-banner'); if (n) n.remove(); }));
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -68,10 +70,10 @@ async function owner(b) {
     for (const it of cart.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) });
   });
   await p.reload();
-  await p.click('.keka-cart .add-row button');
+  await p.click('.keka-cart .single_add_to_cart_button');
   check('Adding without a size asks for one', /size/i.test(await p.textContent('.add-msg')));
   await p.click('.size:has(input[value="m"])');
-  await p.click('.keka-cart .add-row button');
+  await p.click('.keka-cart .single_add_to_cart_button');
   await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
   check('A size goes to the bag from the product page', true, await p.textContent('.add-msg'));
   check('The bag count rises', (await p.textContent('.bag-n')).trim() === '1');
@@ -114,7 +116,7 @@ async function owner(b) {
   await p.route('**/cart/add-item*', r => (refused++ ? r.continue() : r.continue({ headers: { ...r.request().headers(), nonce: '0000000000' } })));
   const bagBefore = +(await p.textContent('.bag-n'));
   await p.goto(base + '/product/belted-trench/', { waitUntil: 'load' });
-  await p.locator('.keka-cart .size input:not(:disabled)').first().check({ force: true }); await p.click('.js-add');
+  await p.locator('.keka-cart .size input:not(:disabled)').first().check({ force: true }); await p.click('.keka-cart .single_add_to_cart_button');
   await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 15000 }).catch(() => {});
   check('An old key from a cached page does not stop the bag', refused === 2 && +(await p.textContent('.bag-n')) === bagBefore + 1, 'asked ' + refused + ' times');
   await p.unroute('**/cart/add-item*');

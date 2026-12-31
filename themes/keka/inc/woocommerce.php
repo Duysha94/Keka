@@ -1,6 +1,10 @@
 <?php
 /**
- * WooCommerce: the product card and small adjustments. The shop templates live in /woocommerce.
+ * WooCommerce: where the theme meets it, the product card and small adjustments.
+ *
+ * The theme holds no copies of WooCommerce's templates. The bag, checkout, account, order pages and letters are
+ * WooCommerce's own and change with it; the theme only dresses them. The shop and the page of a piece are the
+ * theme's own (/shop), drawn through WooCommerce's hooks, so nothing here goes out of date when it is updated.
  *
  * @package Keka
  */
@@ -13,7 +17,124 @@ if ( ! class_exists( 'WooCommerce' ) ) {
 
 add_filter( 'loop_shop_per_page', static fn(): int => 24 );
 add_filter( 'woocommerce_show_page_title', '__return_false' );
-remove_action( 'woocommerce_before_main_content', 'woocommerce_breadcrumb', 20 );
+
+/**
+ * The theme's pages for a piece and for the shop. A child theme's own WooCommerce template goes first.
+ *
+ * @param string[] $files   Files WooCommerce looks for in the theme before its own.
+ * @param string   $name  WooCommerce's name of the page.
+ * @return string[]
+ */
+function keka_shop_templates( $files, $name ): array {
+	$files = (array) $files;
+	if ( is_child_theme() && is_file( get_stylesheet_directory() . '/' . WC()->template_path() . $name ) ) {
+		return $files;
+	}
+	$files[] = 'single-product.php' === $name ? 'shop/piece.php' : 'shop/archive.php';
+	return $files;
+}
+add_filter( 'woocommerce_template_loader_files', 'keka_shop_templates', 10, 2 );
+
+/**
+ * A piece in a list WooCommerce draws itself is the theme's card too.
+ *
+ * @param mixed  $template File.
+ * @param string $slug     Template.
+ * @param string $name     Its variant.
+ */
+function keka_shop_part( $template, $slug, $name ): string {
+	return 'content' === $slug && 'product' === $name ? locate_template( 'shop/card.php' ) : (string) $template;
+}
+add_filter( 'wc_get_template_part', 'keka_shop_part', 10, 3 );
+add_filter( 'woocommerce_product_loop_start', static fn( $html ): string => str_replace( 'class="products', 'class="pgrid products', (string) $html ) );
+
+/**
+ * WooCommerce's hooks: the parts it hangs there itself are taken down where the theme draws them, and the theme's
+ * are hung in their place. Everything else on these hooks, WooCommerce's or of its extensions, stays and is drawn.
+ */
+function keka_shop_hooks(): void {
+	foreach ( array(
+		array( 'woocommerce_before_main_content', 'woocommerce_output_content_wrapper', 10 ),
+		array( 'woocommerce_before_main_content', 'woocommerce_breadcrumb', 20 ),
+		array( 'woocommerce_after_main_content', 'woocommerce_output_content_wrapper_end', 10 ),
+		array( 'woocommerce_sidebar', 'woocommerce_get_sidebar', 10 ),
+		// The shop and its categories: shopgrid.php.
+		array( 'woocommerce_shop_loop_header', 'woocommerce_product_taxonomy_archive_header', 10 ),
+		array( 'woocommerce_before_shop_loop', 'woocommerce_result_count', 20 ),
+		array( 'woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30 ),
+		array( 'woocommerce_after_shop_loop', 'woocommerce_pagination', 10 ),
+		array( 'woocommerce_no_products_found', 'wc_no_products_found', 10 ),
+		// The card: keka_pcard().
+		array( 'woocommerce_before_shop_loop_item', 'woocommerce_template_loop_product_link_open', 10 ),
+		array( 'woocommerce_before_shop_loop_item_title', 'woocommerce_show_product_loop_sale_flash', 10 ),
+		array( 'woocommerce_before_shop_loop_item_title', 'woocommerce_template_loop_product_thumbnail', 10 ),
+		array( 'woocommerce_shop_loop_item_title', 'woocommerce_template_loop_product_title', 10 ),
+		array( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_rating', 5 ),
+		array( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10 ),
+		array( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_product_link_close', 5 ),
+		array( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10 ),
+		// The page of a piece: inc/piece.php.
+		array( 'woocommerce_before_single_product', 'woocommerce_output_all_notices', 10 ),
+		array( 'woocommerce_before_single_product_summary', 'woocommerce_show_product_sale_flash', 10 ),
+		array( 'woocommerce_before_single_product_summary', 'woocommerce_show_product_images', 20 ),
+		array( 'woocommerce_product_thumbnails', 'woocommerce_show_product_thumbnails', 20 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_title', 5 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_rating', 10 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_price', 10 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_excerpt', 20 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30 ),
+		array( 'woocommerce_single_product_summary', 'woocommerce_template_single_meta', 40 ),
+		array( 'woocommerce_after_single_product_summary', 'woocommerce_output_product_data_tabs', 10 ),
+		array( 'woocommerce_after_single_product_summary', 'woocommerce_upsell_display', 15 ),
+		array( 'woocommerce_after_single_product_summary', 'woocommerce_output_related_products', 20 ),
+	) as [ $hook, $part, $at ] ) {
+		remove_action( $hook, $part, $at );
+	}
+	add_action( 'woocommerce_before_single_product_summary', 'keka_piece_gallery', 20 );
+	add_action( 'woocommerce_single_product_summary', 'keka_piece_title', 5 );
+	add_action( 'woocommerce_single_product_summary', 'keka_piece_price', 10 );
+	add_action( 'woocommerce_single_product_summary', 'woocommerce_output_all_notices', 25 );
+	add_action( 'woocommerce_single_product_summary', 'keka_piece_form', 30 );
+	add_action( 'woocommerce_single_product_summary', 'keka_piece_words', 40 );
+	add_action( 'woocommerce_single_product_summary', 'keka_piece_mate', 45 );
+	add_action( 'woocommerce_before_variations_form', 'keka_piece_sizes', 5 );
+	add_action( 'woocommerce_after_add_to_cart_button', 'keka_piece_answer', 5 );
+	add_filter( 'woocommerce_product_single_add_to_cart_text', 'keka_piece_button', 10, 2 );
+	add_action( 'woocommerce_after_single_product_summary', 'keka_piece_more', 20 );
+	add_action( 'woocommerce_after_single_product', 'keka_piece_guide_window' );
+}
+add_action( 'init', 'keka_shop_hooks', 20 );
+
+/**
+ * One of WooCommerce's hooks on a card. With nobody listening it costs nothing.
+ *
+ * @param string     $hook    Hook.
+ * @param WC_Product $product The piece on the card.
+ */
+function keka_card_hook( string $hook, WC_Product $product ): void {
+	// Outside ordinary pages (the editor's previews) WooCommerce may hang its parts later than the theme took them down.
+	if ( has_action( $hook, 'woocommerce_template_loop_product_link_open' ) ) {
+		keka_shop_hooks();
+	}
+	if ( ! has_action( $hook ) ) {
+		return;
+	}
+	// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- extensions read the piece from here; both are put back.
+	$was = array( $GLOBALS['post'] ?? null, $GLOBALS['product'] ?? null );
+	$now = get_post( $product->get_id() );
+	if ( $now ) {
+		$GLOBALS['post'] = $now;
+		setup_postdata( $now );
+	}
+	$GLOBALS['product'] = $product;
+	do_action( $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- WooCommerce's own hooks.
+	$GLOBALS['post'] = $was[0];
+	if ( $was[0] instanceof WP_Post ) {
+		setup_postdata( $was[0] );
+	}
+	$GLOBALS['product'] = $was[1];
+	// phpcs:enable
+}
 
 /**
  * Pieces in the bag right now.
@@ -37,7 +158,8 @@ function keka_pcard( WC_Product $product ): void {
 	$quick = $piece && $piece['quick'];
 	$sizes = $quick ? (array) $piece['sizes'] : array();
 	?>
-	<article class="pcard rv" data-product="<?php echo esc_attr( (string) $id ); ?>">
+	<article <?php wc_product_class( 'pcard rv', $product ); ?> data-product="<?php echo esc_attr( (string) $id ); ?>">
+		<?php keka_card_hook( 'woocommerce_before_shop_loop_item', $product ); ?>
 		<div class="pcard-media">
 			<a class="pcard-ph" href="<?php echo esc_url( $link ); ?>" tabindex="-1" aria-hidden="true">
 				<?php
@@ -79,15 +201,19 @@ function keka_pcard( WC_Product $product ): void {
 					</div>
 				</div>
 			<?php endif; ?>
+			<?php keka_card_hook( 'woocommerce_before_shop_loop_item_title', $product ); ?>
 		</div>
 		<a class="pcard-info" href="<?php echo esc_url( $link ); ?>">
 			<h3 class="pcard-name"><?php echo esc_html( $product->get_name() ); ?></h3>
+			<?php keka_card_hook( 'woocommerce_shop_loop_item_title', $product ); ?>
 			<?php if ( keka_shop_on() ) : ?>
 				<p class="pcard-price"><?php echo wp_kses_post( $product->get_price_html() ); ?><?php echo $product->is_in_stock() ? '' : ' <span class="sold">' . esc_html( keka_t( 'sold_out' ) ) . '</span>'; ?></p>
 			<?php else : ?>
 				<p class="pcard-price pcard-soon"><?php keka_e( 'soon_label' ); ?></p>
 			<?php endif; ?>
+			<?php keka_card_hook( 'woocommerce_after_shop_loop_item_title', $product ); ?>
 		</a>
+		<?php keka_card_hook( 'woocommerce_after_shop_loop_item', $product ); ?>
 	</article>
 	<?php
 }

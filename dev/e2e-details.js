@@ -13,6 +13,8 @@ let b, state;
 const page = async (viewport, admin) => {
   const c = await b.newContext({ viewport, storageState: admin ? state : undefined });
   await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
+  // WooCommerce's own note to the manager of a closed shop lies over the foot of the page until it is dismissed.
+  if (admin) await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { const n = document.querySelector('#coming-soon-footer-banner'); if (n) n.remove(); }));
   const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
   return p;
 };
@@ -20,6 +22,7 @@ const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${
 const go = (p, path) => p.goto(base + path, { waitUntil: 'load' });
 const PIECE = '/product/belted-trench/', LOOKS = '/collections/keka-ss24/';
 
+const empty = p => p.evaluate(async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
 const parts = {
   // a phone: the menu holds the focus, the page under it is out of reach
   async menu() {
@@ -135,7 +138,7 @@ const parts = {
   // the shop's data addresses are closed with the shop
   async closed() {
     const p = await page(DESK), got = [];
-    for (const path of ['/wp-json/wc/store/v1/products', '/wp-json/wc/store/products/categories', '/wp-json/wp/v2/product', '/wp-json/wp/v2/product_cat', '/?rest_route=/wc/store/v1/products']) got.push((await p.request.get(base + path)).status());
+    for (const path of ['/wp-json/wc/store/v1/products', '/wp-json/wc/store/products/categories', '/wp-json/wp/v2/product', '/wp-json/wp/v2/product_cat', '/?rest_route=/wc/store/v1/products', '/wp-json/WC/Store/V1/Products', '/wp-json/wc/STORE/products', '/wp-json/WP/v2/Product', '/?rest_route=/Wc/store/v1/Products/']) got.push((await p.request.get(base + path)).status());
     check('Guest: pieces and prices are not given out by the data addresses', got.every(x => x === 403 || x === 404), got.join(' '));
     const s = await (await p.request.get(base + '/wp-json/wp/v2/search?search=trench')).json();
     check('  nor by the search of the site', Array.isArray(s) && !s.some(x => x.subtype === 'product'));
@@ -145,7 +148,7 @@ const parts = {
     const p = await page(DESK, true); let asked = 0;
     await go(p, PIECE); await p.route('**/cart/add-item*', async r => { asked++; await new Promise(x => setTimeout(x, 500)); await r.continue(); });
     await p.locator('.keka-cart .size input:not(:disabled)').first().check({ force: true });
-    await p.locator('.js-add').evaluate(x => { x.click(); x.click(); x.click(); }); await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
+    await p.locator('.keka-cart .single_add_to_cart_button').evaluate(x => { x.click(); x.click(); x.click(); }); await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
     check('Add to bag pressed three times adds one piece', asked === 1, asked + ' requests');
     await go(p, '/shop/'); asked = 0; const card = p.locator('.pcard').nth(2); await card.hover(); await card.locator('.pcard-add').click(); await card.locator('.pcard-sizes button:not(:disabled)').first().click();
     await p.waitForFunction(() => [...document.querySelectorAll('.pcard-add')].some(x => /Added/.test(x.textContent)), null, { timeout: 20000 });
@@ -158,7 +161,33 @@ const parts = {
     check('The total in the bag is the sum of the prices shown, tax and all', /4[ ,.]?150/.test(await p.textContent('.bag-total')), await p.textContent('.bag-total'));
     await go(p, '/cart/'); await p.waitForTimeout(2500); await shot(p, 'cart');
     const words = await p.evaluate(() => document.querySelector('main').innerText); check('The page of the bag says Bag, not Cart', /bag/i.test(words) && !/\bcart\b/i.test(words), (words.match(/.*\bcart\b.*/i) || [''])[0]);
-    await p.evaluate(async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
+    await empty(p);
+  },
+  // the form of a piece is WooCommerce's own under the row of sizes; whatever extensions add to it goes to the bag
+  async woo() {
+    const p = await page(DESK, true), asked = []; p.on('dialog', d => { asked.push(d.message()); d.dismiss(); });
+    await go(p, PIECE); await p.evaluate(() => { window.heard = []; window.jQuery('.variations_form').on('found_variation', (e, v) => window.heard.push(v.variation_id)); document.body.addEventListener('wc-blocks_added_to_cart', () => window.heard.push('bag')); });
+    await p.click('.keka-cart .single_add_to_cart_button'); check('No size chosen: the page asks, not a window of the browser', !asked.length && /size/i.test(await p.textContent('.add-msg')), asked.join());
+    await p.locator('.keka-cart .size input:not(:disabled)').nth(1).check({ force: true });
+    const f = await p.evaluate(() => ({ mine: +document.querySelector('.size input:checked').dataset.id, id: +document.querySelector('.variations_form [name=variation_id]').value, heard: window.heard, list: getComputedStyle(document.querySelector('table.variations')).display }));
+    check('A size chosen in the row is chosen in WooCommerce\'s form', f.id === f.mine && f.heard.includes(f.mine) && f.list === 'none', JSON.stringify(f));
+    await p.click('.keka-cart .single_add_to_cart_button'); await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
+    check('  and WooCommerce\'s blocks hear of the bag', await p.evaluate(() => window.heard.includes('bag')));
+    const n = +(await p.textContent('.bag-n')); await p.evaluate(() => { const i = document.createElement('input'); i.name = 'gift_note'; i.value = 'For Ann'; document.querySelector('.variations_form').append(i); });
+    const [sent] = await Promise.all([p.waitForRequest(r => r.method() === 'POST' && /product\//.test(r.url())), p.waitForNavigation({ timeout: 30000 }), p.click('.keka-cart .single_add_to_cart_button')]);
+    check('A field an extension adds to the form goes with it', /gift_note/.test(sent.postData()) && +(await p.textContent('.bag-n')) === n + 1, (await p.locator('.panel-in .woocommerce-message, .panel-in .wc-block-components-notice-banner').allTextContents()).join().trim().slice(0, 90));
+    if ((await p.goto(base + '/product/test-two-choices/')).status() === 200) {
+      await p.selectOption('.wc-form select >> nth=0', { index: 1 }); await p.selectOption('.wc-form select >> nth=1', { index: 1 }); const was = +(await p.textContent('.bag-n'));
+      await p.waitForFunction(() => +document.querySelector('.variations_form [name=variation_id]').value > 0, null, { timeout: 15000 });
+      await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click('.wc-form .single_add_to_cart_button')]); check('A piece with two choices goes to the bag through WooCommerce\'s form', +(await p.textContent('.bag-n')) === was + 1);
+      await p.goto(base + '/product/test-simple/'); await p.click('.keka-cart .single_add_to_cart_button'); check('A piece without sizes goes to the bag', await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 }).then(() => true, () => false));
+      const old = await b.newContext({ storageState: state, viewport: { width: 1280, height: 800 }, javaScriptEnabled: false }), o = await old.newPage(); await o.goto(base + PIECE);
+      check('Without scripts WooCommerce\'s own list of sizes shows', await o.locator('table.variations select').isVisible() && !(await o.locator('#keka-sizes').isVisible())); await old.close();
+    }
+    await p.goto(base + '/wp-admin/admin.php?page=wc-status', { waitUntil: 'domcontentloaded' }); const st = await p.evaluate(() => document.body.innerText);
+    check('WooCommerce, Status: no copies of its templates in the theme', !/out of date|themes\/keka\/woocommerce/i.test(st));
+    check('  no script errors', !p.errors.length, p.errors.join(' | '));
+    await go(p, PIECE); await empty(p);
   },
   // a piece on a phone: the choice is at hand until the button itself is on the screen
   async buy() {
@@ -180,6 +209,7 @@ const parts = {
     await p.goto(`${base}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const block = () => p.evaluate(() => wp.data.select('core/block-editor').getBlocks().find(x => x.name === 'keka/facts'));
     await p.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/block-editor').getBlocks().some(x => x.name === 'keka/facts'), null, { timeout: 60000 });
+    await p.evaluate(() => wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false));
     const was = (await block()).attributes.rows; await p.evaluate(i => wp.data.dispatch('core/block-editor').selectBlock(i), (await block()).clientId);
     const items = p.locator('.keka-fields .keka-item'); await items.first().waitFor({ timeout: 20000 }); const n = await items.count();
     await p.locator('.keka-items > button').click(); await items.nth(n).locator('input').first().fill('Studio | one'); await items.nth(n).locator('textarea').fill('By appointment.');

@@ -50,7 +50,8 @@ final class Shop {
 	 * @return mixed
 	 */
 	public static function rest( $result, $server, \WP_REST_Request $request ) {
-		if ( null !== $result || ! preg_match( '#^/(?:wc/store(?:/v\d+)?/products|wp/v2/product(?:_[a-z_]+|s)?)(?:/|$)#', $request->get_route() ) || self::visible() ) {
+		// WordPress takes these addresses in capitals too, so the case does not matter here either.
+		if ( null !== $result || ! preg_match( '#^/(?:wc/store(?:/v\d+)?/products|wp/v2/product(?:_[a-z_]+|s)?)(?:/|$)#i', $request->get_route() ) || self::visible() ) {
 			return $result;
 		}
 		return new \WP_Error( 'keka_shop_closed', __( 'The shop is not open yet.', 'keka-core' ), array( 'status' => 403 ) );

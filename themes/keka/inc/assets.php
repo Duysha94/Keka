@@ -44,6 +44,7 @@ function keka_assets(): void {
 				'remove'   => keka_t( 'remove' ),
 				'size'     => keka_t( 'size' ),
 				'choose'   => keka_t( 'choose' ),
+				'sold'     => keka_t( 'sold_out' ),
 				'error'    => keka_t( 'error' ),
 				'sending'  => keka_t( 'sending' ),
 				'thanks'   => keka_t( 'thanks' ),

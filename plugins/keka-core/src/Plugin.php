@@ -28,6 +28,7 @@ final class Plugin {
 		Settings::register();
 		Blocks::register();
 		Shop::register();
+		Woo::register();
 		Redirects::register();
 		Images::register();
 		Newsletter::register();

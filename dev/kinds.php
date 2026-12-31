@@ -1,0 +1,18 @@
+<?php
+/**
+ * Pieces of every kind WooCommerce knows (two choices, single, grouped, external), for the checks on a stand:
+ * dev/wp eval-file dev/kinds.php
+ *
+ * @package Keka
+ */
+
+// phpcs:disable -- a script for the stand, not part of the theme or the plugin.
+$img = (int) wc_get_products( array( 'limit' => 1, 'type' => 'variable' ) )[0]->get_image_id();
+$mk  = static function ( string $class, string $slug, array $set ) use ( $img ) { $p = get_page_by_path( $slug, OBJECT, 'product' ); $p = $p ? new $class( $p->ID ) : new $class(); $p->set_props( array_merge( array( 'slug' => $slug, 'status' => 'publish', 'image_id' => $img ), $set ) ); $p->save(); return $p; };
+$attr = static function ( string $n, array $o ) { $a = new WC_Product_Attribute(); $a->set_name( $n ); $a->set_options( $o ); $a->set_visible( true ); $a->set_variation( true ); return $a; };
+$two = $mk( 'WC_Product_Variable', 'test-two-choices', array( 'name' => 'Two choices', 'attributes' => array( $attr( 'Size', array( 'S', 'M' ) ), $attr( 'Tone', array( 'Black', 'Ecru' ) ) ) ) );
+if ( ! $two->get_children() ) { foreach ( array( 'S', 'M' ) as $s ) { foreach ( array( 'Black', 'Ecru' ) as $c ) { $v = new WC_Product_Variation(); $v->set_parent_id( $two->get_id() ); $v->set_attributes( array( 'size' => $s, 'tone' => $c ) ); $v->set_regular_price( 'S' === $s ? '100' : '120' ); $v->save(); } } WC_Product_Variable::sync( $two->get_id() ); }
+$simple = $mk( 'WC_Product_Simple', 'test-simple', array( 'name' => 'Simple scarf', 'regular_price' => '90', 'sale_price' => '70' ) );
+$mk( 'WC_Product_Grouped', 'test-grouped', array( 'name' => 'Grouped set', 'children' => array( $simple->get_id() ) ) );
+$mk( 'WC_Product_External', 'test-external', array( 'name' => 'External piece', 'regular_price' => '50', 'product_url' => 'https://example.com/', 'button_text' => 'Buy there' ) );
+foreach ( wc_get_products( array( 'limit' => 40 ) ) as $p ) { echo $p->get_id(), ' ', $p->get_type(), ' ', $p->get_slug(), "\n"; }

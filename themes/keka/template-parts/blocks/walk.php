@@ -30,7 +30,7 @@ if ( ! $keka_shop ) {
 	}
 	unset( $keka_look );
 }
-$keka_link = (string) ( $args['linkUrl'] ?? '' );
+$keka_link = esc_url_raw( (string) ( $args['linkUrl'] ?? '' ) );
 // On the home page the title over the film is the page's title.
 $keka_tag = is_front_page() ? 'h1' : 'p';
 if ( ! empty( $args['preview'] ) ) :

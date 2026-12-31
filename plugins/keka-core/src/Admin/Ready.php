@@ -9,6 +9,7 @@ namespace Keka\Core\Admin;
 
 use Keka\Core\Setup\Pages;
 use Keka\Core\Shop;
+use Keka\Core\Woo;
 use function Keka\Core\path;
 
 defined( 'ABSPATH' ) || exit;
@@ -26,7 +27,7 @@ final class Ready {
 	 * @return list<Row>
 	 */
 	public static function rows(): array {
-		return class_exists( 'WooCommerce' ) ? array( self::prices(), self::payments(), self::delivery(), self::terms(), self::address(), self::taxes(), self::sizes(), self::letters() ) : array();
+		return class_exists( 'WooCommerce' ) ? array( self::woocommerce(), self::prices(), self::payments(), self::delivery(), self::terms(), self::address(), self::taxes(), self::sizes(), self::letters() ) : array();
 	}
 
 	/**
@@ -84,6 +85,24 @@ final class Ready {
 			'link'  => $link,
 			'url'   => $url,
 		);
+	}
+
+	/**
+	 * WooCommerce's version against the one KEKA was tried with.
+	 *
+	 * @return Row
+	 */
+	private static function woocommerce(): array {
+		$v = Woo::versions();
+		return match ( $v['state'] ) {
+			/* translators: 1: installed version, 2: version needed */
+			'old'   => self::row( 'todo', sprintf( __( 'WooCommerce %1$s is older than KEKA needs (%2$s). Update it.', 'keka-core' ), $v['now'], $v['needs'] ), __( 'Plugins', 'keka-core' ), admin_url( 'plugins.php' ) ),
+			'data'  => self::row( 'todo', __( 'WooCommerce is updated, its data not yet: run “Update database”.', 'keka-core' ), __( 'WooCommerce, Status, Tools', 'keka-core' ), admin_url( 'admin.php?page=wc-status&tab=tools' ) ),
+			/* translators: 1: installed version, 2: version tried */
+			'newer' => self::row( 'check', sprintf( __( 'WooCommerce %1$s is newer than the version KEKA was tried with (%2$s). The theme holds no copies of its files, so there is nothing to update in it; look once through a piece, the bag and checkout.', 'keka-core' ), $v['now'], $v['tried'] ), __( 'Open the shop', 'keka-core' ), (string) wc_get_page_permalink( 'shop' ) ),
+			/* translators: %s: installed version */
+			default => self::row( 'ok', sprintf( __( 'WooCommerce %s: its pages and letters come from WooCommerce itself and are updated together with it.', 'keka-core' ), $v['now'] ) ),
+		};
 	}
 
 	/**

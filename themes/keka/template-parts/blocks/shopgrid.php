@@ -41,6 +41,11 @@ $keka_total = (int) $keka_query->found_posts;
 $keka_coll  = (int) $args['collection'];
 $keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
 ?>
+<?php
+if ( ! $keka_still ) {
+	do_action( 'woocommerce_shop_loop_header' );
+}
+?>
 <header class="shop-head">
 	<h1 class="t-m"><?php echo esc_html( $keka_title ); ?></h1>
 	<nav class="filters" aria-label="<?php esc_attr_e( 'Category', 'keka' ); ?>">
@@ -63,7 +68,8 @@ $keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3,
 </div>
 <?php
 if ( ! $keka_still ) {
-	woocommerce_output_all_notices();
+	// WooCommerce's messages are drawn on this hook; with no pieces it does not call it, and they are drawn here.
+	$keka_query->have_posts() ? do_action( 'woocommerce_before_shop_loop' ) : woocommerce_output_all_notices();
 }
 ?>
 <?php if ( $keka_query->have_posts() ) : ?>
@@ -73,6 +79,7 @@ if ( ! $keka_still ) {
 		foreach ( $keka_query->posts as $keka_post ) :
 			$keka_product = wc_get_product( $keka_post instanceof WP_Post ? $keka_post->ID : (int) $keka_post );
 			if ( $keka_product ) {
+				keka_card_hook( 'woocommerce_shop_loop', $keka_product );
 				keka_pcard( $keka_product );
 			}
 			++$keka_n;
@@ -94,7 +101,17 @@ if ( ! $keka_still ) {
 		endforeach;
 		?>
 	</div></div>
-	<?php keka_pager( $keka_query ); ?>
+	<?php
+	keka_pager( $keka_query );
+	if ( ! $keka_still ) {
+		do_action( 'woocommerce_after_shop_loop' );
+	}
+	?>
 <?php else : ?>
 	<p class="cap grey"><?php keka_e( 'empty' ); ?></p>
+	<?php
+	if ( ! $keka_still ) {
+		do_action( 'woocommerce_no_products_found' );
+	}
+	?>
 <?php endif; ?>

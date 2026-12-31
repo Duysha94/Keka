@@ -210,11 +210,13 @@
   };
   function bump() { if (!bagBtn) return; bagBtn.classList.remove('bump'); void bagBtn.offsetWidth; bagBtn.classList.add('bump'); }
   function count(cart) { if (bagN && cart) bagN.textContent = cart.items_count || 0; }
-  async function addToBag(id, attr, value) {
-    const body = { id: +id, quantity: 1 };
+  // WooCommerce's own blocks and extensions hear that the bag has changed.
+  const tell = what => document.body.dispatchEvent(new CustomEvent('wc-blocks_' + what + '_cart', { bubbles: true, cancelable: true }));
+  async function addToBag(id, attr, value, n = 1) {
+    const body = { id: +id, quantity: n || 1 };
     if (attr) body.variation = [{ attribute: attr, value: value }];
     const cart = await store('cart/add-item', body);
-    count(cart); bump();
+    count(cart); bump(); tell('added_to');
     return cart;
   }
   function renderBag(cart) {
@@ -239,7 +241,7 @@
       const li = e.target.closest('li'); if (!li || !e.target.closest('.rm')) return;
       if (li._gone) return;
       li._gone = true;
-      try { renderBag(await store('cart/remove-item', { key: li.dataset.key })); $('.dlg-close', bagDlg.el).focus(); } catch { li._gone = false; }
+      try { renderBag(await store('cart/remove-item', { key: li.dataset.key })); tell('removed_from'); $('.dlg-close', bagDlg.el).focus(); } catch { li._gone = false; }
     });
   }
 
@@ -262,35 +264,50 @@
     press(btn, () => addToBag(size.dataset.id, size.dataset.attr, size.dataset.value), `${T.added || 'Added'}, ${size.textContent}`);
   });
 
-  // the product form: the chosen size goes to the bag without leaving the page
-  const cartForm = $('.keka-cart');
+  // The product form is WooCommerce's own; the row of sizes lies over its list, and the two are kept together, so
+  // WooCommerce's script and its extensions know what is chosen. The size goes to the bag without leaving the page.
+  const cartForm = $('.keka-cart form.cart');
   if (cartForm && K.store) {
-    const msg = $('.add-msg', cartForm), addBtn = $('.js-add', cartForm), bar = $('.buybar'), buy = bar && $('.js-buy', bar), sized = $('input[type=radio]', cartForm);
-    const chosen = () => !sized || $('input[type=radio]:checked', cartForm);
-    const word = () => { if (buy && !buy._busy) { buy._word = chosen() ? T.add || 'Add to bag' : T.choose || 'Choose a size'; clearTimeout(buy._back); buy.firstChild.textContent = buy._word; } };
-    cartForm.addEventListener('change', e => { const r = e.target.closest('input[type=radio]'); if (r) { cartForm.variation_id && (cartForm.variation_id.value = r.dataset.id); msg.textContent = ''; word(); } });
+    const msg = $('.add-msg', cartForm), addBtn = $('.single_add_to_cart_button', cartForm), bar = $('.buybar'), buy = bar && $('.js-buy', bar);
+    const sized = $('input[name=keka_size]', cartForm), list = $('table.variations select', cartForm), one = () => $('input[name=keka_size]:checked', cartForm);
+    const word = () => { if (buy && !buy._busy) { buy._word = !sized || one() ? T.add || 'Add to bag' : T.choose || 'Choose a size'; clearTimeout(buy._back); buy.firstChild.textContent = buy._word; } };
+    const ask = () => { const f = $('input[name=keka_size]:not(:disabled)', cartForm); if (f) f.focus({ preventScroll: true }); };
+    // What stands in the way of the bag: no size, or one that is sold out.
+    const stop = () => { const r = one(); return sized && !r ? T.choose || 'Choose a size' : r && 'out' in r.dataset ? T.sold || 'Sold out' : ''; };
+    const add = async () => {
+      // An extension has put a field of its own into the form: the whole form goes the ordinary way, with it.
+      if ([...new FormData(cartForm).keys()].some(k => !/^(attribute_|keka_size$|add-to-cart$|product_id$|variation_id$|quantity$)/.test(k))) { HTMLFormElement.prototype.submit.call(cartForm); return new Promise(() => {}); }
+      const r = one(), n = cartForm.elements.quantity;
+      return addToBag(r ? r.dataset.id : addBtn.value, r ? r.dataset.attr.replace(/^attribute_/, '') : '', r ? r.value : '', n ? +n.value : 1);
+    };
+    cartForm.noValidate = true;
+    cartForm.addEventListener('change', e => {
+      const r = e.target.closest('input[name=keka_size]'); if (!r) return;
+      msg.textContent = ''; word();
+      if (list) { list.value = r.value; list.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
     // The line at the bottom of a phone: there while neither the button itself nor the footer is on the screen.
     if (bar && 'IntersectionObserver' in window) {
       const seen = new Set(), eye = new IntersectionObserver(es => { es.forEach(en => (en.isIntersecting ? seen.add(en.target) : seen.delete(en.target))); const on = !seen.size; bar.classList.toggle('on', on); bar.inert = !on; });
       [addBtn, foot].forEach(el => el && eye.observe(el));
       word();
       buy.addEventListener('click', () => {
-        if (chosen()) return press(buy, () => add(), T.added || 'Added');
-        $('#keka-sizes', cartForm).scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
-        const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus({ preventScroll: true });
+        if (!stop()) return press(buy, add, T.added || 'Added');
+        $('#keka-sizes', cartForm).scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); ask();
       });
     }
-    const add = () => { const r = $('input[type=radio]:checked', cartForm); return addToBag(r ? r.dataset.id : cartForm.elements['add-to-cart'].value, r ? r.name.replace(/^attribute_/, '') : '', r ? r.value : ''); };
-    cartForm.addEventListener('submit', async e => {
-      e.preventDefault();
+    // Before WooCommerce's script, which answers a press without a size with the browser's own alert.
+    cartForm.addEventListener('click', async e => {
+      if (!e.target.closest('.single_add_to_cart_button')) return;
+      e.preventDefault(); e.stopPropagation();
       if (addBtn._busy) return;
-      const r = $('input[type=radio]:checked', cartForm);
-      if (sized && !r) { msg.textContent = T.choose || 'Choose a size'; const f = $('input[type=radio]:not(:disabled)', cartForm); if (f) f.focus(); return; }
+      const no = stop(), r = one();
+      if (no) { msg.textContent = no; if (!r) ask(); return; }
       try {
         await press(addBtn, add, '');
         msg.textContent = (T.added || 'Added') + (r ? ', ' + (T.size || 'size') + ' ' + r.nextElementSibling.textContent : '') + '.';
       } catch (err) { msg.textContent = err.message || T.error; }
-    });
+    }, true);
   }
 
   // the size guide opens over the piece; without the script its link leads to the page

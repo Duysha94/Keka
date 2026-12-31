@@ -23,6 +23,12 @@
 		<exclude-pattern>themes/keka/archive-keka_collection.php</exclude-pattern>
 		<exclude-pattern>themes/keka/single-keka_collection.php</exclude-pattern>
 	</rule>
+	<!-- The shop pages are drawn through WooCommerce's own hooks, so its extensions find their places. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound">
+		<exclude-pattern>themes/keka/shop/*</exclude-pattern>
+		<exclude-pattern>themes/keka/inc/piece.php</exclude-pattern>
+		<exclude-pattern>themes/keka/template-parts/blocks/shopgrid.php</exclude-pattern>
+	</rule>
 	<!-- WooCommerce capabilities. -->
 	<rule ref="WordPress.WP.Capabilities">
 		<properties><property name="custom_capabilities" type="array"><element value="manage_woocommerce"/><element value="edit_products"/></property></properties>

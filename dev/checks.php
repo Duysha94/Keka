@@ -130,7 +130,7 @@ $in    = $page( (string) get_permalink( $coll ) );
 $keka_ok( 'A collection behind a password shows the form and no photograph', str_contains( $in, 'post-password-form' ) && ! $shown( substr( $in, (int) strpos( $in, '<main' ), (int) strpos( $in, '</main>' ) - (int) strpos( $in, '<main' ) ) ) && ! str_contains( $in, 'Hidden words' ) );
 $keka_ok( '  and is not in the list of collections', ! in_array( $coll, wp_list_pluck( \Keka\Core\Content::collections(), 'ID' ), true ) && in_array( $coll, wp_list_pluck( \Keka\Core\Content::collections( true ), 'ID' ), true ) && ! str_contains( $page( home_url( '/collections/' ) ), 'Keka check secret' ) );
 $in    = $page( (string) get_permalink( $story ) );
-$keka_ok( 'A story behind a password shows the form, no words and no cover', str_contains( $in, 'post-password-form' ) && ! str_contains( $in, 'Hidden words' ) && ! $shown( substr( $in, (int) strpos( $in, '<header class="art"' ), 2500 ) ) );
+$keka_ok( 'A story behind a password shows the form, no words and no cover', str_contains( $in, 'post-password-form' ) && ! str_contains( $in, 'Hidden words' ) && ! $shown( substr( $in, (int) strpos( $in, '<header class="art"' ), (int) strpos( $in, '</article>' ) - (int) strpos( $in, '<header class="art"' ) ) ) );
 $keka_ok( '  and is not in News nor on the home page', ! str_contains( $page( home_url( '/news/' ) ), 'Keka check secret' ) && ! str_contains( $page( home_url( '/' ) ), 'Keka check secret' ) );
 
 // The set of photographs has its history.
@@ -192,13 +192,13 @@ if ( class_exists( 'WooCommerce' ) ) {
 			$left = keka_look_of( $piece->get_id() )['others'];
 			$rail = \Keka\Core\Blocks::render( 'newin', array( 'products' => $piece->get_id() . ',' . $mates[0] ) );
 			wp_update_post( array( 'ID' => $mates[0], 'post_status' => 'publish' ) );
-			$keka_ok( 'A draft piece is not in Complete the look nor in New in', ! in_array( $mates[0], $left, true ) && 1 === preg_match_all( '/class="pcard[" ]/', $rail ) );
+			$keka_ok( 'A draft piece is not in Complete the look nor in New in', ! in_array( $mates[0], $left, true ) && 1 === preg_match_all( '/<article class="pcard[" ]/', $rail ) );
 			break;
 		}
 	}
 	wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
 	$rows = \Keka\Core\Admin\Ready::rows();
-	$keka_ok( 'The list before opening knows every point', 8 === count( $rows ) && ! array_filter( $rows, static fn( array $r ): bool => '' === $r['text'] || ( 'ok' !== $r['state'] && '' === $r['url'] ) ) );
+	$keka_ok( 'The list before opening knows every point', 9 === count( $rows ) && ! array_filter( $rows, static fn( array $r ): bool => '' === $r['text'] || ( 'ok' !== $r['state'] && '' === $r['url'] ) ) );
 }
 
 echo $keka_bad ? "$keka_bad failed\n" : "all passed\n";
