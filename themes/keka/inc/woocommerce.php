@@ -228,46 +228,40 @@ function keka_piece_public( $product ): bool {
 }
 
 /**
- * WooCommerce says "cart" where the site says "bag". Its own pages are drawn partly by the server, partly by scripts;
- * both take their words here. Applies to the original English words only: a translation stays as it is.
+ * WooCommerce says "cart" where the site says "bag". Its pages are drawn partly by the server, partly by scripts, and
+ * both take their words here. The word is changed in any sentence, so those a new version brings say "bag" as well;
+ * the few below read better in words of their own. Only the original English: a translation stays as it is.
  *
  * @return array<string, string>
  */
 function keka_bag_words(): array {
 	return array(
-		'Cart totals'                         => __( 'Bag totals', 'keka' ),
-		'Your cart is currently empty!'       => __( 'Your bag is empty.', 'keka' ),
-		'Your cart is currently empty.'       => __( 'Your bag is empty.', 'keka' ),
-		'Return to Cart'                      => __( 'Return to the bag', 'keka' ),
-		'View cart'                           => __( 'View bag', 'keka' ),
-		'Update cart'                         => __( 'Update bag', 'keka' ),
-		'Add to cart'                         => __( 'Add to bag', 'keka' ),
-		'Remove %s from cart'                 => __( 'Remove %s from the bag', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
-		'%s has been added to your cart.'     => __( '%s has been added to your bag.', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
-		'Products in cart'                    => __( 'Pieces in the bag', 'keka' ),
-		'%s has been removed from your cart.' => __( '%s has been removed from your bag.', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
+		'Your cart is currently empty!' => __( 'Your bag is empty.', 'keka' ),
+		'Your cart is currently empty.' => __( 'Your bag is empty.', 'keka' ),
+		'Return to Cart'                => __( 'Return to the bag', 'keka' ),
+		'Remove %s from cart'           => __( 'Remove %s from the bag', 'keka' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- WooCommerce's own sentence.
+		'Products in cart'              => __( 'Pieces in the bag', 'keka' ),
 	);
 }
 
 /**
- * The words above in what the server draws.
+ * A sentence of WooCommerce with "bag" for "cart"; the inside of HTML tags is left alone.
  *
- * @param string $translation Shown text.
- * @param string $text        Original.
+ * @param string $text Original.
  */
-function keka_say_bag( string $translation, string $text ): string {
+function keka_say_bag( string $text ): string {
 	static $words = null;
-	if ( $translation !== $text || is_admin() || ! did_action( 'init' ) ) {
-		return $translation;
+	if ( false === stripos( $text, 'cart' ) || is_admin() || ! did_action( 'init' ) ) {
+		return $text;
 	}
 	$words = $words ?? keka_bag_words();
-	return $words[ $text ] ?? $translation;
+	return $words[ $text ] ?? (string) preg_replace( array( '/\bcart\b(?![^<>]*>)/', '/\bCart\b(?![^<>]*>)/' ), array( 'bag', 'Bag' ), $text );
 }
-add_filter( 'gettext_woocommerce', 'keka_say_bag', 10, 2 );
-add_filter( 'ngettext_woocommerce', 'keka_say_bag', 10, 2 );
+add_filter( 'gettext_woocommerce', static fn( $shown, $text ) => $shown === $text ? keka_say_bag( (string) $text ) : $shown, 10, 2 );
+add_filter( 'ngettext_woocommerce', static fn( $shown, $one, $many ) => $shown === $one || $shown === $many ? keka_say_bag( (string) $shown ) : $shown, 10, 3 );
 
 /**
- * The words above in what WooCommerce's scripts draw (the bag and the checkout).
+ * The same in what WooCommerce's scripts draw (the bag and the checkout).
  */
 function keka_say_bag_scripts(): void {
 	if ( ! is_cart() && ! is_checkout() ) {
@@ -275,7 +269,9 @@ function keka_say_bag_scripts(): void {
 	}
 	wp_add_inline_script(
 		'wp-i18n',
-		'(function(w){if(window.wp&&wp.hooks)wp.hooks.addFilter("i18n.gettext_woocommerce","keka/bag",function(t,s){return t===s&&Object.prototype.hasOwnProperty.call(w,s)?w[s]:t;});})(' . wp_json_encode( keka_bag_words() ) . ');'
+		'(function(w){if(!window.wp||!wp.hooks)return;var b=function(t){return Object.prototype.hasOwnProperty.call(w,t)?w[t]:t.replace(/\\bcart\\b(?![^<>]*>)/g,"bag").replace(/\\bCart\\b(?![^<>]*>)/g,"Bag");};'
+		. 'wp.hooks.addFilter("i18n.gettext_woocommerce","keka/bag",function(t,s){return t===s?b(t):t;});'
+		. 'wp.hooks.addFilter("i18n.ngettext_woocommerce","keka/bag",function(t,s,p){return t===s||t===p?b(t):t;});})(' . wp_json_encode( keka_bag_words() ) . ');'
 	);
 }
 add_action( 'wp_enqueue_scripts', 'keka_say_bag_scripts', 20 );

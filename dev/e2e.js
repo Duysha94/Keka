@@ -224,6 +224,8 @@ async function visitor(b) {
   // the lightbox: a look and a story photograph open whole, inside the screen
   for (const [path, sel, name] of [['/collections/keka-ss24/', '.looks figure img', 'a look'], ['/keka-presented-trace-at-london-fashion-day-season-7/', '.art-text .keka-gallery img', 'a story photograph']]) {
     await g.goto(base + path, { waitUntil: 'load' });
+    // On a new stand the stories have no photographs; dev/kinds.php makes one that has.
+    if (!(await g.locator(sel).count())) await g.goto(base + '/test-gallery/', { waitUntil: 'load' });
     const t = g.locator(sel).nth(1); await t.scrollIntoViewIfNeeded(); await g.waitForTimeout(2200); await t.click({ force: true }); await g.waitForTimeout(1800);
     const lb = await g.evaluate(() => { const d = document.querySelector('dialog.lightbox'), i = d && d.querySelector('.lbx-img'); if (!d || !d.open || !i.naturalWidth) return false; const r = i.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && Math.abs((r.width / r.height) / (i.naturalWidth / i.naturalHeight) - 1) < .02; });
     await g.keyboard.press('Escape'); await g.waitForTimeout(500);

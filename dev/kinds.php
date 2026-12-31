@@ -15,4 +15,8 @@ if ( ! $two->get_children() ) { foreach ( array( 'S', 'M' ) as $s ) { foreach ( 
 $simple = $mk( 'WC_Product_Simple', 'test-simple', array( 'name' => 'Simple scarf', 'regular_price' => '90', 'sale_price' => '70' ) );
 $mk( 'WC_Product_Grouped', 'test-grouped', array( 'name' => 'Grouped set', 'children' => array( $simple->get_id() ) ) );
 $mk( 'WC_Product_External', 'test-external', array( 'name' => 'External piece', 'regular_price' => '50', 'product_url' => 'https://example.com/', 'button_text' => 'Buy there' ) );
+// A story with a gallery, for the lightbox.
+$shots = array_slice( get_posts( array( 'post_type' => 'attachment', 'post_mime_type' => 'image/jpeg', 'posts_per_page' => 6, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'ASC' ) ), 2, 3 );
+$inner = implode( '', array_map( static fn( int $id ): string => '<!-- wp:image {"id":' . $id . '} --><figure class="wp-block-image"><img src="' . wp_get_attachment_url( $id ) . '" class="wp-image-' . $id . '"/></figure><!-- /wp:image -->', $shots ) );
+if ( ! get_page_by_path( 'test-gallery', OBJECT, 'post' ) ) { wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_name' => 'test-gallery', 'post_title' => 'Test gallery', 'post_date' => '2024-01-01 10:00:00', 'post_content' => '<!-- wp:gallery {"linkTo":"none"} --><figure class="wp-block-gallery has-nested-images columns-default is-cropped">' . $inner . '</figure><!-- /wp:gallery -->' ) ); }
 foreach ( wc_get_products( array( 'limit' => 40 ) ) as $p ) { echo $p->get_id(), ' ', $p->get_type(), ' ', $p->get_slug(), "\n"; }

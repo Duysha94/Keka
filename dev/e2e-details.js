@@ -178,7 +178,7 @@ const parts = {
     check('A field an extension adds to the form goes with it', /gift_note/.test(sent.postData()) && +(await p.textContent('.bag-n')) === n + 1, (await p.locator('.panel-in .woocommerce-message, .panel-in .wc-block-components-notice-banner').allTextContents()).join().trim().slice(0, 90));
     if ((await p.goto(base + '/product/test-two-choices/')).status() === 200) {
       await p.selectOption('.wc-form select >> nth=0', { index: 1 }); await p.selectOption('.wc-form select >> nth=1', { index: 1 }); const was = +(await p.textContent('.bag-n'));
-      await p.waitForFunction(() => +document.querySelector('.variations_form [name=variation_id]').value > 0, null, { timeout: 15000 });
+      await p.waitForSelector('.wc-form .single_add_to_cart_button:not(.disabled)', { timeout: 15000 }); // WooCommerce opens the button a moment after the choice
       await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click('.wc-form .single_add_to_cart_button')]); check('A piece with two choices goes to the bag through WooCommerce\'s form', +(await p.textContent('.bag-n')) === was + 1);
       await p.goto(base + '/product/test-simple/'); await p.click('.keka-cart .single_add_to_cart_button'); check('A piece without sizes goes to the bag', await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 }).then(() => true, () => false));
       const old = await b.newContext({ storageState: state, viewport: { width: 1280, height: 800 }, javaScriptEnabled: false }), o = await old.newPage(); await o.goto(base + PIECE);
