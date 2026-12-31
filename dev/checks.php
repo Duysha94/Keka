@@ -46,7 +46,7 @@ foreach ( array( 'standing' => array( 3000, 4500 ), 'lying' => array( 4500, 3000
 	imagejpeg( $im, $tmp, 85 );
 	$id    = media_handle_sideload( array( 'name' => "keka-check-$way.jpg", 'tmp_name' => $tmp ), 0 );
 	$meta  = wp_get_attachment_metadata( $id );
-	$files = array_unique( array_merge( array( basename( $meta['file'] ), $meta['original_image'] ?? '' ), array_column( $meta['sizes'], 'file' ) ) );
+	$files = array_unique( array_filter( array_merge( array( basename( $meta['file'] ), $meta['original_image'] ?? '' ), array_column( $meta['sizes'], 'file' ) ) ) );
 	$bent  = array_filter( $meta['sizes'], static fn( array $s ): bool => abs( ( $s['width'] / $s['height'] ) / ( $w / $h ) - 1 ) > 0.02 );
 	$disk  = glob( dirname( (string) get_attached_file( $id ) ) . "/keka-check-$way*" );
 	$keka_ok( "One upload, $way: WordPress's standard copies only, none cropped", ! array_diff( array_keys( $meta['sizes'] ), $std ) && count( $files ) === count( $disk ) && count( $files ) <= 8 && ! $bent, count( $files ) . ': ' . implode( ' ', $files ) );
