@@ -1,0 +1,47 @@
+# The checks that need no WordPress: coding standards, static analysis, scripts, styles, compressed files up to date.
+# The end-to-end checks (dev/e2e.js) need a filled site and stay a step of the release (docs/INSTALL.md).
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ hashFiles('dev/tools.sh') }}
+      - run: dev/tools.sh
+      - name: Coding standards
+        run: dev/tools.sh lint -q
+      - name: Static analysis
+        run: dev/tools.sh analyse --no-progress
+
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Scripts and styles
+        run: npm run lint
+      - name: Compressed files are up to date
+        run: npm run check
