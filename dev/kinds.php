@@ -20,3 +20,10 @@ $shots = array_slice( get_posts( array( 'post_type' => 'attachment', 'post_mime_
 $inner = implode( '', array_map( static fn( int $id ): string => '<!-- wp:image {"id":' . $id . '} --><figure class="wp-block-image"><img src="' . wp_get_attachment_url( $id ) . '" class="wp-image-' . $id . '"/></figure><!-- /wp:image -->', $shots ) );
 if ( ! get_page_by_path( 'test-gallery', OBJECT, 'post' ) ) { wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_name' => 'test-gallery', 'post_title' => 'Test gallery', 'post_date' => '2024-01-01 10:00:00', 'post_content' => '<!-- wp:gallery {"linkTo":"none"} --><figure class="wp-block-gallery has-nested-images columns-default is-cropped">' . $inner . '</figure><!-- /wp:gallery -->' ) ); }
 foreach ( wc_get_products( array( 'limit' => 40 ) ) as $p ) { echo $p->get_id(), ' ', $p->get_type(), ' ', $p->get_slug(), "\n"; }
+
+// The owner's enquiry form: a subject to choose. A clean Contact Form 7 has a line of text there.
+$form = get_posts( array( 'post_type' => 'wpcf7_contact_form', 'posts_per_page' => 1, 'orderby' => 'ID', 'order' => 'ASC' ) );
+if ( $form && ! str_contains( (string) get_post_meta( $form[0]->ID, '_form', true ), '[select*' ) ) {
+	update_post_meta( $form[0]->ID, '_form', str_replace( '[text* your-subject]', '[select* your-subject "General" "Press & Media" "Collaboration" "Stockists & Retail"]', (string) get_post_meta( $form[0]->ID, '_form', true ) ) );
+	echo "enquiry form: subjects to choose\n";
+}

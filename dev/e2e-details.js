@@ -57,7 +57,7 @@ const parts = {
       const rows = await p.evaluate(() => { const box = document.querySelector('.looks').getBoundingClientRect(), last = {}; document.querySelectorAll('.looks figure').forEach(f => { const r = f.getBoundingClientRect(); last[Math.round(r.top)] = r.right; }); const ends = Object.values(last); return ends.slice(0, -1).filter(x => box.right - x > 6).length; });
       notes.push(`${name}: ${was.toFixed(1)} → ${now.toFixed(1)} screens`);
       check(`Overview on a ${name}: much shorter, every photograph whole, every row full`, now < was / 3 && !bent && !rows, `${notes.pop()}, bent ${bent}, short rows ${rows}`);
-      await p.locator('.looks .ph').nth(20).click();
+      await p.locator('.looks .ph').last().click();
       check('  a photograph opens from it', await p.waitForSelector('dialog.lightbox[open]', { timeout: 5000 }).then(() => true, () => false));
     }
   },
@@ -163,6 +163,10 @@ const parts = {
     check('The total in the bag is the sum of the prices shown, tax and all', /4[ ,.]?150/.test(await p.textContent('.bag-total')), await p.textContent('.bag-total'));
     await go(p, '/cart/'); await p.waitForTimeout(2500); await shot(p, 'cart');
     const words = await p.evaluate(() => document.querySelector('main').innerText); check('The page of the bag says Bag, not Cart', /bag/i.test(words) && !/\bcart\b/i.test(words), (words.match(/.*\bcart\b.*/i) || [''])[0]);
+    await p.unroute('**/wc/store/v1/cart'); await go(p, '/cart/'); await p.waitForSelector('.wc-block-cart-item__remove-link');
+    for (let i = 0; i < 6 && await p.locator('.wc-block-cart-item__remove-link').count(); i++) { await p.locator('.wc-block-cart-item__remove-link').first().click(); await p.waitForTimeout(1500); }
+    check('Emptied on its own page, the bag says so and the number at the top follows', /bag is empty/i.test(await p.evaluate(() => document.querySelector('main').innerText)) && await p.textContent('.bag-n') === '0', await p.textContent('.bag-n'));
+    check('  and the words on its buttons can be read', await p.evaluate(() => { const b = [...document.querySelectorAll('main .wp-block-button__link')].filter(x => x.offsetWidth); return b.length > 0 && b.every(x => getComputedStyle(x).color !== getComputedStyle(x).backgroundColor); }));
     await empty(p);
   },
   // the form of a piece is WooCommerce's own under the row of sizes; whatever extensions add to it goes to the bag
@@ -173,6 +177,7 @@ const parts = {
     await p.locator('.keka-cart .size input:not(:disabled)').nth(1).check({ force: true });
     const f = await p.evaluate(() => ({ mine: +document.querySelector('.size input:checked').dataset.id, id: +document.querySelector('.variations_form [name=variation_id]').value, heard: window.heard, list: getComputedStyle(document.querySelector('table.variations')).display }));
     check('A size chosen in the row is chosen in WooCommerce\'s form', f.id === f.mine && f.heard.includes(f.mine) && f.list === 'none', JSON.stringify(f));
+    await p.waitForTimeout(400); check('  and no field for a quantity appears', await p.locator('.keka-cart .quantity').isHidden());
     await p.click('.keka-cart .single_add_to_cart_button'); await p.waitForFunction(() => /Added/.test(document.querySelector('.add-msg').textContent), null, { timeout: 20000 });
     check('  and WooCommerce\'s blocks hear of the bag', await p.evaluate(() => window.heard.includes('bag')));
     const n = +(await p.textContent('.bag-n')); await p.evaluate(() => { const i = document.createElement('input'); i.name = 'gift_note'; i.value = 'For Ann'; document.querySelector('.variations_form').append(i); });
@@ -228,6 +233,9 @@ const parts = {
   await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit'); await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 });
   state = await c.storageState(); await c.close();
   const todo = Object.keys(parts).filter(k => !only.length || only.includes(k));
+  // These fill and empty the same manager's bag, so they wait for one another.
+  let turn = Promise.resolve();
+  for (const k of ['bag', 'woo']) { const f = parts[k].bind(parts); parts[k] = () => { const mine = turn.then(f); turn = mine.catch(() => {}); return mine; }; }
   await Promise.all([...Array(5)].map(async () => { for (let k; (k = todo.shift());) { try { await parts[k](); } catch (e) { check(k + ' ran to its end', false, String(e).split('\n')[0].slice(0, 300)); } } }));
   await b.close();
   for (const [s, n, note] of results) console.log(`${s}  ${n}${note ? '  (' + note + ')' : ''}`);

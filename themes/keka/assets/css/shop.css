@@ -21,6 +21,8 @@
 .wc-body .wc-block-components-radio-control__input { border-radius: 50% !important; }
 .wc-body .wc-block-components-radio-control__input:checked::before { background: var(--ink) !important; }
 .wc-body :is(.wc-block-components-sidebar-layout .wc-block-components-sidebar, .wc-block-checkout__sidebar .wp-block-woocommerce-checkout-order-summary-block, .wc-block-components-radio-control-accordion-option, .wc-block-components-radio-control--highlight-checked .wc-block-components-radio-control__option--checked-option-highlighted) { border-radius: 0 !important; border-color: var(--rule) !important; box-shadow: none !important; }
+/* one thin frame round the ways of delivery and payment, all four sides */
+.wc-body .wc-block-components-radio-control--highlight-checked::after { border: 1px solid var(--rule) !important; border-radius: 0 !important; }
 .wc-body .wc-block-components-totals-item { font-size: 13px; }
 .wc-body .wc-block-components-totals-footer-item .wc-block-components-totals-item__label, .wc-body .wc-block-components-totals-footer-item .wc-block-components-totals-item__value { font: 500 12px/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; }
 .wc-body .wc-block-components-product-badge { border-radius: 0; font-size: 10px; letter-spacing: .1em; }
@@ -33,10 +35,20 @@
 .wc-body .wc-block-components-notice-banner.is-error > svg { background: #b3261e !important; }
 .wc-body .wp-block-woocommerce-empty-cart-block :is(h2, .wc-block-cart__empty-cart__title) { font: 500 13px/1.4 var(--font); letter-spacing: .24em; text-transform: uppercase; }
 .wc-body .wp-block-woocommerce-empty-cart-block .wp-block-separator { border: 0; border-top: 1px solid var(--rule); width: 80px; margin: 40px auto; }
+/* the pieces and the button WooCommerce offers when the bag is empty, and other buttons of blocks */
+.wc-body .wp-block-button__link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 30px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: 500 11px/1.3 var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; transition: background .3s, color .3s; }
+.wc-body .wp-block-button__link:hover { background: var(--paper); color: var(--ink); }
+.wc-body .wc-block-grid__product :is(.wc-block-grid__product-title, .wc-block-grid__product-price) { font: 500 11px/1.6 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.wc-body .wc-block-grid__product .wc-block-grid__product-price { color: var(--soft); font-weight: 400; letter-spacing: 0; }
+.wc-body .wc-block-grid__product .wp-block-button__link { min-height: 42px; padding: 0 16px; font-size: 10px; }
+.wc-body .wc-block-grid__product-onsale { border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 500 9px/1 var(--font); letter-spacing: .14em; padding: 6px 8px; }
 
 /* account: the list on the left, the page on the right */
 .woocommerce-account .wc-body .woocommerce { display: grid; gap: 40px; }
-@media (min-width: 900px) { .woocommerce-account.logged-in .wc-body .woocommerce { grid-template-columns: 220px minmax(0, 1fr); gap: clamp(40px, 6vw, 100px); } }
+@media (min-width: 900px) { .woocommerce-account .wc-body .woocommerce:has(> .woocommerce-MyAccount-navigation) { grid-template-columns: 220px minmax(0, 1fr); gap: clamp(40px, 6vw, 100px); } }
+.woocommerce-order-withdrawal-content { width: 100%; max-width: 640px; margin: 0 auto; }
+.woocommerce-order-withdrawal-content :is(p, li) { color: var(--soft); font-size: 14px; line-height: 1.85; }
+.woocommerce-order-withdrawal-content :is(ol, ul) { margin: 22px 0; padding-left: 18px; }
 .woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .woocommerce-MyAccount-navigation li { border-bottom: 1px solid var(--rule); }
 .woocommerce-MyAccount-navigation a { text-decoration: none !important; display: block; padding: 15px 0; color: var(--grey) !important; font: 500 11px/1.4 var(--font); letter-spacing: .14em; text-transform: uppercase; }
@@ -70,11 +82,14 @@
 .wc-body table.shop_table td { color: var(--soft); }
 .wc-body table.shop_table tfoot :is(th, td) { color: var(--ink); }
 .wc-body address { font-style: normal; color: var(--soft); line-height: 1.8; padding: 18px 20px; border: 1px solid var(--rule); }
+.wc-body .woocommerce-column--shipping-address, .wc-body address + :is(h2, h3) { margin-top: 32px; }
 .wc-body .woocommerce-order-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0; list-style: none; margin: 0 0 40px; padding: 0; border-top: 1px solid var(--rule); }
 .wc-body .woocommerce-order-overview li { padding: 16px 0; border-bottom: 1px solid var(--rule); color: var(--grey); font: 500 10px/1.6 var(--font); letter-spacing: .14em; text-transform: uppercase; }
 .wc-body .woocommerce-order-overview li strong { display: block; margin-top: 6px; color: var(--ink); font: 400 14px/1.5 var(--font); letter-spacing: 0; text-transform: none; }
 .wc-body .woocommerce-thankyou-order-received { font: 300 clamp(20px, 2vw, 28px)/1.4 var(--font); color: var(--ink); margin-bottom: 36px; }
 .wc-body .woocommerce-pagination { display: flex; gap: 18px; }
+
+@media (max-width: 620px) { .wc-body :is(.woocommerce-info, .woocommerce-message, .wc-block-components-notice-banner__content) .button { display: flex; float: none; margin: 14px 0 4px; } }
 
 /* the piece form WooCommerce draws for pieces with several choices */
 .wc-form { margin-top: 26px; }
@@ -96,7 +111,9 @@
 /* a piece chosen by size, or a single one: WooCommerce's form under the theme's row of sizes. Its own list of
    choices stays in the form for WooCommerce and its extensions, and is shown only where the script does not run. */
 .keka-cart { margin-top: 0; }
-.keka-js .keka-cart.has-sizes table.variations, .keka-cart :is(.quantity, .stock, .woocommerce-variation-availability) { display: none; }
+.keka-js .keka-cart.has-sizes table.variations, .keka-cart :is(.stock, .woocommerce-variation-availability) { display: none; }
+/* one piece at a time; WooCommerce's script writes display: block on the field once a size is chosen */
+.keka-cart .quantity { display: none !important; }
 html:not(.keka-js) .keka-cart fieldset { display: none; }
 .keka-cart :is(.woocommerce-variation-add-to-cart, form.cart:not(.variations_form)) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 22px; }
 .keka-cart .woocommerce-variation-price { margin: 16px 0 -6px; }

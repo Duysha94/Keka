@@ -194,6 +194,8 @@ function keka_wc_email_styles( string $css ): string {
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; src: url({$font}) format('woff2'); }
 body, #wrapper, #body_content_inner, #body_content_inner p, .td, th, td, .address, .text { font-family: {$fam} !important; }
 #wrapper { background-color: #f3f3f2 !important; }
+#inner_wrapper { border-radius: 0 !important; }
+#body_content_inner hr { height: 6px !important; margin: 0 !important; border: 0 !important; }
 #template_container { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: #ffffff !important; }
 #template_header_image { padding: 40px 0 6px !important; text-align: center !important; }
 #template_header_image img { width: 60px !important; height: auto !important; }

@@ -33,6 +33,12 @@ define( 'DISALLOW_FILE_EDIT', true );
 PHP
 fi
 $WP core is-installed 2>/dev/null || $WP core install --url="$URL" --title="KEKA" --admin_user=admin --admin_password=admin --admin_email=dev@keka.local --skip-email
+# The forms of the site are Contact Form 7's.
+if [ ! -d "$WP_DIR/site/wp-content/plugins/contact-form-7" ]; then
+  curl -fsSL -o "$WP_DIR/cf7.zip" https://downloads.wordpress.org/plugin/contact-form-7.latest-stable.zip
+  (cd "$WP_DIR/site/wp-content/plugins" && unzip -q "$WP_DIR/cf7.zip")
+fi
+$WP plugin activate contact-form-7 --quiet
 # KEKA_LINK=0 leaves the theme and the plugin out (a clean site to install the zips on).
 if [ "${KEKA_LINK:-1}" = "1" ]; then
   ln -sfn "$ROOT/themes/keka" "$WP_DIR/site/wp-content/themes/keka"

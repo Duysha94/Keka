@@ -245,6 +245,12 @@
     });
   }
 
+  // On the pages of the bag and the checkout WooCommerce changes the bag itself: the number at the top follows.
+  if (document.body.matches('.woocommerce-cart, .woocommerce-checkout')) window.addEventListener('load', () => {
+    const d = window.wp && wp.data, bag = d && d.select('wc/store/cart');
+    if (bag && bag.getCartData) d.subscribe(() => { const n = bag.getCartData().itemsCount; if (bagN && bag.hasFinishedResolution('getCartData') && bagN.textContent !== String(n)) bagN.textContent = n; });
+  });
+
   // Quick sizes, on the cards and in the line-up: Add opens the sizes, a size goes to the bag. The focus comes back
   // to Add, which says what was added.
   document.addEventListener('click', e => {
@@ -270,7 +276,8 @@
   if (cartForm && K.store) {
     const msg = $('.add-msg', cartForm), addBtn = $('.single_add_to_cart_button', cartForm), bar = $('.buybar'), buy = bar && $('.js-buy', bar);
     const sized = $('input[name=keka_size]', cartForm), list = $('table.variations select', cartForm), one = () => $('input[name=keka_size]:checked', cartForm);
-    const word = () => { if (buy && !buy._busy) { buy._word = !sized || one() ? T.add || 'Add to bag' : T.choose || 'Choose a size'; clearTimeout(buy._back); buy.firstChild.textContent = buy._word; } };
+    const name = addBtn.textContent, put = (b, t) => { if (!b || b._busy) return; b._word = t; clearTimeout(b._back); b.firstChild.textContent = t; };
+    const word = () => { const no = stop(); put(addBtn, no && one() ? no : name); put(buy, no || T.add || 'Add to bag'); };
     const ask = () => { const f = $('input[name=keka_size]:not(:disabled)', cartForm); if (f) f.focus({ preventScroll: true }); };
     // What stands in the way of the bag: no size, or one that is sold out.
     const stop = () => { const r = one(); return sized && !r ? T.choose || 'Choose a size' : r && 'out' in r.dataset ? T.sold || 'Sold out' : ''; };
