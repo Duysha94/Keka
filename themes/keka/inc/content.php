@@ -124,7 +124,7 @@ function keka_render_gallery( string $html, array $block ): string {
 				);
 			}
 		}
-	} elseif ( 'core/image' === $name && is_singular( 'post' ) && ! empty( $block['attrs']['id'] ) ) {
+	} elseif ( 'core/image' === $name && is_singular( 'post' ) && ! empty( $block['attrs']['id'] ) && empty( $block['attrs']['kekaInGallery'] ) ) {
 		$tags = new WP_HTML_Tag_Processor( $html );
 		if ( $tags->next_tag( array( 'tag_name' => 'img' ) ) ) {
 			$tags->set_attribute( 'alt', keka_photo_alt( (int) $block['attrs']['id'], (string) $tags->get_attribute( 'alt' ) ) );
@@ -137,6 +137,129 @@ function keka_render_gallery( string $html, array $block ): string {
 	return '' !== $rows ? $rows : $html;
 }
 add_filter( 'render_block', 'keka_render_gallery', 10, 2 );
+
+/**
+ * The cover the open story shows at its head, until its first photograph is met.
+ *
+ * @param int|null $set A new value; without it, only asks.
+ */
+function keka_cover( ?int $set = null ): int {
+	static $cover = 0;
+	$cover        = $set ?? $cover;
+	return $cover;
+}
+add_filter(
+	'the_content',
+	static function ( string $html ): string {
+		keka_cover( is_singular( 'post' ) && in_the_loop() && is_main_query() && ! post_password_required() ? (int) get_post_thumbnail_id() : 0 );
+		return $html;
+	},
+	1
+);
+
+/**
+ * The photographs a block holds, in order; none if it is not a block of photographs.
+ *
+ * @param array<string, mixed> $block Parsed block.
+ * @return array<int, array{id: int, caption: string}>
+ */
+function keka_block_photos( array $block ): array {
+	$name = (string) ( $block['blockName'] ?? '' );
+	$html = (string) ( $block['innerHTML'] ?? '' );
+	if ( 'core/image' === $name ) {
+		return array(
+			array(
+				'id'      => (int) ( $block['attrs']['id'] ?? 0 ),
+				'caption' => keka_block_words( $html )['caption'],
+			),
+		);
+	}
+	if ( 'core/gallery' === $name && ! empty( $block['innerBlocks'] ) ) {
+		return array_merge( ...array_map( 'keka_block_photos', array_values( $block['innerBlocks'] ) ) );
+	}
+	if ( str_starts_with( $name, 'pgcsimplygalleryblock/' ) ) {
+		return array_map(
+			static fn( $image ): array => array(
+				'id'      => is_array( $image ) ? (int) ( $image['id'] ?? 0 ) : 0,
+				'caption' => is_array( $image ) && is_string( $image['caption'] ?? null ) ? trim( $image['caption'] ) : '',
+			),
+			array_values( (array) ( $block['attrs']['images'] ?? array() ) )
+		);
+	}
+	return str_contains( $html, '<img' ) ? array(
+		array(
+			'id'      => 0,
+			'caption' => '',
+		),
+	) : array();
+}
+
+/**
+ * A story does not show its cover twice in a row: when the first photograph of the text is the cover, it is left to
+ * the head of the page. Asked for by the owner on 1 January 2027. The story itself is not changed; a photograph with
+ * a caption stays, and so does the cover further on, among the others.
+ *
+ * @param string|null          $pre   Output given instead of the block.
+ * @param array<string, mixed> $block Parsed block.
+ * @return string|null
+ */
+function keka_cover_alone( $pre, array $block ) {
+	if ( null !== $pre || ! keka_cover() ) {
+		return $pre;
+	}
+	$photos = keka_block_photos( $block );
+	if ( 1 !== count( $photos ) || keka_cover() !== $photos[0]['id'] || '' !== $photos[0]['caption'] ) {
+		return $pre;
+	}
+	keka_cover( 0 );
+	return '';
+}
+add_filter( 'pre_render_block', 'keka_cover_alone', 10, 2 );
+
+/**
+ * The same when the cover opens a gallery: the gallery begins with its second photograph.
+ *
+ * @param array<string, mixed> $block Parsed block.
+ * @return array<string, mixed>
+ */
+function keka_cover_in_gallery( array $block ): array {
+	$photos = keka_cover() ? keka_block_photos( $block ) : array();
+	if ( ! $photos ) {
+		return $block;
+	}
+	$again = keka_cover() === $photos[0]['id'] && '' === $photos[0]['caption'] && count( $photos ) > 1;
+	keka_cover( 0 );
+	if ( ! $again ) {
+		return $block;
+	}
+	if ( 'core/gallery' === $block['blockName'] ) {
+		array_shift( $block['innerBlocks'] );
+		$place = array_search( null, $block['innerContent'], true );
+		if ( false !== $place ) {
+			array_splice( $block['innerContent'], (int) $place, 1 );
+		}
+	} else {
+		array_shift( $block['attrs']['images'] );
+	}
+	return $block;
+}
+add_filter( 'render_block_data', 'keka_cover_in_gallery' );
+
+/**
+ * The photographs of a gallery are counted once, by the gallery, not by each image block inside it as well.
+ *
+ * @param array<string, mixed> $block Parsed block.
+ * @return array<string, mixed>
+ */
+function keka_count_once( array $block ): array {
+	if ( 'core/gallery' === ( $block['blockName'] ?? '' ) ) {
+		foreach ( array_keys( (array) ( $block['innerBlocks'] ?? array() ) ) as $k ) {
+			$block['innerBlocks'][ $k ]['attrs']['kekaInGallery'] = true;
+		}
+	}
+	return $block;
+}
+add_filter( 'render_block_data', 'keka_count_once' );
 
 /**
  * One window for a photograph: the theme's own opens every one of them, with the next and the previous. "Enlarge on

@@ -719,7 +719,7 @@
   // ------------------------------------------------------------ the lightbox: any photograph opens whole, full screen
   // Stories, lookbooks, pages, WordPress galleries and single images, the piece's photographs. The window is made
   // here, not in the page, so image plugins (WebP <picture> rewriting) cannot change it.
-  const LB_ZONES = '.looks, .art-text, .lb-head .txt, .block-page, .text-page .entry, .gal, .desc.entry, [data-page="home"] > .wp-block-image, [data-page="home"] > .keka-gallery';
+  const LB_ZONES = '.looks, [data-page="article"] article, .lb-head .txt, .block-page, .text-page .entry, .gal, .desc.entry, [data-page="home"] > .wp-block-image, [data-page="home"] > .keka-gallery';
   const LB_SKIP = '.pcard, .ncard, .walk, .cats, .arch, .zoom, .about-hero, .camp-ph, .duo, .soon, .designer, .pillars, .rail, .mate, a.row';
   const fullOf = img => {
     const fig = img.closest('[data-full]');
@@ -731,6 +731,8 @@
     sets.forEach(set => set.split(',').forEach(part => { const [u, w] = part.trim().split(/\s+/); const n = parseInt(w, 10) || 0; if (u && n > bw) { bw = n; best = u; } }));
     return best || img.currentSrc || img.src;
   };
+  // The same photograph whatever its size or format: "x-1024x683.jpg", "x-scaled.jpg.webp" and "x.jpg" are one.
+  const photoOf = img => fullOf(img).split(/[?#]/)[0].replace(/-(?:\d+x\d+|scaled)(?=(?:\.\w+){1,2}$)/i, '').replace(/\.webp$/i, '');
   const lbImages = zone => $$('img', zone).filter(img => !img.closest(LB_SKIP) && img.naturalWidth !== 1 && !img.closest('.woocommerce-product-gallery__trigger'));
   let lb = null;
   const lightbox = () => {
@@ -772,8 +774,10 @@
     // A photograph linked to another page (not to itself or its attachment page) keeps its link.
     if (link && !/\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(link.href) && !/attachment_id=|\/attachment\/|\/[^/]+\/[^/]+-\d+x\d+\/?$/.test(link.href) && !link.closest('.wp-block-gallery, .keka-gallery, .wp-block-image')) return;
     e.preventDefault();
-    const items = lbImages(zone);
-    lightbox().open(items, Math.max(0, items.indexOf(img)));
+    // The cover of a story is often one of its photographs too: in the window it stands once, among the others.
+    const all = lbImages(zone), cover = all.find(x => x.closest('.art')), twin = cover && all.find(x => x !== cover && photoOf(x) === photoOf(cover));
+    const items = twin ? all.filter(x => x !== cover) : all;
+    lightbox().open(items, Math.max(0, items.indexOf(twin && img === cover ? twin : img)));
   });
   $$(LB_ZONES).forEach(zone => lbImages(zone).forEach(img => img.classList.add('zoomable')));
 

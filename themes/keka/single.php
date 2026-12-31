@@ -22,7 +22,7 @@ while ( have_posts() ) :
 					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php echo esc_html( get_the_title( $keka_news ) ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
 				<h1><?php the_title(); ?></h1>
 				<?php if ( $keka_thumb ) : ?>
-					<figure>
+					<figure data-full="<?php echo esc_url( (string) wp_get_attachment_image_url( $keka_thumb, 'full' ) ); ?>">
 					<?php
 					keka_the_image(
 						$keka_thumb,

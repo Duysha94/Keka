@@ -231,6 +231,18 @@ async function visitor(b) {
     await g.keyboard.press('Escape'); await g.waitForTimeout(500);
     check(`Lightbox: ${name} opens whole and closes`, lb && await g.evaluate(() => !document.querySelector('dialog.lightbox').open));
   }
+  // the cover of a story opens too, and stands in the window once
+  const cv = g.locator('.art figure img');
+  await g.goto(base + '/news/', { waitUntil: 'load' });
+  await g.goto(await g.evaluate(() => (document.querySelector('main a[href*="keka-presented"], main a[href*="test-gallery"]') || document.querySelector('main article a, main a.btn')).href), { waitUntil: 'load' });
+  if (!(await cv.count())) await g.goto(base + '/test-gallery/', { waitUntil: 'load' });
+  if (await cv.count()) {
+    await g.waitForTimeout(800); await cv.first().click({ force: true }); await g.waitForTimeout(1500);
+    const open = await g.evaluate(() => { const d = document.querySelector('dialog.lightbox'); return { open: !!d && d.open, w: d ? d.querySelector('.lbx-img').naturalWidth : 0, at: d ? d.querySelector('.lbx-at').textContent : '', text: document.querySelectorAll('.art-text img').length }; });
+    const total = parseInt((open.at.split('/')[1] || '1').trim(), 10);
+    await g.keyboard.press('Escape'); await g.waitForTimeout(400);
+    check('Lightbox: the cover of a story opens whole, and is there once', open.open && open.w > 0 && (total === open.text || total === open.text + 1), JSON.stringify(open));
+  } else check('Lightbox: the cover of a story opens whole, and is there once', false, 'no story with a cover');
   const shop = await g.goto(base + '/shop/');
   check('Guest: the shop shows the Coming soon page', (await g.locator('main[data-page="coming-soon"]').count()) === 1 && /noindex/.test(await g.content()), 'HTTP ' + shop.status());
   await g.goto(base + '/product/belted-trench/');

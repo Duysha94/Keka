@@ -207,6 +207,31 @@ $one  = '<!-- wp:image {"lightbox":{"enabled":true},"id":' . $shot . '} --><figu
 $html = do_blocks( $one . '<!-- wp:gallery --><figure class="wp-block-gallery">' . $one . '</figure><!-- /wp:gallery -->' );
 $keka_ok( 'One lightbox: a WordPress image, alone and in a gallery, opens in the theme\'s window only', str_contains( $html, '<img' ) && ! str_contains( $html, 'wp-lightbox-container' ) && ! str_contains( $html, 'data-wp-interactive' ) && ! has_filter( 'render_block_core/image', 'block_core_image_render_lightbox' ) );
 
+// The cover of a story is not shown twice in a row.
+$image = static fn( int $id, string $caption = '' ): string => '<!-- wp:image {"id":' . $id . '} --><figure class="wp-block-image"><img src="' . wp_get_attachment_url( $id ) . '" alt="" class="wp-image-' . $id . '"/>' . ( $caption ? "<figcaption>$caption</figcaption>" : '' ) . '</figure><!-- /wp:image -->';
+$rows  = static fn( string $in ): string => '<!-- wp:gallery --><figure class="wp-block-gallery">' . $in . '</figure><!-- /wp:gallery -->';
+$some  = array_values( array_filter( $shots, static fn( int $id ): bool => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) === '' ) );
+$some  = count( $some ) > 2 ? $some : $shots;
+$name  = static fn( int $id ): string => pathinfo( (string) get_attached_file( $id ), PATHINFO_FILENAME );
+$told  = static function ( string $text ) use ( $make, $page, $some ): string {
+	$id = $make( array( 'post_type' => 'post', 'post_title' => 'Keka check cover', 'post_content' => '<!-- wp:paragraph --><p>Words first.</p><!-- /wp:paragraph -->' . $text ), array( '_thumbnail_id' => $some[0] ) );
+	$in = $page( (string) get_permalink( $id ) );
+	wp_delete_post( $id, true );
+	return substr( $in, (int) strpos( $in, 'class="art-text' ), (int) strpos( $in, '</article>' ) - (int) strpos( $in, 'class="art-text' ) );
+};
+$simply = static fn( int ...$ids ): string => '<!-- wp:pgcsimplygalleryblock/masonry ' . wp_json_encode( array( 'images' => array_map( static fn( int $id ): array => array( 'id' => $id ), $ids ) ) ) . ' --><div></div><!-- /wp:pgcsimplygalleryblock/masonry -->';
+$has    = static fn( string $in, int $id ): bool => str_contains( $in, $name( $id ) );
+$in     = $told( $image( $some[0] ) . $image( $some[1] ) );
+$keka_ok( 'A story whose text begins with its cover shows it once, at the head', str_contains( $in, 'Words first.' ) && ! $has( $in, $some[0] ) && $has( $in, $some[1] ) );
+$in = $told( $rows( $image( $some[0] ) . $image( $some[1] ) . $image( $some[2] ) ) );
+$keka_ok( '  the same in a gallery, and its photographs are counted from one', ! $has( $in, $some[0] ) && $has( $in, $some[1] ) && $has( $in, $some[2] ) && 2 === substr_count( $in, '<figure' ) && 1 === preg_match( '/alt="[^"]*\D1"/', $in ) && 0 === preg_match( '/alt="[^"]*\D[3-9]"/', $in ) );
+$in = $told( $simply( $some[0], $some[1] ) );
+$keka_ok( '  and in a Simply Gallery', ! $has( $in, $some[0] ) && $has( $in, $some[1] ) );
+$in = $told( $rows( $image( $some[0] ) ) );
+$keka_ok( '  a gallery of the cover alone leaves no empty frame', str_contains( $in, 'Words first.' ) && ! str_contains( $in, '<figure' ) && ! str_contains( $in, 'keka-gallery' ) );
+$keka_ok( '  a cover further on stays in its place', $has( $told( $rows( $image( $some[1] ) . $image( $some[0] ) ) ), $some[0] ) );
+$keka_ok( '  and so does one with a caption of its own', str_contains( $told( $image( $some[0], 'Said by the owner' ) ), 'Said by the owner' ) );
+
 // British English says "basket" where American says "cart"; the site says "bag". Another language keeps its own word.
 if ( class_exists( 'WooCommerce' ) ) {
 	$say = static fn( string $shown, string $text ): string => (string) apply_filters( 'gettext_woocommerce', $shown, $text, 'woocommerce' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
