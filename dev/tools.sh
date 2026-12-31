@@ -18,8 +18,8 @@ install() {
   clone phpcompatibility/phpcompatibility-wp PHPCompatibility/PHPCompatibilityWP 2.1.8
   clone phpcompatibility/phpcompatibility-paragonie PHPCompatibility/PHPCompatibilityParagonie 1.3.4
   clone szepeviktor/phpstan-wordpress szepeviktor/phpstan-wordpress v2.0.3
-  clone php-stubs/wordpress-stubs php-stubs/wordpress-stubs v6.9.0
-  clone php-stubs/woocommerce-stubs php-stubs/woocommerce-stubs v10.4.3
+  clone php-stubs/wordpress-stubs php-stubs/wordpress-stubs v7.2.0
+  clone php-stubs/woocommerce-stubs php-stubs/woocommerce-stubs v11.4.2
   clone php-stubs/wp-cli-stubs php-stubs/wp-cli-stubs v2.12.0
   php "$T/phpcs.phar" --config-set installed_paths "$V/wp-coding-standards/wpcs,$V/phpcsstandards/phpcsutils,$V/phpcsstandards/phpcsextra,$V/phpcompatibility/php-compatibility,$V/phpcompatibility/phpcompatibility-wp,$V/phpcompatibility/phpcompatibility-paragonie" >/dev/null
 }

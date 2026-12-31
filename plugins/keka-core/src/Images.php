@@ -112,7 +112,13 @@ final class Images {
 		if ( ! $ask || ! is_array( $meta ) || empty( $meta['sizes'] ) || empty( $meta['width'] ) || empty( $meta['height'] ) ) {
 			return $out;
 		}
-		$copies = array_filter( (array) $meta['sizes'], static fn( $copy ): bool => is_array( $copy ) && ! self::cropped( $copy, $meta ) );
+		/**
+		 * As the database keeps them: an old or damaged record may hold anything.
+		 *
+		 * @var array<string, mixed> $kept
+		 */
+		$kept   = (array) $meta['sizes'];
+		$copies = array_filter( $kept, static fn( $copy ): bool => is_array( $copy ) && ! self::cropped( $copy, $meta ) );
 		if ( isset( $copies[ $size ] ) ) {
 			return $out;
 		}
