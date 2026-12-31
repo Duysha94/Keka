@@ -139,6 +139,8 @@ const parts = {
   async closed() {
     const p = await page(DESK), got = [];
     for (const path of ['/wp-json/wc/store/v1/products', '/wp-json/wc/store/products/categories', '/wp-json/wp/v2/product', '/wp-json/wp/v2/product_cat', '/?rest_route=/wc/store/v1/products', '/wp-json/WC/Store/V1/Products', '/wp-json/wc/STORE/products', '/wp-json/WP/v2/Product', '/?rest_route=/Wc/store/v1/Products/']) got.push((await p.request.get(base + path)).status());
+    const id = await (await page(DESK, true)).request.get(base + '/wp-json/wc/store/v1/products?per_page=1&type=variable').then(r => r.json()).then(j => j[0].id);
+    for (const [path, form] of [['/?wc-ajax=get_variation', 1], ['/wp-admin/admin-ajax.php?action=woocommerce_get_variation', 1], ['/wp-json/wc/ucp/v1/catalog/search', 0], ['/wp-json/wc/ucp/v1/catalog/lookup', 0], ['/wp-json/WC/UCP/v1/catalog/product', 0]]) got.push((await p.request.post(base + path, form ? { form: { product_id: id, attribute_pa_size: 'm' } } : { data: { query: 'trench', id: String(id), ids: [String(id)] } })).status());
     check('Guest: pieces and prices are not given out by the data addresses', got.every(x => x === 403 || x === 404), got.join(' '));
     const s = await (await p.request.get(base + '/wp-json/wp/v2/search?search=trench')).json();
     check('  nor by the search of the site', Array.isArray(s) && !s.some(x => x.subtype === 'product'));

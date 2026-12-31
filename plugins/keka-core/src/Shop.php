@@ -37,11 +37,16 @@ final class Shop {
 		add_action( 'pre_get_posts', array( self::class, 'search' ) );
 		add_filter( 'rest_pre_dispatch', array( self::class, 'rest' ), 10, 3 );
 		add_filter( 'rest_post_search_query', array( self::class, 'rest_search' ) );
+		foreach ( array( 'wc_ajax_get_variation', 'wp_ajax_woocommerce_get_variation', 'wp_ajax_nopriv_woocommerce_get_variation' ) as $address ) {
+			add_action( $address, array( self::class, 'ajax' ), 1 );
+		}
 	}
 
 	/**
-	 * Closed store: visitors get no pieces, prices or categories from the site's data addresses either
-	 * (WooCommerce's Store API and WordPress's own lists of products).
+	 * Closed store: visitors get no pieces, prices or categories from the site's data addresses either: WordPress's own
+	 * lists of products and everything WooCommerce opens to visitors under wc/ (its Store API, its addresses for AI
+	 * assistants and those a later version may bring). wc/v1, v2 and v3 stay: they ask for a key themselves, and
+	 * payment services call back there. WordPress takes the addresses in any letter case, so does this.
 	 *
 	 * @param mixed            $result  Answer so far.
 	 * @param mixed            $server  Server.
@@ -50,11 +55,19 @@ final class Shop {
 	 * @return mixed
 	 */
 	public static function rest( $result, $server, \WP_REST_Request $request ) {
-		// WordPress takes these addresses in capitals too, so the case does not matter here either.
-		if ( null !== $result || ! preg_match( '#^/(?:wc/store(?:/v\d+)?/products|wp/v2/product(?:_[a-z_]+|s)?)(?:/|$)#i', $request->get_route() ) || self::visible() ) {
+		if ( null !== $result || ! preg_match( '#^/(?:wc/(?!v\d+(?:/|$))|wp/v2/product(?:_[a-z_]+|s)?(?:/|$))#i', $request->get_route() ) || self::visible() ) {
 			return $result;
 		}
 		return new \WP_Error( 'keka_shop_closed', __( 'The shop is not open yet.', 'keka-core' ), array( 'status' => 403 ) );
+	}
+
+	/**
+	 * Closed store: the address that tells the price of a size answers nobody.
+	 */
+	public static function ajax(): void {
+		if ( ! self::visible() ) {
+			wp_die( '', '', array( 'response' => 403 ) );
+		}
 	}
 
 	/**
