@@ -41,8 +41,9 @@ add_filter(
  *
  * @param int[]                                             $ids   Attachment IDs.
  * @param array<int, array{alt?: string, caption?: string}> $words What the block says of a photograph, by its ID.
+ * @param bool                                              $even  Leave no photograph alone in the last row.
  */
-function keka_gallery_rows( array $ids, array $words = array() ): string {
+function keka_gallery_rows( array $ids, array $words = array(), bool $even = false ): string {
 	$ids = array_values( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => (bool) wp_attachment_is_image( $id ) ) );
 	if ( ! $ids ) {
 		return '';
@@ -62,6 +63,10 @@ function keka_gallery_rows( array $ids, array $words = array() ): string {
 	}
 	if ( $row ) {
 		$rows[] = $row;
+	}
+	$last = count( $rows ) - 1;
+	if ( $even && $last > 0 && 1 === count( $rows[ $last ] ) && count( $rows[ $last - 1 ] ) > 2 ) {
+		array_unshift( $rows[ $last ], array_pop( $rows[ $last - 1 ] ) );
 	}
 	$out = '<div class="keka-gallery">';
 	foreach ( $rows as $row ) {
@@ -133,7 +138,7 @@ function keka_render_gallery( string $html, array $block ): string {
 	} else {
 		return $html;
 	}
-	$rows = keka_gallery_rows( $ids, $say );
+	$rows = keka_gallery_rows( $ids, $say, ! empty( $block['attrs']['kekaWithoutCover'] ) );
 	return '' !== $rows ? $rows : $html;
 }
 add_filter( 'render_block', 'keka_render_gallery', 10, 2 );
@@ -241,6 +246,7 @@ function keka_cover_in_gallery( array $block ): array {
 	} else {
 		array_shift( $block['attrs']['images'] );
 	}
+	$block['attrs']['kekaWithoutCover'] = true;
 	return $block;
 }
 add_filter( 'render_block_data', 'keka_cover_in_gallery' );
