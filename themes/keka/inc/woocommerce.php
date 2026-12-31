@@ -245,20 +245,23 @@ function keka_bag_words(): array {
 }
 
 /**
- * A sentence of WooCommerce with "bag" for "cart"; the inside of HTML tags is left alone.
+ * A sentence of WooCommerce with "bag" for "cart", and for the "basket" of British English; the inside of HTML tags
+ * is left alone.
  *
- * @param string $text Original.
+ * @param string $shown    Sentence as it is about to be shown.
+ * @param string $original WooCommerce's own sentence, in American English.
  */
-function keka_say_bag( string $text ): string {
+function keka_say_bag( string $shown, string $original ): string {
 	static $words = null;
-	if ( false === stripos( $text, 'cart' ) || is_admin() || ! did_action( 'init' ) ) {
-		return $text;
+	if ( ! preg_match( '/cart|basket/i', $shown ) || is_admin() || ! did_action( 'init' ) || ( $shown !== $original && ! str_starts_with( determine_locale(), 'en' ) ) ) {
+		return $shown;
 	}
 	$words = $words ?? keka_bag_words();
-	return $words[ $text ] ?? (string) preg_replace( array( '/\bcart\b(?![^<>]*>)/', '/\bCart\b(?![^<>]*>)/' ), array( 'bag', 'Bag' ), $text );
+	return $words[ $original ] ?? (string) preg_replace( array( '/\b(?:cart|basket)\b(?![^<>]*>)/', '/\b(?:Cart|Basket)\b(?![^<>]*>)/' ), array( 'bag', 'Bag' ), $shown );
 }
-add_filter( 'gettext_woocommerce', static fn( $shown, $text ) => $shown === $text ? keka_say_bag( (string) $text ) : $shown, 10, 2 );
-add_filter( 'ngettext_woocommerce', static fn( $shown, $one, $many ) => $shown === $one || $shown === $many ? keka_say_bag( (string) $shown ) : $shown, 10, 3 );
+add_filter( 'gettext_woocommerce', static fn( $shown, $text ) => keka_say_bag( (string) $shown, (string) $text ), 10, 2 );
+add_filter( 'gettext_with_context_woocommerce', static fn( $shown, $text ) => keka_say_bag( (string) $shown, (string) $text ), 10, 2 );
+add_filter( 'ngettext_woocommerce', static fn( $shown, $one, $many ) => keka_say_bag( (string) $shown, (string) ( $shown === $many ? $many : $one ) ), 10, 3 );
 
 /**
  * The same in what WooCommerce's scripts draw (the bag and the checkout).
@@ -269,9 +272,9 @@ function keka_say_bag_scripts(): void {
 	}
 	wp_add_inline_script(
 		'wp-i18n',
-		'(function(w){if(!window.wp||!wp.hooks)return;var b=function(t){return Object.prototype.hasOwnProperty.call(w,t)?w[t]:t.replace(/\\bcart\\b(?![^<>]*>)/g,"bag").replace(/\\bCart\\b(?![^<>]*>)/g,"Bag");};'
-		. 'wp.hooks.addFilter("i18n.gettext_woocommerce","keka/bag",function(t,s){return t===s?b(t):t;});'
-		. 'wp.hooks.addFilter("i18n.ngettext_woocommerce","keka/bag",function(t,s,p){return t===s||t===p?b(t):t;});})(' . wp_json_encode( keka_bag_words() ) . ');'
+		'(function(w,en){if(!window.wp||!wp.hooks)return;var b=function(t,s){if(t!==s&&!en)return t;return Object.prototype.hasOwnProperty.call(w,s)?w[s]:t.replace(/\\b(?:cart|basket)\\b(?![^<>]*>)/g,"bag").replace(/\\b(?:Cart|Basket)\\b(?![^<>]*>)/g,"Bag");};'
+		. 'wp.hooks.addFilter("i18n.gettext_woocommerce","keka/bag",b);wp.hooks.addFilter("i18n.gettext_with_context_woocommerce","keka/bag",b);'
+		. 'wp.hooks.addFilter("i18n.ngettext_woocommerce","keka/bag",function(t,s,p){return b(t,t===p?p:s);});})(' . wp_json_encode( keka_bag_words() ) . ',' . wp_json_encode( str_starts_with( determine_locale(), 'en' ) ) . ');'
 	);
 }
 add_action( 'wp_enqueue_scripts', 'keka_say_bag_scripts', 20 );

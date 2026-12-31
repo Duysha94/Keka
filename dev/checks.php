@@ -201,5 +201,24 @@ if ( class_exists( 'WooCommerce' ) ) {
 	$keka_ok( 'The list before opening knows every point', 9 === count( $rows ) && ! array_filter( $rows, static fn( array $r ): bool => '' === $r['text'] || ( 'ok' !== $r['state'] && '' === $r['url'] ) ) );
 }
 
+// "Enlarge on click" of a WordPress image does not bring a second window over the theme's own.
+$shot = $shots[0];
+$one  = '<!-- wp:image {"lightbox":{"enabled":true},"id":' . $shot . '} --><figure class="wp-block-image"><img src="' . wp_get_attachment_url( $shot ) . '" alt="" class="wp-image-' . $shot . '"/></figure><!-- /wp:image -->';
+$html = do_blocks( $one . '<!-- wp:gallery --><figure class="wp-block-gallery">' . $one . '</figure><!-- /wp:gallery -->' );
+$keka_ok( 'One lightbox: a WordPress image, alone and in a gallery, opens in the theme\'s window only', str_contains( $html, '<img' ) && ! str_contains( $html, 'wp-lightbox-container' ) && ! str_contains( $html, 'data-wp-interactive' ) && ! has_filter( 'render_block_core/image', 'block_core_image_render_lightbox' ) );
+
+// British English says "basket" where American says "cart"; the site says "bag". Another language keeps its own word.
+if ( class_exists( 'WooCommerce' ) ) {
+	$say = static fn( string $shown, string $text ): string => (string) apply_filters( 'gettext_woocommerce', $shown, $text, 'woocommerce' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+	$in  = static function ( string $locale, callable $ask ) {
+		$as = static fn(): string => $locale;
+		add_filter( 'determine_locale', $as );
+		$got = $ask();
+		remove_filter( 'determine_locale', $as );
+		return $got;
+	};
+	$keka_ok( 'Bag in British English, and another language left alone', 'Bag totals' === $in( 'en_GB', static fn() => $say( 'Basket totals', 'Cart totals' ) ) && 'Bag totals' === $say( 'Cart totals', 'Cart totals' ) && 'Basket, der Korb' === $in( 'de_DE', static fn() => $say( 'Basket, der Korb', 'Cart' ) ) );
+}
+
 echo $keka_bad ? "$keka_bad failed\n" : "all passed\n";
 exit( $keka_bad ? 1 : 0 );

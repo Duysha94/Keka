@@ -139,6 +139,21 @@ function keka_render_gallery( string $html, array $block ): string {
 add_filter( 'render_block', 'keka_render_gallery', 10, 2 );
 
 /**
+ * One window for a photograph: the theme's own opens every one of them, with the next and the previous. "Enlarge on
+ * click" of a WordPress image would open a second window over it.
+ *
+ * @param array<string, mixed> $block Parsed block.
+ * @return array<string, mixed>
+ */
+function keka_one_lightbox( array $block ): array {
+	if ( 'core/image' === ( $block['blockName'] ?? '' ) ) {
+		$block['attrs']['lightbox'] = array( 'enabled' => false );
+	}
+	return $block;
+}
+add_filter( 'render_block_data', 'keka_one_lightbox' );
+
+/**
  * One title a page. Texts written with first-level headings (the legal pages) repeat the page's title and rival
  * it: the repeat goes, every other heading steps one level down. The stored text is not changed.
  *

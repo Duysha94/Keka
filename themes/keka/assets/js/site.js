@@ -719,7 +719,7 @@
   // ------------------------------------------------------------ the lightbox: any photograph opens whole, full screen
   // Stories, lookbooks, pages, WordPress galleries and single images, the piece's photographs. The window is made
   // here, not in the page, so image plugins (WebP <picture> rewriting) cannot change it.
-  const LB_ZONES = '.looks, .art-text, .lb-head .txt, .block-page, .text-page .entry, .gal';
+  const LB_ZONES = '.looks, .art-text, .lb-head .txt, .block-page, .text-page .entry, .gal, .desc.entry, [data-page="home"] > .wp-block-image, [data-page="home"] > .keka-gallery';
   const LB_SKIP = '.pcard, .ncard, .walk, .cats, .arch, .zoom, .about-hero, .camp-ph, .duo, .soon, .designer, .pillars, .rail, .mate, a.row';
   const fullOf = img => {
     const fig = img.closest('[data-full]');

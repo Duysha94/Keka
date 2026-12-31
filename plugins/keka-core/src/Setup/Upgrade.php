@@ -94,6 +94,7 @@ final class Upgrade {
 			'tags-2026-12'    => array( self::class, 'tags' ),
 			'contact-2026-12' => array( self::class, 'contact' ),
 			'guide-2026-12'   => array( self::class, 'guide' ),
+			'empty-2026-12'   => array( self::class, 'empty_bag' ),
 		);
 	}
 
@@ -111,7 +112,7 @@ final class Upgrade {
 	 */
 	public static function bag(): string {
 		$id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'cart' ) : 0;
-		if ( $id < 1 || 'Cart' !== get_post_field( 'post_title', $id ) ) {
+		if ( $id < 1 || ! in_array( get_post_field( 'post_title', $id ), array( 'Cart', 'Basket' ), true ) ) {
 			return '';
 		}
 		wp_update_post(
@@ -121,6 +122,25 @@ final class Upgrade {
 			)
 		);
 		return __( 'KEKA: the page “Cart” is now called “Bag”, as everywhere else on the site; its address is the same.', 'keka-core' );
+	}
+
+	/**
+	 * The page of the bag keeps the line for an empty bag in its own text: WooCommerce's words become the site's. A line
+	 * the owner has written stays.
+	 */
+	public static function empty_bag(): string {
+		$id   = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'cart' ) : 0;
+		$text = $id > 0 ? (string) get_post_field( 'post_content', $id, 'raw' ) : '';
+		$new  = str_replace( array( '>Your cart is currently empty!<', '>Your basket is currently empty!<' ), '>Your bag is empty.<', $text );
+		if ( $new !== $text ) {
+			wp_update_post(
+				array(
+					'ID'           => $id,
+					'post_content' => wp_slash( $new ),
+				)
+			);
+		}
+		return '';
 	}
 
 	/**
