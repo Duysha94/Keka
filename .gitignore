@@ -9,3 +9,4 @@ composer.lock
 dist/*.sha256
 .wp-clean/
 .wp-r/
+.visual/
