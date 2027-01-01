@@ -53,6 +53,7 @@ if ( ! $keka_items ) :
 	<?php
 	return;
 endif;
+keka_script( 'flight' );
 ?>
 <?php if ( $args['preview'] ) : // In the editor the flight stands still: its title and hint, then the list. ?>
 	<header class="lb-head page-head"><h1><?php echo esc_html( $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( $args['hint'] ); ?></p></header>

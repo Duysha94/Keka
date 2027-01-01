@@ -24,6 +24,7 @@ if ( is_home() ) {
 		)
 	);
 }
+keka_script( 'rows' );
 ?>
 <section class="newslist" aria-labelledby="newslist-h">
 	<header class="coll-head">

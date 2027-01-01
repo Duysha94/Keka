@@ -11,3 +11,4 @@ dist/*.sha256
 .visual/
 .wp-ci/
 .wp-twins/
+themes/keka/assets/js/dev/

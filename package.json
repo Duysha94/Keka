@@ -4,9 +4,11 @@
   "description": "Checks and compressed assets of the KEKA theme and plugin. Nothing here ships with them.",
   "scripts": {
     "build": "node dev/assets.mjs",
+    "dev": "node dev/assets.mjs --dev",
     "check": "node dev/assets.mjs --check",
-    "lint": "npm run lint:js && npm run lint:css",
-    "lint:js": "eslint themes/keka/assets/js plugins/keka-core/assets dev eslint.config.mjs",
+    "lint": "npm run types && npm run lint:js && npm run lint:css",
+    "types": "tsc -p .",
+    "lint:js": "eslint src/js plugins/keka-core/assets dev eslint.config.mjs",
     "lint:css": "stylelint \"themes/keka/assets/css/*.css\" \"plugins/keka-core/assets/*.css\""
   },
   "devDependencies": {
@@ -21,6 +23,8 @@
     "playwright": "1.63.0",
     "pngjs": "7.0.0",
     "stylelint": "18.2.0",
-    "stylelint-config-recommended": "19.1.0"
+    "stylelint-config-recommended": "19.1.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
   }
 }

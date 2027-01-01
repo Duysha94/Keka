@@ -215,7 +215,7 @@ final class Watch {
 	 */
 	private function note( int $id, array $more = array() ): void {
 		$type = (string) get_post_type( $id );
-		if ( ! $this->seen( $type ) ) {
+		if ( ! $this->seen( $type ) || $this->blank( $id, $type ) ) {
 			return;
 		}
 		$was = $this->posts[ $id ]['before'] ?? Map::before();
@@ -230,6 +230,18 @@ final class Watch {
 			'type'   => $type,
 			'before' => $was,
 		);
+	}
+
+	/**
+	 * The record for the site's own styles that WordPress makes, empty, when the editor is opened for the first time.
+	 *
+	 * @param int    $id   Post ID.
+	 * @param string $type Its type.
+	 */
+	private function blank( int $id, string $type ): bool {
+		return 'wp_global_styles' === $type
+			&& 1 !== preg_match( '/"(?:styles|settings)"/', (string) get_post_field( 'post_content', $id, 'raw' ) )
+			&& get_post_field( 'post_date', $id, 'raw' ) === get_post_field( 'post_modified', $id, 'raw' );
 	}
 
 	/**

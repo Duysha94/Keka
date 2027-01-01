@@ -29,6 +29,7 @@ if ( ! is_array( $keka_terms ) || ! $keka_terms ) {
 }
 $keka_uid = wp_unique_id( 'cats-' );
 $keka_src = '';
+keka_script( 'rows' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( $args['meta'] ); ?></span></div>

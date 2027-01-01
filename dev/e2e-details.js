@@ -22,7 +22,7 @@ const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${
 const go = (p, path) => p.goto(base + path, { waitUntil: 'load' });
 const PIECE = '/product/belted-trench/', LOOKS = '/collections/keka-ss24/';
 
-const empty = p => p.evaluate(async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
+const empty = p => p.evaluate(async () => { const { store: api, nonce } = window.KEKA || JSON.parse(document.getElementById('wp-script-module-data-@keka/core').textContent), h = { 'Content-Type': 'application/json', Nonce: nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
 const parts = {
   // a phone: the menu holds the focus, the page under it is out of reach
   async menu() {
@@ -44,6 +44,25 @@ const parts = {
     await open(); await p.keyboard.press('Escape'); await shut(); await p.waitForTimeout(300);
     await p.goBack({ waitUntil: 'load' });
     check('  closed another way, it leaves no empty step behind', p.url().endsWith('/collections/'), p.url());
+  },
+  // each page takes the modules of what stands on it and no other; a press that comes before its module is not lost
+  async modules() {
+    const want = { '/': 'core rows site walk', '/news/': 'core rows site', '/about/': 'about core site', '/collections/': 'core flight site', [LOOKS]: 'core lookbook site', '/contact/': 'core site' }, wrong = [];
+    for (const [path, list] of Object.entries(want)) {
+      const p = await page(DESK), got = new Set(); p.on('request', r => { const m = r.url().match(/themes\/keka\/assets\/js\/(?:dev\/)?([a-z]+)\.js/); if (m) got.add(m[1]); });
+      await p.goto(base + path, { waitUntil: 'load' }); const now = [...got].filter(m => m !== 'shop' && m !== 'lightbox').sort().join(' ');
+      if (now !== list) wrong.push(`${path}: ${now}`);
+      await p.context().close();
+    }
+    check('Each page loads the modules of what stands on it', !wrong.length, wrong.join('; '));
+    const press = async (answer, name, good) => {
+      const p = await page(DESK); await p.route(/\/lightbox\.js/, answer); await p.goto(base + LOOKS, { waitUntil: 'load' });
+      await p.locator('.looks .ph').first().click(); check(name, await good(p).then(() => true, () => false)); await p.context().close();
+    };
+    await press(async r => { await new Promise(t => setTimeout(t, 1500)); await r.continue(); }, 'A photograph is pressed before its window has come: it opens', p => p.waitForSelector('dialog.lightbox[open]', { timeout: 8000 }));
+    await press(r => r.abort(), '  the window never comes: the photograph opens by itself', p => p.waitForURL(/\.(jpe?g|png|webp)$/, { timeout: 8000, waitUntil: 'commit' }));
+    const p = await page(DESK); await p.route(/\/core\.js/, r => r.abort()); await p.goto(base + '/news/', { waitUntil: 'load' }); await p.waitForTimeout(2600);
+    check('  no script at all: every block of the page is there', await p.evaluate(() => [...document.querySelectorAll('main .rv, main .rv-line, main .rv-up, main .card')].every(el => getComputedStyle(el).opacity === '1'))); await p.context().close();
   },
   // every photograph of a lookbook at one glance
   async overview() {

@@ -43,7 +43,8 @@ const dump = wanted => {
       const s = gone || far ? ['not seen'] : [style(el), style(el, '::before'), style(el, '::after')];
       res.push({ at, name: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), rect, text: same(own), s: want ? s : hash(s.join('|')) });
     }
-    [...el.children].forEach((c, i) => walk(c, at + '/' + i));
+    // Scripts are no part of the picture, and the regions scripts add for screen readers stand at the end in any order.
+    [...el.children].filter(c => !SKIP.has(c.tagName.toUpperCase())).forEach((c, i) => walk(c, at + '/' + (el === document.body && /\b(voice|a11y-speak-\w+|live_region)\b/.test(c.className) ? c.className + c.id : i)));
   };
   walk(document.body, '');
   return res;
@@ -110,6 +111,8 @@ const scenes = {
   } },
   collections: { path: '/collections/', async run(p, box) {
     const m = await p.evaluate(() => { const r = document.querySelector('.arch').getBoundingClientRect(); return { top: r.top + scrollY, h: r.height }; });
+    // The photographs of the flight are hung one by one when the browser is free: all of them, then the pictures are taken.
+    await p.waitForFunction(() => !document.querySelector('.keka-arch-photos').content.querySelector('img'), null, { timeout: 20000 });
     for (const k of [0, .12, .37, .5, .88]) { await at(p, m.top + (m.h - 900) * k); await p.waitForTimeout(1300); await snap(p, box, 'flight ' + k, k === 0 || k === .37); }
     await down(p, box, 5, m.top + m.h);
   } },
@@ -162,7 +165,8 @@ async function signIn(browser, base) {
   for (let i = 0; i < 5; i++) {
     const c = await browser.newContext(); const p = await c.newPage();
     await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit');
-    await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 }); await new Promise(r => setTimeout(r, 800 + 400 * Math.random()));
+    try { await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 30000 }); } catch { /* a press that came to nothing: once more */ }
+    await new Promise(r => setTimeout(r, 800 + 400 * Math.random()));
     const in_ = (await c.request.get(base + '/wp-admin/profile.php', { maxRedirects: 0 })).status() === 200, s = await c.storageState(); await c.close();
     if (in_) return s;
   }
@@ -184,7 +188,7 @@ async function draw(browser, base, state, scene, screen) {
 }
 
 // What the account left in its bag earlier is a number in the header of every page.
-const emptyBag = async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); };
+const emptyBag = async () => { const { store: api, nonce } = window.KEKA || JSON.parse(document.getElementById('wp-script-module-data-@keka/core').textContent), h = { 'Content-Type': 'application/json', Nonce: nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); };
 async function bagOut(browser, base, state) { const c = await browser.newContext({ storageState: state }), p = await c.newPage(); await p.goto(base + PIECE); await p.evaluate(emptyBag); await c.close(); }
 
 let bad = 0, states = 0, elements = 0;

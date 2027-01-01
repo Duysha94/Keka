@@ -33,4 +33,4 @@ dev/build.sh           # архивы в dist/ из закоммиченных �
 
 Фото: тема и плагин не создают копий и не регистрируют размеров (решение владельца, 22.12.2026). Используйте только размеры WordPress: `thumbnail`, `medium`, `medium_large`, `large`, `full`.
 
-Правки стилей и скрипта вносите в `site.css`, `shop.css` и `site.js`, потом запускайте `npm run build`: сайт загружает сжатые файлы, а при `SCRIPT_DEBUG` — исходные. `dev/build.sh` не соберёт архив, если сжатые файлы отстали.
+Стили правьте в `themes/keka/assets/css/site.css` и `shop.css`, скрипты — в `src/js` (TypeScript), потом запускайте `npm run build`: сайт загружает собранные файлы. `npm run lint` проверяет типы и правила. Как всё устроено — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `dev/build.sh` не соберёт архив, если собранные файлы отстали от исходных.

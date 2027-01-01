@@ -59,6 +59,7 @@ if ( $args['preview'] ) :
 	<?php
 	return;
 endif;
+keka_script( 'walk' );
 ?>
 <section id="walk" class="walk<?php echo $keka_looks ? '' : ' film-only'; ?>" aria-label="<?php esc_attr_e( 'The runway film and the line-up', 'keka' ); ?>">
 	<div class="stage">

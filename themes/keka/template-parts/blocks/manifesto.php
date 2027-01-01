@@ -12,5 +12,6 @@ defined( 'ABSPATH' ) || exit;
 if ( '' === trim( $args['text'] ) ) {
 	return;
 }
+keka_script( 'about' );
 ?>
 <section class="mani"><p class="mani-text"><?php echo keka_words( $args['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every word escaped in keka_words(). ?></p></section>

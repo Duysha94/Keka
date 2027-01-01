@@ -15,6 +15,7 @@ $keka_words = array_slice( array_pad( is_array( $keka_split ) ? $keka_split : ar
 if ( ! $keka_img ) {
 	return;
 }
+keka_script( 'about' );
 ?>
 <section class="zoom" aria-label="<?php echo esc_attr( $args['quote'] ? $args['quote'] : $args['words'] ); ?>">
 	<div class="zoom-stage">

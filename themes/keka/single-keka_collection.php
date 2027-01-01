@@ -35,7 +35,10 @@ while ( have_posts() ) :
 				<div class="links"><a class="link" href="<?php echo esc_url( keka_term_url( $keka_tag ) ); ?>"><?php keka_e( 'shop_coll' ); ?></a></div>
 			<?php endif; ?>
 		</header>
-		<?php if ( count( $keka_ids ) > 6 ) : ?>
+		<?php
+		if ( count( $keka_ids ) > 6 ) :
+			keka_script( 'lookbook' );
+			?>
 			<div class="looks-bar" hidden>
 				<p class="t-xs"><?php echo esc_html( keka_tf( 'looks_all', count( $keka_ids ) ) ); ?></p>
 				<div class="looks-view" role="group" aria-label="<?php esc_attr_e( 'How the photographs are shown', 'keka' ); ?>"><button type="button" data-view="full" aria-pressed="true"><?php keka_e( 'view_full' ); ?></button><button type="button" data-view="over" aria-pressed="false"><?php keka_e( 'view_over' ); ?></button></div>

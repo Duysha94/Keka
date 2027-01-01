@@ -21,6 +21,7 @@ if ( ! $keka_posts ) {
 }
 $keka_page = (int) get_option( 'page_for_posts' );
 $keka_uid  = wp_unique_id( 'news-' );
+keka_script( 'rows' );
 ?>
 <section class="news-home" data-dark aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="sec-row inv"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2>

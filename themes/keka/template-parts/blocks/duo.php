@@ -14,6 +14,7 @@ if ( ! $keka_frames['ids'] ) {
 	return;
 }
 $keka_uid = wp_unique_id( 'duo-' );
+keka_script( 'rows' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="duo stagger">

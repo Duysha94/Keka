@@ -15,7 +15,7 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
   const ask = async (site, path, kind) => {
     const { lhr } = await lighthouse(site + path, { port: chrome.port, logLevel: 'error', output: 'json' }, kind === 'desk' ? desktopConfig : undefined), a = lhr.audits, v = id => a[id]?.numericValue ?? 0;
     const bytes = type => (a['resource-summary']?.details?.items || a['network-requests'].details.items).filter(i => (i.resourceType || '').toLowerCase() === type).reduce((n, i) => n + (i.transferSize || 0), 0);
-    return { ...Object.fromEntries(Object.entries(lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)])), LCP: v('largest-contentful-paint'), FCP: v('first-contentful-paint'), TBT: v('total-blocking-time'), CLS: v('cumulative-layout-shift'), script: bytes('script'), style: bytes('stylesheet'), failed: a['errors-in-console']?.score === 0 ? a['errors-in-console'].details.items.map(i => i.description).slice(0, 2) : [] };
+    return { ...Object.fromEntries(Object.entries(lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)])), LCP: v('largest-contentful-paint'), seen: a.metrics.details.items[0].observedLargestContentfulPaint || 0, FCP: v('first-contentful-paint'), TBT: v('total-blocking-time'), CLS: v('cumulative-layout-shift'), script: bytes('script'), style: bytes('stylesheet'), failed: a['errors-in-console']?.score === 0 ? a['errors-in-console'].details.items.map(i => i.description).slice(0, 2) : [] };
   };
   const sum = list => { const o = {}; for (const k of Object.keys(list[0])) o[k] = k === 'failed' ? list[0].failed : mid(list.map(x => x[k])); return o; };
   // What is beyond the budget or worse than in the approved version, and what was beyond the budget already there.
@@ -24,7 +24,10 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
     for (const [k, v] of Object.entries(BUDGET)) if (!(k === 'seo' && path === '/shop/') && (k === k.toUpperCase() ? n[k] > v : n[k] < v)) wrong.push(`${k} ${+n[k].toFixed(3)} (budget ${v}${w ? `, approved version ${+w[k].toFixed(3)}` : ''})`);
     // Beyond the budget already in the approved version: a debt, not a regression.
     const debt = w ? wrong.filter(t => { const k = t.split(' ')[0]; return k === k.toUpperCase() ? n[k] <= w[k] * 1.1 + 0.001 : n[k] >= w[k]; }) : [], fresh = wrong.filter(t => !debt.includes(t));
-    if (w) { if (n.LCP > w.LCP * 1.15 + 300) fresh.push(`LCP ${Math.round(w.LCP)} → ${Math.round(n.LCP)} ms`); for (const k of ['script', 'style']) if (n[k] > w[k] * 1.02 + 200) fresh.push(`${k} ${w[k]} → ${n[k]} bytes`); if (n.performance < w.performance - 4) fresh.push(`performance ${w.performance} → ${n.performance}`); }
+    if (w) {
+    // The figure for a slow line is reckoned, and it jumps by half a second when the largest thing is drawn in the second frame
+    // and not in the first; the paint that was really seen has to be later too.
+    if (n.LCP > w.LCP * 1.15 + 300 && n.seen > w.seen * 1.1 + 20) fresh.push(`LCP ${Math.round(w.LCP)} → ${Math.round(n.LCP)} ms`); for (const k of ['script', 'style']) if (n[k] > w[k] * 1.02 + 200) fresh.push(`${k} ${w[k]} → ${n[k]} bytes`); if (n.performance < w.performance - 4) fresh.push(`performance ${w.performance} → ${n.performance}`); }
     return [n, w, fresh, debt];
   };
   const all = {}; let bad = 0;

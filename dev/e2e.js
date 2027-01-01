@@ -16,6 +16,7 @@ async function owner(b) {
   await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const n = document.querySelector('#coming-soon-footer-banner'); if (n) n.remove(); }));
   const p = await ctx.newPage();
   const errors = [];
+  p.on('response', r => { if (/wc\/store/.test(r.url()) && !r.ok()) r.text().then(t => console.log('      the shop answers', r.status(), r.url().replace(/.*\/v1/, ''), t.slice(0, 200)), () => {}); });
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 
@@ -65,7 +66,7 @@ async function owner(b) {
   errors.length = 0;
   await p.goto(base + '/product/belted-trench/');
   await p.evaluate(async () => {
-    const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce };
+    const { store: api, nonce } = window.KEKA || JSON.parse(document.getElementById('wp-script-module-data-@keka/core').textContent), h = { 'Content-Type': 'application/json', Nonce: nonce };
     const cart = await (await fetch(api + 'cart')).json();
     for (const it of cart.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) });
   });
