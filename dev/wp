@@ -3,4 +3,4 @@
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WP_DIR="${WP_DIR:-$ROOT/.wp}"
 ARGS=(--path="$WP_DIR/site"); [ "$(id -u)" = "0" ] && ARGS+=(--allow-root)
-exec php "$WP_DIR/bin/wp-cli.phar" "${ARGS[@]}" "$@"
+exec "${PHP:-php}" "$WP_DIR/bin/wp-cli.phar" "${ARGS[@]}" "$@"

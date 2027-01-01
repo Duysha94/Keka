@@ -1,31 +1,19 @@
 #!/usr/bin/env bash
-# Code-check tools without Composer's GitHub API (blocked in some sandboxes): release phars and git clones in .tools/.
+# PHP tools of the project, versions fixed in composer.lock. They need PHP 8.4.1 or newer; PHP=php8.5 picks another.
 #   dev/tools.sh            install (idempotent)
-#   dev/tools.sh lint       PHPCS, WordPress standards
-#   dev/tools.sh analyse    PHPStan, level 6, WordPress and WooCommerce stubs
+#   dev/tools.sh lint       PHPCS: WordPress standards, compatibility with PHP 8.4 and newer
+#   dev/tools.sh analyse    PHPStan with the signatures of WordPress and WooCommerce
+#   dev/tools.sh test       PHPUnit: unit tests, without WordPress
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T="$ROOT/.tools"; V="$T/vendor"
-clone() { [ -d "$V/$1" ] || git clone -q --depth 1 --branch "$3" "https://github.com/$2.git" "$V/$1"; }
-install() {
-  mkdir -p "$V"
-  [ -f "$T/phpcs.phar" ] || curl -fsSL -o "$T/phpcs.phar" https://github.com/PHPCSStandards/PHP_CodeSniffer/releases/download/3.13.5/phpcs.phar
-  [ -f "$T/phpstan.phar" ] || curl -fsSL -o "$T/phpstan.phar" https://github.com/phpstan/phpstan/releases/download/2.1.33/phpstan.phar
-  clone wp-coding-standards/wpcs WordPress/WordPress-Coding-Standards 3.3.0
-  clone phpcsstandards/phpcsutils PHPCSStandards/PHPCSUtils 1.2.2
-  clone phpcsstandards/phpcsextra PHPCSStandards/PHPCSExtra 1.5.0
-  clone phpcompatibility/php-compatibility PHPCompatibility/PHPCompatibility 9.3.5
-  clone phpcompatibility/phpcompatibility-wp PHPCompatibility/PHPCompatibilityWP 2.1.8
-  clone phpcompatibility/phpcompatibility-paragonie PHPCompatibility/PHPCompatibilityParagonie 1.3.4
-  clone szepeviktor/phpstan-wordpress szepeviktor/phpstan-wordpress v2.0.3
-  clone php-stubs/wordpress-stubs php-stubs/wordpress-stubs v7.2.0
-  clone php-stubs/woocommerce-stubs php-stubs/woocommerce-stubs v11.4.2
-  clone php-stubs/wp-cli-stubs php-stubs/wp-cli-stubs v2.12.0
-  php "$T/phpcs.phar" --config-set installed_paths "$V/wp-coding-standards/wpcs,$V/phpcsstandards/phpcsutils,$V/phpcsstandards/phpcsextra,$V/phpcompatibility/php-compatibility,$V/phpcompatibility/phpcompatibility-wp,$V/phpcompatibility/phpcompatibility-paragonie" >/dev/null
-}
-install
+cd "$(dirname "$0")/.."
+PHP="${PHP:-php}"
+"$PHP" -r 'exit( PHP_VERSION_ID >= 80401 ? 0 : 1 );' || PHP="$(command -v php8.4 || command -v php8.5 || command -v php8.6)"
+[ -x vendor/bin/phpcs ] && [ vendor/composer/installed.json -nt composer.lock ] ||
+  COMPOSER_ALLOW_SUPERUSER=1 "$PHP" "$(command -v composer)" install --no-interaction --no-progress --quiet
 case "${1:-}" in
-  lint) php "$T/phpcs.phar" --standard="$ROOT/phpcs.xml.dist" "${@:2}" ;;
-  analyse) php "$T/phpstan.phar" analyse -c "$ROOT/phpstan.neon.dist" -a "$ROOT/dev/phpstan-autoload.php" --memory-limit=3G "${@:2}" ;;
-  *) echo "tools ready in $T" ;;
+  lint) "$PHP" vendor/bin/phpcs "${@:2}" ;;
+  fix) "$PHP" vendor/bin/phpcbf "${@:2}" ;;
+  analyse) "$PHP" vendor/bin/phpstan analyse --memory-limit=3G "${@:2}" ;;
+  test) "$PHP" vendor/bin/phpunit "${@:2}" ;;
+  *) "$PHP" --version | head -1; echo "tools ready in vendor/bin" ;;
 esac

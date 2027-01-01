@@ -1,21 +1,41 @@
 {
 	"name": "keka/site",
-	"description": "KEKA theme and KEKA Core plugin: code checks.",
+	"description": "KEKA theme and KEKA Core plugin: tools for checking the code. Nothing here ships with them.",
 	"type": "project",
 	"license": "GPL-2.0-or-later",
 	"require-dev": {
-		"wp-coding-standards/wpcs": "^3.1",
-		"phpcompatibility/phpcompatibility-wp": "^2.1",
-		"phpstan/phpstan": "^2.1",
+		"php": ">=8.4.1",
+		"wp-coding-standards/wpcs": "^3.4",
+		"phpcompatibility/phpcompatibility-wp": "^3.0@alpha",
+		"phpcompatibility/php-compatibility": "^10.0@alpha",
+		"phpstan/phpstan": "^2.4",
 		"szepeviktor/phpstan-wordpress": "^2.0",
-		"php-stubs/woocommerce-stubs": "^9.0",
-		"php-stubs/wp-cli-stubs": "^2.11"
+		"php-stubs/wordpress-stubs": "^7.2",
+		"php-stubs/woocommerce-stubs": "^11.4",
+		"php-stubs/wp-cli-stubs": "^2.12",
+		"phpunit/phpunit": "^13.5",
+		"phpcompatibility/phpcompatibility-paragonie": "^2.0@alpha",
+		"phpcsstandards/phpcsutils": "^1.2"
 	},
 	"config": {
-		"allow-plugins": { "dealerdirect/phpcodesniffer-composer-installer": true }
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"platform": {
+			"php": "8.4.1"
+		},
+		"sort-packages": true
 	},
 	"scripts": {
 		"lint": "phpcs",
-		"analyse": "phpstan analyse --memory-limit=1G"
+		"analyse": "phpstan analyse --memory-limit=3G",
+		"test": "phpunit",
+		"fix": "phpcbf"
+	},
+	"scripts-descriptions": {
+		"lint": "Coding standards and compatibility with PHP 8.4 and newer",
+		"analyse": "Static analysis",
+		"test": "Unit tests, without WordPress",
+		"fix": "Spaces and alignment, corrected"
 	}
 }
