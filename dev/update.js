@@ -27,6 +27,7 @@ const MAY = [
   /^option:(theme_switched|woocommerce_(queue|maybe|admin|onboarding|task|marketplace|tracker|feature|remote|store_id|newly|inbox|version|db|block|sales|downloads|refund|email_imp|attribute_lookup|custom_orders|blockpatterns)[a-z_]*|wc_[a-z_]+|action_scheduler[a-z_-]*|wpseo[a-z_]*|yoast[a-z_]*|w3tc[a-z_]*|ewww[a-z_]*|dbclnr[a-z_]*|redis[a-z_]*|database_cleaner[a-z_]*|pgc_sgb[a-z_]*|widget_[a-z_]+|sidebars_widgets|nonce_[a-z]+|_site_[a-z_]+|site_icon|cookie_notice[a-z_]*|mailpoet[a-z_]*|elementor[a-z_]*|_elementor[a-z_]*)$/,
   /^(usermeta):\d+:(community-events-location|dismissed_wp_pointers|wp_(user-settings|user-settings-time|dashboard_quick_press_last_post_id|persisted_preferences)|woocommerce_[a-z_]+|_yoast.*|wp_yoast_notifications|last_update|wc_last_active)$/,
   /^postmeta:\d+:(_wp_(old_slug|old_date|trash.*)|_encloseme|_pingme)$/, /^option:(jetpack_options|recovery_keys|finished_updating_comment_type|as_has_wp_comment_logs)$/, /^post:\d+:attachment:/, /^postmeta:\d+:_wp_(attached_file|attachment_(metadata|context))$/, // the uploaded archive, for a moment
+  /^file:.*keka-check-\w+(-\d+x\d+)?\.jpg\.webp$/, // EWWW goes on with the test photographs in the background
 ];
 // What the one-time fixes of plugin 1.3.0 to 1.4.1 do to a site that comes from 1.2.0, each told to the owner in a notice: the
 // light film, WordPress's standard sizes, "Bag" and its empty line, tags of collections, the contact form, a draft size guide.

@@ -40,6 +40,7 @@ final class Plugin {
 		Admin\Health::register(); // WordPress also asks once a week, when nobody is in the admin.
 		if ( is_admin() ) {
 			Admin\Fields::register();
+			Admin\Previews::register();
 			Admin\Setup::register();
 			Admin\Texts::register();
 			Setup\Upgrade::register();

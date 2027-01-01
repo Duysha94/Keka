@@ -1,6 +1,6 @@
 // What happens to a photograph after it is uploaded: every file on the disk, before and after, by its checksum.
 //   WP_URL=http://localhost:8096 WP_DIR=… node dev/media.js [report.json]
-//   ONLY=rules,upload,editor,pages,work,old,icon    parts; all of them when nothing is named
+//   ONLY=rules,upload,editor,pages,admin,icon,work,old    parts; all of them when nothing is named
 //
 // The photographs go in as they do in life: through the media library, through the address the block editor uses, through the
 // block editor itself, and through the setup's own function. Then pages are opened, the viewer, letters, posts are saved, background
@@ -141,8 +141,27 @@ const report = { uploads: [] };
         }
       }
       await settle();
+      // Every address of a photograph, wherever it is told: pages, the REST API, the shop's own, feeds, sitemaps.
+      const told = {}, [story, , , piece] = at.ids;
+      for (const u of [at.story, at.collection, at.piece, at.news, at.home, `${base}/wp-json/wp/v2/posts/${story}?_embed`, `${base}/wp-json/wp/v2/media/${ids[0]}`, `${base}/wp-json/wp/v2/media?per_page=20`, `${base}/wp-json/wc/store/v1/products/${piece}`, `${base}/feed/`, `${base}/post-sitemap.xml`, `${base}/keka_collection-sitemap.xml`]) {
+        const t = (await (await admin.request.get(u)).text()).replace(/\\\//g, '/').replace(/&quot;|&#0?34;/g, '"');
+        for (const m of t.matchAll(/https?:\/\/[^"'\s<>,)\\]+\/uploads\/[^"'\s<>,)\\]+\.(?:jpe?g|png|webp|gif)/g)) (told[m[0]] ||= new Set()).add(new URL(u).pathname);
+      }
+      const dead = []; for (const u of Object.keys(told)) if ((await admin.request.head(u)).status() !== 200) dead.push(`${u.split('/').pop()} in ${[...told[u]].join(' ')}`);
+      ok('No address of a photograph leads nowhere: pages, REST API, Store API, feed, sitemaps', !dead.length && Object.keys(told).length > 20, `${Object.keys(told).length} addresses${dead.length ? `; dead: ${dead.slice(0, 6).join('; ')}` : ''}`);
+      const where = new Set(Object.entries(told).filter(([u]) => /keka-check/.test(u)).flatMap(([, w]) => [...w]));
+      ok('  and the new ones are told everywhere they should be', ['/wp-json/wc/store/v1/products/', '/wp-json/wp/v2/posts/', '/wp-json/wp/v2/media/', ...(rules.yoast ? ['/post-sitemap.xml', '/keka_collection-sitemap.xml'] : [])].every(x => [...where].some(w => w.startsWith(x))), [...where].join(' '));
       const now = disk();
       ok('Pages, galleries, the card of a piece and the viewer made no file and changed none', !fresh(was, now).length && !other(was, now).length, [...fresh(was, now), ...other(was, now)].join(' '));
+    }
+
+    if (part('admin') && made.length) {
+      // The owner's screens: the optimiser's WebP in the small frame if it is there, and the photograph itself for everything else.
+      await p.goto(`${base}/wp-admin/upload.php?mode=grid`, { waitUntil: 'load' });
+      await p.waitForFunction(() => [...document.querySelectorAll('.attachments .thumbnail img')].filter(i => i.complete && i.naturalWidth).length > 5);
+      const grid = await p.evaluate(ids => ids.map(id => { const i = document.querySelector(`.attachment[data-id="${id}"] .thumbnail img`), a = window.wp.media.attachment(id).attributes; return { src: (i?.getAttribute('src') || '').split('/').pop(), lazy: i?.loading, url: a.url.split('/').pop(), full: (a.sizes?.full?.url || '').split('/').pop() }; }), made.slice(0, 6));
+      ok(`The media library shows them, loaded as they are scrolled to${ewww ? ', by the WebP of EWWW' : ''}`, grid.every(g => g.src && g.lazy === 'lazy' && (!ewww || /\.webp$/.test(g.src))), grid.map(g => g.src).join(' '));
+      ok('  and gives the photograph itself to be inserted', grid.every(g => g.url === g.full && (/\.webp$/.test(g.url) ? !/\.\w+\.webp$/.test(g.url) : true)), grid.map(g => g.url).join(' '));
     }
 
     if (part('icon')) {

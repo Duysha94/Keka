@@ -5,11 +5,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 w() { "$ROOT/dev/wp" "$@"; }
-fetch() { # name, version: by curl, for WordPress itself may not reach out on a stand
-  w plugin is-installed "$1" && return; local z; z="$(mktemp -d)/$1.zip"
-  curl -fsSL --retry 4 -o "$z" "https://downloads.wordpress.org/plugin/$1.$2.zip" && w plugin install "$z" --quiet
-}
-fetch ewww-image-optimizer "${EWWW_VERSION:-8.9.4}"
+P="${WP_DIR:-$ROOT/.wp}/site/wp-content/plugins"
+if [ ! -d "$P/ewww-image-optimizer" ]; then # by curl, for WordPress itself may not reach out on a stand
+  Z="$(mktemp -d)/ewww.zip"; curl -fsSL --retry 4 -o "$Z" "https://downloads.wordpress.org/plugin/ewww-image-optimizer.${EWWW_VERSION:-8.9.4}.zip"; unzip -q "$Z" -d "$P"
+fi
 w plugin is-active ewww-image-optimizer || w plugin activate ewww-image-optimizer
 for o in jpg_level=0 png_level=0 gif_level=0 svg_level=0 jpg_quality=88 lossy_jpg_quality=80 maxmediawidth=2560 maxmediaheight=2560 \
   maxotherwidth=0 maxotherheight=0 resize_existing=1 metadata_remove=1 webp=1 webp_force=1 webp_level=0 webp_quality=83 \
