@@ -5,7 +5,8 @@
  *
  *   node dev/edge.mjs [port] [site]      e.g. node dev/edge.mjs 8095 http://localhost:8085
  *
- * POST /__edge/purge {"files":[…]} or {"purge_everything":true}, GET /__edge/log, POST /__edge/mode {"down":true}.
+ * POST /__edge/purge {"files":[…]} or {"purge_everything":true}, GET /__edge/log, POST /__edge/mode {"down":true} (refuses) or
+ * {"deaf":true} (says it is done and forgets nothing).
  */
 import http from 'node:http';
 
@@ -14,6 +15,7 @@ const site = new URL( process.argv[ 3 ] || 'http://localhost:8085' );
 const kept = new Map();
 const log = [];
 let down = false;
+let deaf = false;
 const own = /^\/(?:cart|bag|checkout|my-account|wp-admin|wp-login\.php|wp-json|wc-api|sitemap|feed)/;
 const personal = /wordpress_logged_in|woocommerce_items_in_cart|woocommerce_cart_hash|wp-postpass/;
 
@@ -34,7 +36,8 @@ http.createServer( async ( req, res ) => {
 		const data = sent.length ? JSON.parse( sent ) : {};
 		if ( req.url === '/__edge/mode' ) {
 			down = Boolean( data.down );
-			return json( 200, { down } );
+			deaf = Boolean( data.deaf );
+			return json( 200, { down, deaf } );
 		}
 		if ( req.url === '/__edge/log' ) {
 			return json( 200, { log, kept: [ ...kept.keys() ] } );
@@ -42,6 +45,9 @@ http.createServer( async ( req, res ) => {
 		log.push( { time: Date.now(), down, ...data } );
 		if ( down ) {
 			return json( 500, { success: false } );
+		}
+		if ( deaf ) {
+			return json( 200, { success: true } );
 		}
 		if ( data.purge_everything ) {
 			kept.clear();

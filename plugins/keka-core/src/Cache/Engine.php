@@ -47,6 +47,13 @@ final class Engine {
 	private Scope $left;
 
 	/**
+	 * When the site's own copies were given up for deletion; a page drawn before that is old.
+	 *
+	 * @var int
+	 */
+	private int $since = 0;
+
+	/**
 	 * Takes its parts.
 	 *
 	 * @param Watch     $watch Notes changes.
@@ -92,6 +99,7 @@ final class Engine {
 		if ( $scope->is_empty() ) {
 			return;
 		}
+		$this->since = $this->since ? $this->since : time();
 		$this->pages->forget( $scope );
 		$this->left->join( $scope );
 	}
@@ -105,8 +113,10 @@ final class Engine {
 		if ( $this->left->is_empty() ) {
 			return;
 		}
-		$scope      = $this->left;
-		$this->left = new Scope();
+		$scope       = $this->left;
+		$since       = $this->since;
+		$this->left  = new Scope();
+		$this->since = 0;
 		$this->pages->sweep( $scope );
 		if ( $this->edge->ready() ) {
 			if ( function_exists( 'fastcgi_finish_request' ) ) {
@@ -115,7 +125,7 @@ final class Engine {
 				litespeed_finish_request();
 			}
 		}
-		$this->ask( $scope, 0 );
+		$this->ask( $scope, 0, $since );
 		/**
 		 * Pages were refreshed. For another cache in front of the site.
 		 *
@@ -130,16 +140,19 @@ final class Engine {
 	 *
 	 * @param Scope $scope What to forget.
 	 * @param int   $tries How many times it was asked before.
+	 * @param int   $since When the site gave up its own copies.
 	 */
-	private function ask( Scope $scope, int $tries ): void {
+	private function ask( Scope $scope, int $tries, int $since ): void {
 		$ready = $this->edge->ready();
 		$error = $ready ? $this->edge->forget( $scope ) : '';
 		update_option(
 			self::STATE,
 			array(
 				'time'  => time(),
+				'since' => $since,
 				'all'   => $scope->is_all(),
 				'count' => count( $scope->urls() ),
+				'pages' => array_slice( $scope->urls(), 0, 3 ),
 				'edge'  => $ready,
 				'error' => $error,
 				'tries' => $tries + 1,
@@ -147,12 +160,12 @@ final class Engine {
 			false
 		);
 		if ( '' !== $error ) {
-			$this->later( $scope, $tries );
+			$this->later( $scope, $tries, $since );
 			return;
 		}
 		// A page with a price may have been on its way through the network while it was forgetting: once more in half a minute.
 		if ( $ready && 0 === $tries && $scope->is_strict() ) {
-			$this->keep( $scope, 1 );
+			$this->keep( $scope, 1, $since );
 			$this->plan( 30 );
 		}
 	}
@@ -162,14 +175,15 @@ final class Engine {
 	 *
 	 * @param Scope $scope What to forget.
 	 * @param int   $tries How many times it was asked before.
+	 * @param int   $since When the site gave up its own copies.
 	 */
-	private function later( Scope $scope, int $tries ): void {
+	private function later( Scope $scope, int $tries, int $since ): void {
 		if ( $tries >= count( self::PAUSES ) ) {
 			// Ten thousand seconds of silence: the owner sees it in the diagnostics; the network's own hour has passed by then.
 			delete_option( self::WAIT );
 			return;
 		}
-		$this->keep( $scope, $tries + 1 );
+		$this->keep( $scope, $tries + 1, $since );
 		$this->plan( self::PAUSES[ $tries ] );
 	}
 
@@ -178,8 +192,9 @@ final class Engine {
 	 *
 	 * @param Scope $scope What to forget.
 	 * @param int   $tries How many times it was asked.
+	 * @param int   $since When the site gave up its own copies; the earliest of all that wait is kept.
 	 */
-	private function keep( Scope $scope, int $tries ): void {
+	private function keep( Scope $scope, int $tries, int $since ): void {
 		$old = (array) get_option( self::WAIT, array() );
 		$sum = Scope::from_array( $old['scope'] ?? array() )->join( $scope );
 		update_option(
@@ -187,6 +202,7 @@ final class Engine {
 			array(
 				'scope' => $sum->to_array(),
 				'tries' => $tries,
+				'since' => min( $since, (int) ( $old['since'] ?? $since ) ),
 			),
 			false
 		);
@@ -216,7 +232,7 @@ final class Engine {
 		delete_option( self::WAIT );
 		$scope = Scope::from_array( $wait['scope'] ?? array() );
 		if ( ! $scope->is_empty() ) {
-			$this->ask( $scope, max( 1, (int) ( $wait['tries'] ?? 1 ) ) );
+			$this->ask( $scope, max( 1, (int) ( $wait['tries'] ?? 1 ) ), (int) ( $wait['since'] ?? 0 ) );
 		}
 	}
 }

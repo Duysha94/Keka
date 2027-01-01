@@ -91,6 +91,16 @@ const words = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; 
     await edge('mode', { down: false }); wp('cron event run keka_cache_again');
     ok('The network was down: asked again later', !late.text.includes(c.title + ' Z') && due === '1' && (await visit(c.url)).text.includes(c.title + ' Z'));
     await rest('POST', `/wp/v2/keka_collection/${c.id}`, { title: c.title });
+    // Site Health asks for the cleared pages as a visitor does: it must tell a network that forgets from one that only says so.
+    const health = async () => { const h = await rest('GET', '/keka/v1/health/forgotten'); return { ok: h.status === 'good', say: h.label + ' ' + h.description.replace(/<[^>]+>/g, ' ') }; };
+    await each(pages, visit); await wait(1100);
+    await rest('POST', `/wp/v2/keka_collection/${c.id}`, { title: c.title + ' F' }); await wait(1200);
+    const kept = await health(); ok('Site Health confirms that the network forgot the old pages', kept.ok && /as a visitor sees it/.test(kept.say), kept.say.slice(0, 200));
+    await each(pages, visit); await wait(1100); await edge('mode', { deaf: true });
+    await rest('POST', `/wp/v2/keka_collection/${c.id}`, { title: c.title + ' G' }); await wait(1200);
+    const deaf = await health(); ok('  and notices one that says so and keeps them', !deaf.ok && /still gives old pages/.test(deaf.say), deaf.say.slice(0, 200));
+    await edge('mode', {}); await edge('purge', { purge_everything: true });
+    await rest('POST', `/wp/v2/keka_collection/${c.id}`, { title: c.title });
   }
 
   if (part !== 'content') {

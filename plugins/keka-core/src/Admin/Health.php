@@ -183,27 +183,94 @@ final class Health {
 			);
 		}
 		// The site asks for its own pages, as a visitor does: after the screen has come, not before.
-		$tests['async']['keka_visitors'] = array(
-			'label'             => 'KEKA',
-			'test'              => rest_url( 'keka/v1/health/visitors' ),
-			'has_rest'          => true,
-			'async_direct_test' => array( self::class, 'visitors' ),
-		);
+		foreach ( array( 'visitors', 'forgotten' ) as $name ) {
+			$tests['async'][ 'keka_' . $name ] = array(
+				'label'             => 'KEKA',
+				'test'              => rest_url( 'keka/v1/health/' . $name ),
+				'has_rest'          => true,
+				'async_direct_test' => array( self::class, $name ),
+			);
+		}
 		return $tests;
 	}
 
 	/**
-	 * The address the screen asks for the answer that takes its time.
+	 * The addresses the screen asks for the answers that take their time.
 	 */
 	public static function routes(): void {
 		register_rest_route(
 			'keka/v1',
-			'/health/visitors',
+			'/health/(?P<test>visitors|forgotten)',
 			array(
 				'methods'             => 'GET',
 				'permission_callback' => static fn(): bool => current_user_can( 'view_site_health_checks' ),
-				'callback'            => static fn(): \WP_REST_Response => new \WP_REST_Response( self::visitors() ),
+				'callback'            => static fn( \WP_REST_Request $ask ): \WP_REST_Response => new \WP_REST_Response( 'forgotten' === $ask['test'] ? self::forgotten() : self::visitors() ),
 			)
+		);
+	}
+
+	/**
+	 * One heading of an answer, '' when it is not there.
+	 *
+	 * @param array<mixed> $answer Answer.
+	 * @param string       $name   Heading.
+	 */
+	private static function heading( array $answer, string $name ): string {
+		$all = wp_remote_retrieve_header( $answer, $name );
+		return is_array( $all ) ? (string) end( $all ) : $all;
+	}
+
+	/**
+	 * Cloudflare saying "done" is not yet a fresh page. After a clearing some of its pages are asked for as a visitor asks, and
+	 * the time each was drawn is compared with the time of the clearing. Only reads; the clearing itself is not repeated.
+	 *
+	 * @return Result
+	 */
+	public static function forgotten(): array {
+		$last  = (array) get_option( Engine::STATE, array() );
+		$since = is_numeric( $last['since'] ?? null ) ? (int) $last['since'] : 0;
+		$good  = __( 'Cloudflare gives fresh pages after a change', 'keka-core' );
+		if ( ! $since || empty( $last['edge'] ) || ! empty( $last['error'] ) ) {
+			// Nothing was cleared yet, there is no Cloudflare, or it refused: that is told by the test of the last clearing.
+			return self::result( 'forgotten', $good, array(), '', '', __( 'Nothing to compare yet: change something on the site and look here again.', 'keka-core' ) );
+		}
+		$old   = array();
+		$notes = array();
+		$fresh = array();
+		foreach ( empty( $last['all'] ) ? array_filter( (array) ( $last['pages'] ?? array() ), 'is_string' ) : array( home_url( '/' ) ) as $url ) {
+			$path   = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$answer = wp_remote_get( $url, array( 'timeout' => 8 ) );
+			$kept   = is_wp_error( $answer ) ? '' : self::heading( $answer, 'cf-cache-status' );
+			if ( is_wp_error( $answer ) || '' === $kept ) {
+				/* translators: %s: address of a page */
+				$notes[] = sprintf( __( '%s: the server does not reach the site through Cloudflare, so this could not be looked at from here.', 'keka-core' ), $path );
+				continue;
+			}
+			// When the page was drawn; without that, how long the network has had it.
+			$drawn = strtotime( self::heading( $answer, 'last-modified' ) );
+			$drawn = $drawn ? $drawn : time() - (int) self::heading( $answer, 'age' );
+			if ( 'HIT' === $kept && $drawn < $since ) {
+				$old[] = $path;
+				/* translators: 1: address of a page, 2: time it was drawn, 3: time of the clearing */
+				$notes[] = sprintf( __( '%1$s was drawn at %2$s, before the clearing at %3$s.', 'keka-core' ), $path, (string) wp_date( 'Y-m-d H:i:s', $drawn ), (string) wp_date( 'Y-m-d H:i:s', $since ) );
+			} else {
+				$fresh[] = $path;
+			}
+		}
+		if ( $old ) {
+			$notes[] = __( 'Cloudflare said it had cleared these pages. Look whether the plugin of Cloudflare holds the key of this very site, and clear once by hand: Caching, Configuration, Purge Everything.', 'keka-core' );
+		} elseif ( $fresh ) {
+			/* translators: 1: addresses of pages, 2: time of the clearing */
+			$notes[] = sprintf( __( 'Looked at as a visitor sees it, after the clearing at %2$s: %1$s', 'keka-core' ), implode( ', ', $fresh ), (string) wp_date( 'Y-m-d H:i:s', $since ) );
+		}
+		return self::result(
+			'forgotten',
+			$good,
+			/* translators: %s: addresses of pages */
+			$old ? array( sprintf( __( 'Cloudflare still gives old pages after a change: %s', 'keka-core' ), implode( ', ', $old ) ), ...$notes ) : array(),
+			'https://dash.cloudflare.com/',
+			'Cloudflare',
+			$old ? '' : implode( ' ', $notes )
 		);
 	}
 
@@ -230,11 +297,9 @@ final class Health {
 				continue;
 			}
 			$wrong[] = $path;
-			$kept    = wp_remote_retrieve_header( $answer, 'cf-cache-status' );
-			$age     = wp_remote_retrieve_header( $answer, 'age' );
-			if ( 'HIT' === $kept ) {
+			if ( 'HIT' === self::heading( $answer, 'cf-cache-status' ) ) {
 				/* translators: 1: address of a page, 2: minutes */
-				$notes[] = sprintf( __( '%1$s: Cloudflare has kept the wrong page for %2$d minutes.', 'keka-core' ), $path, (int) round( (int) ( is_string( $age ) ? $age : 0 ) / 60 ) );
+				$notes[] = sprintf( __( '%1$s: Cloudflare has kept the wrong page for %2$d minutes.', 'keka-core' ), $path, (int) round( (int) self::heading( $answer, 'age' ) / 60 ) );
 			}
 		}
 		if ( $wrong ) {

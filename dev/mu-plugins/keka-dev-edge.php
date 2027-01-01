@@ -22,6 +22,11 @@ require_once CLOUDFLARE_PLUGIN_DIR . 'vendor/autoload.php';
 add_filter(
 	'pre_http_request',
 	static function ( $answer, array $args, string $url ) {
+		$edge = 'http://localhost:' . ( defined( 'KEKA_DEV_EDGE' ) ? KEKA_DEV_EDGE : 8095 );
+		if ( str_starts_with( $url, home_url( '/' ) ) && 'GET' === $args['method'] && ! str_contains( $url, '?' ) && ! str_contains( $url, '/wp-' ) ) {
+			// The server asks for its own pages through the network, as the live one does.
+			return wp_remote_get( $edge . substr( $url, strlen( home_url() ) ), $args );
+		}
 		if ( ! str_contains( $url, 'api.cloudflare.com' ) ) {
 			return $answer;
 		}
@@ -35,7 +40,7 @@ add_filter(
 		if ( 'GET' === $args['method'] ) {
 			return $reply( 200, array( 'success' => true, 'result' => array( array( 'id' => 'zone-of-the-stand', 'name' => 'example.com' ) ) ) );
 		}
-		$curl = curl_init( 'http://127.0.0.1:' . ( defined( 'KEKA_DEV_EDGE' ) ? KEKA_DEV_EDGE : 8095 ) . '/__edge/purge' );
+		$curl = curl_init( $edge . '/__edge/purge' );
 		curl_setopt_array( $curl, array( CURLOPT_POST => true, CURLOPT_POSTFIELDS => (string) $args['body'], CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_PROXY => '' ) );
 		$body = (string) curl_exec( $curl );
 		$code = (int) curl_getinfo( $curl, CURLINFO_RESPONSE_CODE );
