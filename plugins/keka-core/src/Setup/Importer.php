@@ -11,6 +11,7 @@
 
 namespace Keka\Core\Setup;
 
+use Keka\Core\Cache\Engine;
 use Keka\Core\Content;
 use Keka\Core\Images;
 use Keka\Core\Redirects;
@@ -891,7 +892,8 @@ final class Importer {
 			wc_delete_product_transients();
 		}
 		update_option( 'keka_setup_finished', time(), false );
-		$this->log[] = __( 'Addresses refreshed and caches emptied. If the site sits behind Cloudflare, purge its cache too.', 'keka-core' );
+		Engine::everything();
+		$this->log[] = __( 'Addresses refreshed and caches emptied, Cloudflare included if its plugin is connected.', 'keka-core' );
 	}
 
 	/**
@@ -991,5 +993,6 @@ final class Importer {
 		}
 		delete_option( 'keka_deactivated_plugins' );
 		wp_cache_flush();
+		Engine::everything();
 	}
 }

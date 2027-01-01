@@ -32,6 +32,8 @@ final class Plugin {
 		Redirects::register();
 		Images::register();
 		Newsletter::register();
+		Cache\Engine::create()->register();
+		Cache\Priced::register();
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();
