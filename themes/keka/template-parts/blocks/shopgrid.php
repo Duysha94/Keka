@@ -41,7 +41,7 @@ $keka_query = $keka_still ? new WP_Query(
 ) : $GLOBALS['wp_query'];
 $keka_total = (int) $keka_query->found_posts;
 $keka_coll  = $args['collection'];
-$keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
+$keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll, 6 ), 3, 3 ) : array();
 ?>
 <?php
 if ( ! $keka_still ) {

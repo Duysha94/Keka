@@ -28,6 +28,32 @@ final class Fields {
 		add_action( 'save_post_' . Content::COLLECTION, array( self::class, 'save_collection' ) );
 		add_action( 'save_post_' . Content::LOOK, array( self::class, 'save_look' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'maybe_enqueue' ) );
+		add_action( 'wp_ajax_keka_pieces', array( self::class, 'search' ) );
+	}
+
+	/** So many pieces stand in a plain list; where there are more, they are searched for. */
+	private const LISTED = 300;
+
+	/** So many collections are offered to a look. */
+	private const OFFERED = 1000;
+
+	/**
+	 * There are more pieces than a list holds.
+	 */
+	private static function many(): bool {
+		$n = wp_count_posts( 'product' );
+		return self::LISTED < (int) ( $n->publish ?? 0 ) + (int) ( $n->draft ?? 0 ) + (int) ( $n->private ?? 0 );
+	}
+
+	/**
+	 * WooCommerce's own search for the field of a look (it checks the key and the rights), drafts included as in the list.
+	 */
+	public static function search(): void {
+		if ( ! current_user_can( 'edit_products' ) || ! class_exists( '\WC_AJAX' ) ) {
+			wp_die( -1, 403 );
+		}
+		add_filter( 'woocommerce_search_products_post_statuses', static fn(): array => array( 'publish', 'draft', 'private' ) );
+		\WC_AJAX::json_search_products();
 	}
 
 	/**
@@ -48,6 +74,10 @@ final class Fields {
 		$screen = get_current_screen();
 		if ( $screen && in_array( $screen->post_type, array( Content::COLLECTION, Content::LOOK ), true ) && in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
 			self::enqueue();
+			if ( Content::LOOK === $screen->post_type && class_exists( 'WooCommerce' ) && self::many() ) {
+				wp_enqueue_script( 'wc-enhanced-select' );
+				wp_enqueue_style( 'woocommerce_admin_styles' );
+			}
 		}
 	}
 
@@ -144,33 +174,45 @@ final class Fields {
 		wp_nonce_field( 'keka_look', 'keka_look_nonce' );
 		$collection = (int) get_post_meta( $post->ID, 'keka_collection', true );
 		$chosen     = Content::sanitize_ids( get_post_meta( $post->ID, 'keka_products', true ) );
+		$offered    = array_column( Content::collections( true, 0, self::OFFERED ), null, 'ID' );
+		// What the look has is always among the choices, a draft too: what is not in the field is lost when the look is saved.
+		if ( $collection && ! isset( $offered[ $collection ] ) && Content::COLLECTION === get_post_type( $collection ) ) {
+			$offered[ $collection ] = get_post( $collection );
+		}
 		?>
 		<p class="description"><?php esc_html_e( 'The cut-out is the featured image: the model on a transparent background, head to toe.', 'keka-core' ); ?></p>
 		<p><label><?php esc_html_e( 'Collection', 'keka-core' ); ?><br>
 			<select name="keka_collection">
 				<option value="0">—</option>
-				<?php foreach ( Content::collections( true ) as $c ) : ?>
+				<?php foreach ( array_filter( $offered ) as $c ) : ?>
 					<option value="<?php echo esc_attr( (string) $c->ID ); ?>" <?php selected( $collection, $c->ID ); ?>><?php echo esc_html( get_the_title( $c ) ); ?></option>
 				<?php endforeach; ?>
 			</select></label></p>
 		<?php if ( function_exists( 'wc_get_products' ) ) : ?>
 			<p><strong><?php esc_html_e( 'Pieces in this look', 'keka-core' ); ?></strong></p>
-			<select name="keka_products[]" multiple size="8" style="min-width:320px">
+			<?php
+			$many     = self::many();
+			$products = $many ? array() : wc_get_products(
+				array(
+					'limit'   => self::LISTED,
+					'status'  => array( 'publish', 'draft', 'private' ),
+					'orderby' => 'title',
+					'order'   => 'ASC',
+				)
+			);
+			$products = is_array( $products ) ? $products : array();
+			$there    = array_map( static fn( \WC_Product $p ): int => $p->get_id(), $products );
+			Content::prime( array_diff( $chosen, $there ), true );
+			$products = array_merge( array_filter( array_map( 'wc_get_product', array_diff( $chosen, $there ) ) ), $products );
+			?>
+			<select name="keka_products[]" multiple size="8" <?php echo $many ? 'class="wc-product-search" data-action="keka_pieces" style="width:100%;max-width:640px"' : 'style="min-width:320px"'; ?>>
 				<?php
-				$products = wc_get_products(
-					array(
-						'limit'   => 300,
-						'status'  => array( 'publish', 'draft', 'private' ),
-						'orderby' => 'title',
-						'order'   => 'ASC',
-					)
-				);
-				foreach ( is_array( $products ) ? $products : array() as $p ) :
+				foreach ( $products as $p ) :
 					?>
 					<option value="<?php echo esc_attr( (string) $p->get_id() ); ?>" <?php selected( in_array( $p->get_id(), $chosen, true ) ); ?>><?php echo esc_html( $p->get_name() . ( $p->get_sku() ? ' (' . $p->get_sku() . ')' : '' ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<p class="description"><?php esc_html_e( 'Hold Ctrl (Cmd on a Mac) to choose more than one.', 'keka-core' ); ?></p>
+			<p class="description"><?php $many ? esc_html_e( 'Type a name or an SKU to find a piece.', 'keka-core' ) : esc_html_e( 'Hold Ctrl (Cmd on a Mac) to choose more than one.', 'keka-core' ); ?></p>
 		<?php else : ?>
 			<p class="description"><?php esc_html_e( 'Pieces come from WooCommerce products; activate WooCommerce to choose them.', 'keka-core' ); ?></p>
 		<?php endif; ?>

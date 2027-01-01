@@ -123,14 +123,7 @@ final class Ready {
 	 */
 	private static function prices(): array {
 		$url  = admin_url( 'edit.php?post_type=product' );
-		$ids  = (array) wc_get_products(
-			array(
-				'status' => 'publish',
-				'limit'  => -1,
-				'return' => 'ids',
-			)
-		);
-		$all  = count( $ids );
+		$all  = (int) ( wp_count_posts( 'product' )->publish ?? 0 );
 		$left = 0;
 		if ( ! $all ) {
 			return self::row( 'todo', __( 'No piece is published yet', 'keka-core' ), __( 'Pieces', 'keka-core' ), $url );
@@ -138,7 +131,7 @@ final class Ready {
 		$seed = json_decode( (string) file_get_contents( path( 'data/seed.json' ) ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the plugin's own file.
 		foreach ( is_array( $seed ) ? (array) ( $seed['products'] ?? array() ) : array() as $sample ) {
 			$id    = (int) wc_get_product_id_by_sku( (string) $sample['sku'] );
-			$piece = $id && in_array( $id, $ids, true ) ? wc_get_product( $id ) : null;
+			$piece = $id && 'publish' === get_post_status( $id ) ? wc_get_product( $id ) : null;
 			if ( $piece && abs( (float) $piece->get_price( 'edit' ) - (float) $sample['price'] ) < 0.005 ) {
 				++$left;
 			}

@@ -101,6 +101,8 @@ jobs:
       - run: dev/wp eval-file dev/checks.php
       - run: dev/wp eval-file dev/woo.php
       - run: dev/wp eval-file dev/cache.php
+      - run: dev/wp eval-file dev/data.php
+      - run: dev/parallel.sh
       - run: node dev/e2e.js
       - run: node dev/e2e-details.js
       - name: No notices from KEKA

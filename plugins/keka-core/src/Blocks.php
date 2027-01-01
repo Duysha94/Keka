@@ -134,7 +134,7 @@ final class Blocks {
 				'value' => $p->ID,
 				'label' => get_the_title( $p ),
 			),
-			Content::collections( true )
+			Content::collections( true, 0, 1000 )
 		);
 		wp_add_inline_script(
 			'keka-blocks',

@@ -478,7 +478,7 @@ function keka_newsletter_form( string $id_prefix ): void {
  */
 function keka_collection_frames( array $ids, int $collection, string $title, int $most ): array {
 	if ( ! $ids && $collection && function_exists( 'keka_collection_photos' ) ) {
-		$ids = array_slice( keka_collection_photos( $collection ), 0, $most );
+		$ids = array_slice( keka_collection_photos( $collection, $most ), 0, $most );
 	}
 	$link = $collection ? (string) get_permalink( $collection ) : '';
 	return array(

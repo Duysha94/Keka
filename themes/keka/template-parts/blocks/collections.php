@@ -10,8 +10,8 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 $keka_items = array();
-foreach ( class_exists( '\Keka\Core\Content' ) ? \Keka\Core\Content::collections() : array() as $keka_c ) {
-	$keka_ids = keka_collection_photos( $keka_c->ID );
+foreach ( class_exists( '\Keka\Core\Content' ) ? \Keka\Core\Content::collections( false, 3 ) : array() as $keka_c ) {
+	$keka_ids = keka_collection_photos( $keka_c->ID, 3 );
 	if ( ! $keka_ids ) {
 		continue;
 	}

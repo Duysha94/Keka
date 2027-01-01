@@ -43,17 +43,47 @@ final class Newsletter {
 			return 'ok';
 		}
 		$email = sanitize_email( $email );
-		if ( ! is_email( $email ) ) {
+		if ( ! is_email( $email ) || 254 < strlen( $email ) ) {
 			return 'email';
 		}
-		$key = 'keka_sub_' . md5( Visitor::ip() );
-		$n   = (int) get_transient( $key );
-		if ( $n >= 5 ) {
+		if ( ! self::turn( 'keka_sub_' . md5( Visitor::ip() ), 5 ) ) {
 			return 'error';
 		}
-		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
-		self::subscribe( $email );
-		return 'ok';
+		return self::subscribe( $email ) ? 'ok' : 'error';
+	}
+
+	/**
+	 * Count something that may happen only so many times an hour. With a lasting object cache (Redis) the counting is done
+	 * there in one step, so requests that come together are all counted.
+	 *
+	 * @param string $key   What is counted.
+	 * @param int    $limit How many times an hour.
+	 * @return int Which time it is, 0 when it is one too many.
+	 */
+	private static function turn( string $key, int $limit ): int {
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_add( $key, 0, 'keka', HOUR_IN_SECONDS );
+			$n = wp_cache_incr( $key, 1, 'keka' );
+			if ( is_int( $n ) ) {
+				return $n <= $limit ? $n : 0;
+			}
+		}
+		$now  = time();
+		$seen = get_transient( $key );
+		$n    = is_array( $seen ) ? (int) ( $seen['n'] ?? 0 ) : 0;
+		$till = $n ? (int) ( $seen['till'] ?? 0 ) : $now + HOUR_IN_SECONDS;
+		if ( $n >= $limit ) {
+			return 0;
+		}
+		set_transient(
+			$key,
+			array(
+				'n'    => $n + 1,
+				'till' => $till,
+			),
+			max( 1, $till - $now )
+		);
+		return $n + 1;
 	}
 
 	/**
@@ -83,9 +113,9 @@ final class Newsletter {
 		$known['keka-newsletter'] = array(
 			'exporter_friendly_name' => __( 'KEKA newsletter', 'keka-core' ),
 			'callback'               => static function ( string $email ): array {
-				$all  = (array) get_option( 'keka_subscribers', array() );
-				$data = array();
-				if ( isset( $all[ $email ] ) ) {
+				$since = Subscribers::since( $email );
+				$data  = array();
+				if ( '' !== $since ) {
 					$data[] = array(
 						'group_id'    => 'keka-newsletter',
 						'group_label' => __( 'Newsletter', 'keka-core' ),
@@ -97,7 +127,7 @@ final class Newsletter {
 							),
 							array(
 								'name'  => __( 'Signed up', 'keka-core' ),
-								'value' => (string) $all[ $email ],
+								'value' => $since,
 							),
 						),
 					);
@@ -121,14 +151,8 @@ final class Newsletter {
 		$known['keka-newsletter'] = array(
 			'eraser_friendly_name' => __( 'KEKA newsletter', 'keka-core' ),
 			'callback'             => static function ( string $email ): array {
-				$all   = (array) get_option( 'keka_subscribers', array() );
-				$there = isset( $all[ $email ] );
-				if ( $there ) {
-					unset( $all[ $email ] );
-					update_option( 'keka_subscribers', $all, false );
-				}
 				return array(
-					'items_removed'  => $there,
+					'items_removed'  => Subscribers::remove( $email ),
 					'items_retained' => false,
 					'messages'       => array(),
 					'done'           => true,
@@ -152,6 +176,13 @@ final class Newsletter {
 		} catch ( \Throwable $e ) {
 			return null;
 		}
+	}
+
+	/**
+	 * People who sign up go to a list of MailPoet.
+	 */
+	public static function to_mailpoet(): bool {
+		return 0 < (int) Settings::get( 'mailpoet_list', 0 ) && null !== self::mailpoet();
 	}
 
 	/**
@@ -236,16 +267,30 @@ final class Newsletter {
 				}
 			}
 		}
-		$all = (array) get_option( 'keka_subscribers', array() );
-		if ( ! isset( $all[ $email ] ) ) {
-			$all[ $email ] = gmdate( 'c' );
-			update_option( 'keka_subscribers', $all, false );
-			wp_mail(
-				(string) get_option( 'admin_email' ),
-				'KEKA newsletter: ' . $email,
-				sprintf( "A new sign-up for the KEKA newsletter:\n\n%s\n\nAll sign-ups are listed under KEKA → Setup.", $email )
-			);
+		$new = Subscribers::add( $email );
+		if ( $new ) {
+			self::tell( $email );
 		}
-		return true;
+		return null !== $new;
+	}
+
+	/** Letters about sign-ups an hour: a robot with many addresses must not fill the owner's mailbox. */
+	private const LETTERS = 30;
+
+	/**
+	 * Tell the owner about a new address.
+	 *
+	 * @param string $email Address.
+	 */
+	private static function tell( string $email ): void {
+		$n = self::turn( 'keka_sub_letters', self::LETTERS );
+		if ( ! $n ) {
+			return;
+		}
+		$text = sprintf( "A new sign-up for the KEKA newsletter:\n\n%s\n\nAll sign-ups are listed under KEKA → Setup.", $email );
+		if ( self::LETTERS === $n ) {
+			$text .= "\n\n" . sprintf( 'This is letter %d within an hour. The next sign-ups of this hour come without a letter; they are on the list.', $n );
+		}
+		wp_mail( (string) get_option( 'admin_email' ), 'KEKA newsletter: ' . $email, $text );
 	}
 }

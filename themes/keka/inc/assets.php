@@ -44,6 +44,7 @@ function keka_preload_still(): void {
 	$desktop = (int) keka_setting( 'poster_desktop', 0 );
 	$mobile  = (int) keka_setting( 'poster_mobile', 0 );
 	$mobile  = $mobile && (int) keka_setting( 'film_mobile', 0 ) ? $mobile : $desktop;
+	keka_prime( array( $desktop, $mobile ) );
 	foreach ( array(
 		array( $desktop, KEKA_SCREENS['lying'] ),
 		array( $mobile, KEKA_SCREENS['upright'] ),

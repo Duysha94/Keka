@@ -19,6 +19,10 @@ final class Content {
 	public const COLLECTION = 'keka_collection';
 	public const LOOK       = 'keka_look';
 
+	/** What the pages show at most: the flight through the collections and the line-up of the home page. */
+	public const COLLECTIONS = 100;
+	public const LOOKS       = 24;
+
 	/**
 	 * Hooks.
 	 */
@@ -269,12 +273,19 @@ final class Content {
 	 * Photographs of a collection: its gallery, else its featured image.
 	 *
 	 * @param int $collection_id Collection ID.
+	 * @param int $most          Only so many from the start, 0 for all. The others are not read: a show has hundreds.
 	 * @return int[]
 	 */
-	public static function gallery( int $collection_id ): array {
-		$ids = self::sanitize_ids( get_post_meta( $collection_id, 'keka_gallery', true ) );
-		self::prime( $ids );
-		$ids = array_values( array_filter( $ids, static fn( int $id ): bool => 'attachment' === get_post_type( $id ) ) );
+	public static function gallery( int $collection_id, int $most = 0 ): array {
+		$all = self::sanitize_ids( get_post_meta( $collection_id, 'keka_gallery', true ) );
+		$ids = array();
+		foreach ( array_chunk( $all, 0 < $most ? $most : max( 1, count( $all ) ) ) as $part ) {
+			self::prime( $part );
+			array_push( $ids, ...array_filter( $part, static fn( int $id ): bool => 'attachment' === get_post_type( $id ) ) );
+			if ( 0 < $most && count( $ids ) >= $most ) {
+				return array_slice( $ids, 0, $most );
+			}
+		}
 		if ( ! $ids && has_post_thumbnail( $collection_id ) ) {
 			$ids = array( (int) get_post_thumbnail_id( $collection_id ) );
 		}
@@ -298,15 +309,17 @@ final class Content {
 	 * Collections in their set order (menu order, then newest first).
 	 *
 	 * @param bool $locked Those behind a password too (for the lists in the admin).
+	 * @param int  $photos So many photographs of each will be asked for next: they are read together.
+	 * @param int  $most   How many collections.
 	 * @return \WP_Post[]
 	 */
-	public static function collections( bool $locked = false ): array {
-		return get_posts(
+	public static function collections( bool $locked = false, int $photos = 0, int $most = self::COLLECTIONS ): array {
+		$found = get_posts(
 			array(
 				'post_type'      => self::COLLECTION,
 				'post_status'    => 'publish',
 				'has_password'   => $locked ? null : false,
-				'posts_per_page' => 100,
+				'posts_per_page' => $most,
 				'orderby'        => array(
 					'menu_order' => 'ASC',
 					'date'       => 'DESC',
@@ -314,6 +327,10 @@ final class Content {
 				),
 			)
 		);
+		if ( 0 < $photos ) {
+			self::prime( array_merge( ...array_map( static fn( \WP_Post $c ): array => array_slice( self::sanitize_ids( get_post_meta( $c->ID, 'keka_gallery', true ) ), 0, $photos ), $found ) ) );
+		}
+		return $found;
 	}
 
 	/**
@@ -327,7 +344,7 @@ final class Content {
 				'post_type'      => self::LOOK,
 				'post_status'    => 'publish',
 				'has_password'   => false,
-				'posts_per_page' => 24,
+				'posts_per_page' => self::LOOKS,
 				'orderby'        => array(
 					'menu_order' => 'ASC',
 					'date'       => 'ASC',

@@ -54,7 +54,7 @@ final class Plain {
 		}
 		$collection = is_int( $attrs['collection'] ?? null ) ? $attrs['collection'] : 0;
 		if ( $collection > 0 && '' !== $text( 'bookText' ) ) {
-			$photos = array() === ( $attrs['images'] ?? array() ) ? self::photographs( array_slice( Content::readable( $collection ) ? Content::gallery( $collection ) : array(), 0, 3 ) ) : '';
+			$photos = array() === ( $attrs['images'] ?? array() ) ? self::photographs( Content::readable( $collection ) ? Content::gallery( $collection, 3 ) : array() ) : '';
 			$out   .= $photos . self::link( (string) get_permalink( $collection ), $text( 'bookText' ) );
 		}
 		$out .= match ( $name ) {

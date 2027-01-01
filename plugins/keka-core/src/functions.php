@@ -45,10 +45,11 @@ if ( ! function_exists( 'keka_collection_photos' ) ) {
 	 * Attachment IDs of a collection's photographs, in order. None from a collection the visitor may not read.
 	 *
 	 * @param int $collection_id Collection post ID.
+	 * @param int $most          Only so many from the start, 0 for all.
 	 * @return int[]
 	 */
-	function keka_collection_photos( int $collection_id ): array {
-		return \Keka\Core\Content::readable( $collection_id ) ? \Keka\Core\Content::gallery( $collection_id ) : array();
+	function keka_collection_photos( int $collection_id, int $most = 0 ): array {
+		return \Keka\Core\Content::readable( $collection_id ) ? \Keka\Core\Content::gallery( $collection_id, $most ) : array();
 	}
 }
 

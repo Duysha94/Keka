@@ -1,0 +1,328 @@
+<?php
+/**
+ * Tools → Site Health knows KEKA: what is installed, where it is kept, what was last done, and what needs a look. Everything
+ * is asked only when the screen is opened (and once a week by WordPress itself). No keys, no addresses of people.
+ *
+ * @package Keka\Core
+ */
+
+declare( strict_types=1 );
+
+namespace Keka\Core\Admin;
+
+use Keka\Core\Cache\Engine;
+use Keka\Core\Content;
+use Keka\Core\Newsletter;
+use Keka\Core\Redirects;
+use Keka\Core\Shop;
+use Keka\Core\Subscribers;
+use Keka\Core\Woo;
+use const Keka\Core\VERSION;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The KEKA part of Site Health.
+ *
+ * @phpstan-type Result array{label: string, status: 'good'|'recommended'|'critical', badge: array{label: string, color: string}, description: string, actions: string, test: string}
+ */
+final class Health {
+
+	/** PHP this version was tried on, from and to. */
+	private const PHP = array( '8.4', '8.6' );
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_filter( 'debug_information', array( self::class, 'information' ) );
+		add_filter( 'site_status_tests', array( self::class, 'tests' ) );
+	}
+
+	/**
+	 * The theme's version, '' when another theme is on.
+	 */
+	private static function theme(): string {
+		return 'keka' === get_template() ? (string) wp_get_theme( 'keka' )->get( 'Version' ) : '';
+	}
+
+	/**
+	 * The page cache of the site, by its plugin.
+	 */
+	private static function page_cache(): string {
+		return match ( true ) {
+			defined( 'W3TC' ) => 'W3 Total Cache',
+			defined( 'WP_ROCKET_VERSION' ) => 'WP Rocket',
+			defined( 'LSCWP_V' ) => 'LiteSpeed Cache',
+			defined( 'WPCACHEHOME' ) => 'WP Super Cache',
+			default => defined( 'WP_CACHE' ) && WP_CACHE ? __( 'another plugin', 'keka-core' ) : __( 'none', 'keka-core' ),
+		};
+	}
+
+	/**
+	 * Memory of PHP for compiled files, in per cent taken; null when the server does not tell.
+	 *
+	 * @return array{taken: int, full: bool}|null
+	 */
+	private static function opcache(): ?array {
+		$state = function_exists( 'opcache_get_status' ) ? @opcache_get_status( false ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a host may forbid the question, with a warning.
+		if ( ! is_array( $state ) || ! isset( $state['memory_usage'] ) ) {
+			return null;
+		}
+		// "Used" comes out below zero on large caches; what is free is always right.
+		$all = (int) ini_get( 'opcache.memory_consumption' ) * MB_IN_BYTES;
+		return array(
+			'taken' => $all ? max( 0, (int) round( 100 - 100 * $state['memory_usage']['free_memory'] / $all ) ) : 0,
+			'full'  => (bool) $state['cache_full'],
+		);
+	}
+
+	/**
+	 * The last clearing of the cache, in words.
+	 */
+	private static function cleared(): string {
+		$last = (array) get_option( Engine::STATE, array() );
+		if ( ! isset( $last['time'] ) || ! is_numeric( $last['time'] ) ) {
+			return __( 'not yet', 'keka-core' );
+		}
+		$count = is_numeric( $last['count'] ?? null ) ? (int) $last['count'] : 0;
+		/* translators: %d: number of addresses */
+		$what  = ! empty( $last['all'] ) ? __( 'the whole site', 'keka-core' ) : sprintf( _n( '%d address', '%d addresses', $count, 'keka-core' ), $count );
+		$error = is_scalar( $last['error'] ?? null ) ? (string) $last['error'] : '';
+		return wp_date( 'Y-m-d H:i', (int) $last['time'] ) . ', ' . $what . ', ' . ( ! empty( $last['edge'] ) ? 'Cloudflare' : __( 'without Cloudflare', 'keka-core' ) ) . ( '' !== $error ? ', ' . $error : '' );
+	}
+
+	/**
+	 * Files WooCommerce keeps about fatal errors of the last 30 days.
+	 */
+	private static function fatal(): int {
+		$dir = defined( 'WC_LOG_DIR' ) ? (string) constant( 'WC_LOG_DIR' ) : '';
+		$all = '' !== $dir ? glob( trailingslashit( $dir ) . 'fatal-errors-*.log' ) : array();
+		return count( array_filter( $all ? $all : array(), static fn( string $f ): bool => (int) filemtime( $f ) > time() - 30 * DAY_IN_SECONDS ) );
+	}
+
+	/**
+	 * Published posts of a type.
+	 *
+	 * @param string $type Post type.
+	 */
+	private static function published( string $type ): int {
+		return post_type_exists( $type ) ? (int) ( wp_count_posts( $type )->publish ?? 0 ) : 0;
+	}
+
+	/**
+	 * Tools → Site Health → Info → KEKA.
+	 *
+	 * @param array<string, array<string, mixed>> $info Sections.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function information( array $info ): array {
+		$theme  = self::theme();
+		$woo    = class_exists( 'WooCommerce' ) ? Woo::versions() : null;
+		$op     = self::opcache();
+		$next   = wp_next_scheduled( Engine::AGAIN );
+		$old    = (array) get_option( Redirects::OPTION, array() );
+		$rows   = class_exists( 'WooCommerce' ) ? array_count_values( array_column( Ready::rows(), 'state' ) ) : array();
+		$images = (array) wp_count_attachments( 'image' );
+		unset( $images['trash'] );
+		$fields = array(
+			'theme'       => array( __( 'KEKA theme', 'keka-core' ), '' !== $theme ? $theme : __( 'not active', 'keka-core' ) ),
+			'core'        => array( __( 'KEKA Core', 'keka-core' ), VERSION ),
+			/* translators: 1: version of PHP, 2 and 3: the versions it was tried on */
+			'php'         => array( 'PHP', sprintf( __( '%1$s (tried on %2$s to %3$s)', 'keka-core' ), PHP_VERSION, ...self::PHP ) ),
+			/* translators: 1: installed version, 2: version tried */
+			'woocommerce' => array( 'WooCommerce', $woo ? sprintf( __( '%1$s (tried with %2$s)', 'keka-core' ), $woo['now'], $woo['tried'] ) : __( 'not active', 'keka-core' ) ),
+			'seo'         => array( 'Yoast SEO', defined( 'WPSEO_VERSION' ) ? (string) WPSEO_VERSION : __( 'not active', 'keka-core' ) ),
+			'objects'     => array( __( 'Object cache (Redis)', 'keka-core' ), wp_using_ext_object_cache() ? __( 'on', 'keka-core' ) : __( 'off', 'keka-core' ) ),
+			'pages'       => array( __( 'Page cache', 'keka-core' ), self::page_cache() ),
+			'cleared'     => array( __( 'Cache last cleared by KEKA', 'keka-core' ), self::cleared() ),
+			'again'       => array( __( 'Clearing is asked again', 'keka-core' ), $next ? (string) wp_date( 'Y-m-d H:i', $next ) : __( 'not needed', 'keka-core' ) ),
+			/* translators: %d: per cent */
+			'opcache'     => array( 'OPcache', $op ? sprintf( __( '%d%% of its memory is taken', 'keka-core' ), $op['taken'] ) : __( 'the server does not tell', 'keka-core' ) ),
+			'content'     => array(
+				__( 'Content', 'keka-core' ),
+				/* translators: 1: collections, 2: looks, 3: stories, 4: pieces, 5: photographs */
+				sprintf( __( '%1$d collections, %2$d looks, %3$d stories, %4$d pieces, %5$d photographs', 'keka-core' ), self::published( Content::COLLECTION ), self::published( Content::LOOK ), self::published( 'post' ), self::published( 'product' ), array_sum( array_map( 'intval', $images ) ) ),
+			),
+			'shop'        => array( __( 'Shop', 'keka-core' ), ! $woo ? __( 'not active', 'keka-core' ) : ( Shop::open() ? __( 'open', 'keka-core' ) : __( 'closed: visitors see Coming soon', 'keka-core' ) ) ),
+			/* translators: 1: things to finish, 2: things to check, 3: things that are ready */
+			'ready'       => array( __( 'Before opening', 'keka-core' ), sprintf( __( '%1$d to finish, %2$d to check, %3$d ready', 'keka-core' ), $rows['todo'] ?? 0, $rows['check'] ?? 0, $rows['ok'] ?? 0 ) ),
+			'newsletter'  => array( __( 'Newsletter', 'keka-core' ), ( Newsletter::to_mailpoet() ? __( 'a MailPoet list', 'keka-core' ) . ', ' : '' ) . sprintf( /* translators: %d: how many */ _n( '%d address kept by the site', '%d addresses kept by the site', Subscribers::count(), 'keka-core' ), Subscribers::count() ) ),
+			'redirects'   => array( __( 'Old addresses led to new ones', 'keka-core' ), (string) count( $old ) ),
+			'updates'     => array( __( 'Changes made by updates', 'keka-core' ), implode( ', ', array_filter( (array) get_option( 'keka_fixes', array() ), 'is_string' ) ) ),
+			'fatal'       => array( __( 'Fatal errors in the last 30 days (WooCommerce’s log)', 'keka-core' ), (string) self::fatal() ),
+		);
+
+		$info['keka'] = array(
+			'label'  => 'KEKA',
+			'fields' => array_map(
+				static fn( array $f ): array => array(
+					'label' => $f[0],
+					'value' => '' !== $f[1] ? $f[1] : '—',
+				),
+				$fields
+			),
+		);
+		return $info;
+	}
+
+	/**
+	 * Tools → Site Health → Status: what of KEKA needs a look.
+	 *
+	 * @param array<string, array<string, mixed>> $tests Tests.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function tests( array $tests ): array {
+		foreach ( array( 'versions', 'cache', 'content', 'newsletter', 'memory', 'shop' ) as $name ) {
+			$tests['direct'][ 'keka_' . $name ] = array(
+				'label' => 'KEKA',
+				'test'  => array( self::class, $name ),
+			);
+		}
+		return $tests;
+	}
+
+	/**
+	 * One answer.
+	 *
+	 * @param string   $test   Name of the test.
+	 * @param string   $good   Its heading when all is well.
+	 * @param string[] $wrong  What is not, '' dropped.
+	 * @param string   $link   Where it is changed.
+	 * @param string   $words  Words of the link.
+	 * @param string   $detail A word on what was looked at.
+	 * @return Result
+	 */
+	private static function result( string $test, string $good, array $wrong, string $link = '', string $words = '', string $detail = '' ): array {
+		$wrong = array_values( array_filter( $wrong ) );
+		return array(
+			'label'       => 'KEKA: ' . ( $wrong ? $wrong[0] : $good ),
+			'status'      => $wrong ? 'recommended' : 'good',
+			'badge'       => array(
+				'label' => 'KEKA',
+				'color' => 'gray',
+			),
+			'description' => '<p>' . implode( '</p><p>', array_map( 'esc_html', array_filter( array( ...array_slice( $wrong, 1 ), $detail ) ) ) ) . '</p>',
+			'actions'     => $wrong && '' !== $link ? sprintf( '<p><a href="%s">%s</a></p>', esc_url( $link ), esc_html( $words ) ) : '',
+			'test'        => 'keka_' . $test,
+		);
+	}
+
+	/**
+	 * The theme and the plugin belong to each other, and to this PHP.
+	 *
+	 * @return Result
+	 */
+	public static function versions(): array {
+		$php   = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+		$theme = self::theme();
+		$pair  = '' === $theme ? '' : get_file_data( get_template_directory() . '/style.css', array( 'core' => 'KEKA Core' ) )['core'];
+		return self::result(
+			'versions',
+			__( 'the theme and the plugin fit together', 'keka-core' ),
+			array(
+				'' === $theme ? __( 'the plugin works without its theme: pages show in a plain form', 'keka-core' ) : '',
+				/* translators: 1: version of the plugin, 2: version the theme was made with */
+				'' !== $theme && '' !== $pair && version_compare( VERSION, $pair, '<' ) ? sprintf( __( 'the plugin %1$s is older than the theme expects (%2$s): update KEKA Core', 'keka-core' ), VERSION, $pair ) : '',
+				/* translators: 1: version of PHP, 2: the newest it was tried on */
+				version_compare( $php, self::PHP[1], '>' ) ? sprintf( __( 'PHP %1$s is newer than the newest KEKA was tried on (%2$s)', 'keka-core' ), $php, self::PHP[1] ) : '',
+			),
+			admin_url( 'plugins.php' ),
+			__( 'Plugins', 'keka-core' )
+		);
+	}
+
+	/**
+	 * A change reached the caches.
+	 *
+	 * @return Result
+	 */
+	public static function cache(): array {
+		$last  = (array) get_option( Engine::STATE, array() );
+		$error = is_scalar( $last['error'] ?? null ) ? (string) $last['error'] : '';
+		return self::result(
+			'cache',
+			__( 'the last change reached the caches', 'keka-core' ),
+			array( '' !== $error ? __( 'Cloudflare did not take the last clearing', 'keka-core' ) : '', $error ),
+			admin_url( 'admin.php?page=keka-settings' ),
+			__( 'KEKA → Settings', 'keka-core' ),
+			self::cleared()
+		);
+	}
+
+	/**
+	 * Nothing published is left out of the pages that show it.
+	 *
+	 * @return Result
+	 */
+	public static function content(): array {
+		$looks = self::published( Content::LOOK );
+		$colls = self::published( Content::COLLECTION );
+		return self::result(
+			'content',
+			__( 'every collection and every look has its place', 'keka-core' ),
+			array(
+				/* translators: 1: how many looks are published, 2: how many are shown */
+				$looks > Content::LOOKS ? sprintf( __( '%1$d looks are published, the line-up shows the first %2$d', 'keka-core' ), $looks, Content::LOOKS ) : '',
+				/* translators: 1: how many collections are published, 2: how many are shown */
+				$colls > Content::COLLECTIONS ? sprintf( __( '%1$d collections are published, the Collections page shows the first %2$d', 'keka-core' ), $colls, Content::COLLECTIONS ) : '',
+			),
+			admin_url( 'edit.php?post_type=' . ( $looks > Content::LOOKS ? Content::LOOK : Content::COLLECTION ) ),
+			__( 'Open the list', 'keka-core' )
+		);
+	}
+
+	/**
+	 * The list of the newsletter can be written to, and nothing waits outside it.
+	 *
+	 * @return Result
+	 */
+	public static function newsletter(): array {
+		$ready = Subscribers::ready();
+		$old   = get_option( Subscribers::OLD );
+		return self::result(
+			'newsletter',
+			__( 'the list of the newsletter is in order', 'keka-core' ),
+			array(
+				$ready ? '' : __( 'the table of the newsletter could not be made: sign-ups are refused', 'keka-core' ),
+				/* translators: %d: how many addresses */
+				is_array( $old ) && $old ? sprintf( __( '%d addresses of the old list could not be moved; they are kept where they were', 'keka-core' ), count( $old ) ) : '',
+			)
+		);
+	}
+
+	/**
+	 * PHP has room for the compiled files of the site. Without it every page is compiled anew and takes several times longer.
+	 *
+	 * @return Result
+	 */
+	public static function memory(): array {
+		$op = self::opcache();
+		return self::result(
+			'memory',
+			__( 'PHP has room for the site', 'keka-core' ),
+			array( $op && ( $op['full'] || 95 < $op['taken'] ) ? __( 'the memory of OPcache is full: pages are slower than they could be', 'keka-core' ) : '', $op && ( $op['full'] || 95 < $op['taken'] ) ? __( 'Ask the hosting to raise opcache.memory_consumption to 256 MB or more and opcache.max_accelerated_files to 20000.', 'keka-core' ) : '' ),
+			'',
+			'',
+			/* translators: %d: per cent */
+			$op ? sprintf( __( '%d%% of its memory is taken', 'keka-core' ), $op['taken'] ) : __( 'The server does not tell how full OPcache is.', 'keka-core' )
+		);
+	}
+
+	/**
+	 * An open shop has everything it needs.
+	 *
+	 * @return Result
+	 */
+	public static function shop(): array {
+		$open = class_exists( 'WooCommerce' ) && Shop::open();
+		$todo = $open ? array_values( array_column( array_filter( Ready::rows(), static fn( array $r ): bool => 'todo' === $r['state'] ), 'text' ) ) : array();
+		return self::result(
+			'shop',
+			$open ? __( 'the open shop has everything it needs', 'keka-core' ) : __( 'the shop is closed for visitors', 'keka-core' ),
+			$todo ? array( __( 'the shop is open, but not everything is ready', 'keka-core' ), ...$todo ) : array(),
+			admin_url( 'admin.php?page=keka-settings' ),
+			__( 'KEKA → Settings', 'keka-core' )
+		);
+	}
+}

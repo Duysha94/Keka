@@ -12,6 +12,7 @@ namespace Keka\Core\Setup;
 use Keka\Core\Content;
 use Keka\Core\Images;
 use Keka\Core\Settings;
+use Keka\Core\Subscribers;
 use const Keka\Core\VERSION;
 
 defined( 'ABSPATH' ) || exit;
@@ -50,6 +51,8 @@ final class Upgrade {
 		if ( VERSION === get_option( 'keka_core_version' ) || ! current_user_can( 'manage_options' ) || wp_doing_ajax() ) {
 			return;
 		}
+		// Asked on every change of version, not once: after a step back to an earlier version its list is taken over again.
+		Subscribers::ready();
 		$done  = (array) get_option( self::DONE, array() );
 		$notes = array();
 		$left  = false;

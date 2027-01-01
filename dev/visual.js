@@ -44,7 +44,8 @@ const dump = wanted => {
       res.push({ at, name: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), rect, text: same(own), s: want ? s : hash(s.join('|')) });
     }
     // Scripts are no part of the picture, and the regions scripts add for screen readers stand at the end in any order.
-    [...el.children].filter(c => !SKIP.has(c.tagName.toUpperCase())).forEach((c, i) => walk(c, at + '/' + (el === document.body && /\b(voice|a11y-speak-\w+|live_region)\b/.test(c.className) ? c.className + c.id : i)));
+    const spoken = c => el === document.body && /(^|\s)voice(\s|$)|a11y-speak-|live_region/.test(c.className); let i = 0;
+    for (const c of el.children) if (!SKIP.has(c.tagName.toUpperCase())) walk(c, at + '/' + (spoken(c) ? c.className + c.id : i++));
   };
   walk(document.body, '');
   return res;
@@ -186,7 +187,9 @@ async function draw(browser, base, state, scene, screen) {
     // The bar of WordPress with the buttons of a dozen plugins takes two lines on a tablet and lies over the header.
     if (document.body && !document.body.classList.contains('wp-admin')) { const s = document.createElement('style'); s.textContent = '#wpadminbar{display:none!important}'; document.head.append(s); } }));
   const p = await ctx.newPage(), box = [], errors = [];
-  p.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 2).join(' ').replace(/localhost:\d+/g, 'host')));
+  // WebKit's words for a request of the page's own that was cut short because the page was left.
+  const left = e => /cannot load http:\/\/localhost:\d+\/.* due to access control checks/.test(e.message);
+  p.on('pageerror', e => left(e) || errors.push((e.stack || e.message).split('\n').slice(0, 2).join(' ').replace(/localhost:\d+/g, 'host')));
   try { await p.goto(base + scene.path, { waitUntil: 'load', timeout: 90000 }); await scene.run(p, box); } catch (e) { errors.push('scene: ' + e.message.split('\n')[0]); }
   return { box, errors, p, ctx };
 }
@@ -265,6 +268,7 @@ const PAGES = ['/', '/collections/', LOOKS, TRACE, '/news/', '/news/page/2/', ST
 // What is meant to differ from the approved version in the code of a page and is seen by nobody: taken out of both, and named.
 const MEANT = [
   [/^\/\?s=/, 'found stories: the right size of file, the first one fetched at once', t => t.replace(/<a class="ncard rv"[\s\S]*?<\/a>/g, card => card.replace(/ (sizes|loading|fetchpriority|decoding)="[^"]*"/g, ''))],
+  [/^\/product\//, 'structured data: the brand of a piece', t => t.replace(/,"brand":\{"@type":"Brand","name":"[^"]*"\}/g, '')],
 ];
 async function html(browser) {
   const [sa, sb] = await Promise.all([signIn(browser, A), signIn(browser, B)]);

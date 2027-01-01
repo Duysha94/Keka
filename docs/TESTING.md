@@ -45,9 +45,12 @@ export WP_DIR=.wp-ci WP_URL=http://localhost:8080
 dev/wp eval-file dev/checks.php         # функции
 dev/wp eval-file dev/woo.php            # WooCommerce
 dev/wp eval-file dev/cache.php          # кеш: что должно обновиться
+dev/wp eval-file dev/data.php           # подписчики, коллекции, поиск вещей, диагностика
+dev/parallel.sh                         # одновременные подписки (нужна MariaDB)
 node dev/e2e.js && node dev/e2e-details.js
 dev/quiet.sh                            # журнал ошибок
 dev/wp eval-file dev/photos.php list.csv # фото без средней копии, только чтение
+dev/wp eval-file dev/scale.php 100000     # наполнить одноразовый стенд; не для сайта с содержанием
 
 DB_HOST=localhost DB_USER=… DB_PASS=… dev/twins.sh   # базы keka_a и keka_b
 HTML=1 node dev/visual.js

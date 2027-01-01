@@ -34,12 +34,14 @@ final class Plugin {
 		Redirects::register();
 		Images::register();
 		Newsletter::register();
+		Seo::register();
 		Cache\Engine::create()->register();
 		Cache\Priced::register();
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();
 			Admin\Texts::register();
+			Admin\Health::register();
 			Setup\Upgrade::register();
 		}
 		Setup\Rest::register();

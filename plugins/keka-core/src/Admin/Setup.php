@@ -12,6 +12,7 @@ namespace Keka\Core\Admin;
 
 use Keka\Core\Setup\Importer;
 use Keka\Core\Setup\Site;
+use Keka\Core\Subscribers;
 use function Keka\Core\url;
 use const Keka\Core\VERSION;
 
@@ -24,12 +25,38 @@ final class Setup {
 
 	public const PAGE = 'keka';
 
+	/** So many addresses of the newsletter stand on the screen; a longer list is downloaded. */
+	private const SHOWN = 1000;
+
 	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		add_action( 'admin_post_keka_restore', array( self::class, 'restore' ) );
+		add_action( 'admin_post_keka_subscribers', array( self::class, 'subscribers' ) );
+	}
+
+	/**
+	 * The whole list of the newsletter as a text file, an address on each line.
+	 */
+	public static function subscribers(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'keka-core' ), 403 );
+		}
+		check_admin_referer( 'keka_subscribers' );
+		nocache_headers();
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Disposition: attachment; filename="keka-newsletter.txt"' );
+		$last = 0;
+		do {
+			$part = Subscribers::part( $last );
+			foreach ( $part as $last => $email ) {
+				echo $email . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a plain text file, not a page.
+			}
+		} while ( $part );
+		exit;
 	}
 
 	/**
@@ -110,11 +137,19 @@ final class Setup {
 				</form>
 			<?php endif; ?>
 
-			<?php $subs = (array) get_option( 'keka_subscribers', array() ); ?>
+			<?php $subs = Subscribers::part( 0, self::SHOWN + 1 ); ?>
 			<?php if ( $subs ) : ?>
 				<h2><?php esc_html_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?></h2>
 				<p class="description"><?php esc_html_e( 'Addresses left through the site\'s field while no MailPoet list is chosen in KEKA → Settings.', 'keka-core' ); ?></p>
-				<textarea class="large-text code" rows="6" readonly aria-label="<?php esc_attr_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?>"><?php echo esc_textarea( implode( "\n", array_keys( $subs ) ) ); ?></textarea>
+				<textarea class="large-text code" rows="6" readonly aria-label="<?php esc_attr_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?>"><?php echo esc_textarea( implode( "\n", array_slice( $subs, 0, self::SHOWN ) ) ); ?></textarea>
+				<?php if ( count( $subs ) > self::SHOWN ) : ?>
+					<p>
+					<?php
+					/* translators: 1: how many addresses are shown, 2: how many there are */
+					echo esc_html( sprintf( __( 'The first %1$s of %2$s addresses.', 'keka-core' ), number_format_i18n( self::SHOWN ), number_format_i18n( Subscribers::count() ) ) );
+					?>
+					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=keka_subscribers' ), 'keka_subscribers' ) ); ?>"><?php esc_html_e( 'Download the whole list', 'keka-core' ); ?></a></p>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php
