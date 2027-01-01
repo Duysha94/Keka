@@ -14,11 +14,11 @@ defined( 'ABSPATH' ) || exit;
  */
 function keka_assets(): void {
 	$uri = get_template_directory_uri();
-	// The compressed files are made by "npm run build"; SCRIPT_DEBUG shows the readable ones.
-	$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
-	wp_enqueue_style( 'keka', $uri . '/assets/css/site' . $min . '.css', array(), KEKA_THEME_VERSION );
+	// Made from src/css by "npm run build"; SCRIPT_DEBUG shows the readable ones of "npm run dev" when they are there.
+	$dir = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && is_readable( get_template_directory() . '/assets/css/dev/site.css' ) ? '/assets/css/dev/' : '/assets/css/';
+	wp_enqueue_style( 'keka', $uri . $dir . 'site.css', array(), KEKA_THEME_VERSION );
 	if ( function_exists( 'is_woocommerce' ) && ( is_cart() || is_checkout() || is_account_page() || is_product() ) && keka_shop_on() ) {
-		wp_enqueue_style( 'keka-shop', $uri . '/assets/css/shop' . $min . '.css', array( 'keka' ), KEKA_THEME_VERSION );
+		wp_enqueue_style( 'keka-shop', $uri . $dir . 'shop.css', array( 'keka' ), KEKA_THEME_VERSION );
 	}
 }
 add_action( 'wp_enqueue_scripts', 'keka_assets' );
@@ -45,8 +45,8 @@ function keka_preload_still(): void {
 	$mobile  = (int) keka_setting( 'poster_mobile', 0 );
 	$mobile  = $mobile && (int) keka_setting( 'film_mobile', 0 ) ? $mobile : $desktop;
 	foreach ( array(
-		array( $desktop, '(min-aspect-ratio: 20/21)' ),
-		array( $mobile, '(max-aspect-ratio: 20/21)' ),
+		array( $desktop, KEKA_SCREENS['lying'] ),
+		array( $mobile, KEKA_SCREENS['upright'] ),
 	) as [ $id, $media ] ) {
 		$url = $id ? wp_get_attachment_url( $id ) : '';
 		if ( $url ) {
@@ -68,7 +68,7 @@ add_action(
 			return;
 		}
 		$uri = get_template_directory_uri();
-		wp_enqueue_style( 'keka-page', $uri . '/assets/css/site.min.css', array(), KEKA_THEME_VERSION );
+		wp_enqueue_style( 'keka-page', $uri . '/assets/css/site.css', array(), KEKA_THEME_VERSION );
 		wp_enqueue_style( 'keka-page-editor', $uri . '/assets/css/editor.css', array( 'keka-page' ), KEKA_THEME_VERSION );
 	}
 );

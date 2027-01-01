@@ -1,0 +1,28 @@
+/* a form beside its words */
+.formsec-in { display: grid; gap: 48px; padding: 0 var(--gr) 0 var(--gl); }
+@media (--from-desk) { .formsec-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 7vw, 130px); } }
+.formsec-txt { display: grid; gap: 22px; align-content: start; max-width: 460px; }
+.formsec-txt .body p { margin: 0 0 12px; color: var(--soft); }
+.formsec .note { margin: 0; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 12px; }
+
+/* Contact Form 7 (and other form plugins) in the house manner */
+.wpcf7 form, .keka-contact-form { display: grid; gap: 28px; }
+.wpcf7 form > p { margin: 0; }
+.keka-contact-form__row { display: grid; gap: 28px; }
+@media (--from-phone) { .keka-contact-form__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.wpcf7 label, .keka-contact-form label { display: block; margin-bottom: 8px; color: var(--grey); font: 500 10px/1.5 var(--font); letter-spacing: .16em; text-transform: uppercase; }
+.wpcf7 :is(input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], select, textarea) { width: 100%; min-height: 46px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); font: 400 15px/1.5 var(--font); -webkit-appearance: none; appearance: none; }
+.wpcf7 select { padding-right: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111'/%3E%3C/svg%3E") no-repeat right 4px center; cursor: pointer; }
+.wpcf7 textarea { min-height: 140px; resize: vertical; }
+.wpcf7 :is(input, select, textarea):focus-visible { outline: none; border-bottom-width: 2px; }
+.wpcf7 ::placeholder { color: var(--grey); opacity: 1; }
+.wpcf7 .wpcf7-list-item { margin: 0; }
+.wpcf7-acceptance label, .wpcf7-checkbox label, .wpcf7-radio label { display: flex; align-items: flex-start; gap: 12px; margin: 0; color: var(--soft); font: 400 12px/1.65 var(--font); letter-spacing: .01em; text-transform: none; }
+.wpcf7-acceptance input, .wpcf7-checkbox input, .wpcf7-radio input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--ink); }
+.wpcf7 a { text-decoration: underline; text-underline-offset: 3px; }
+.wpcf7 .wpcf7-submit, .wpcf7 button[type="submit"] { min-height: 48px; padding: 0 30px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: var(--label); letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: background var(--easy), color var(--easy); }
+.wpcf7 .wpcf7-submit:hover, .wpcf7 button[type="submit"]:hover { background: transparent; color: var(--ink); }
+.keka-contact-form__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }
+.wpcf7-not-valid-tip { margin-top: 6px; color: var(--alert); font-size: 12px; }
+.wpcf7 form .wpcf7-response-output { margin: 0; padding: 12px 14px; border: 1px solid var(--rule); font-size: 13px; }
+.wpcf7 form.invalid .wpcf7-response-output, .wpcf7 form.failed .wpcf7-response-output { border-color: var(--alert); }

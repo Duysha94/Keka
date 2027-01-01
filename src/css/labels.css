@@ -1,0 +1,7 @@
+/* ================================================================= SMALL LABELS ON A PHONE: 11 px, the smallest there is */
+@media (--below-desk) {
+  .t-xs { font-size: 11px; letter-spacing: .14em; }
+  .sec-row button, .acc summary, .arch-list a, .piece-name, .piece-add, .piece-sizes button, .look-nav button, .pcard-add, .pcard-sizes button, .film-btn, .film.small .film-btn,
+  .wpcf7 label, .keka-contact-form label { font-size: 11px; letter-spacing: .12em; }
+  .pcard-soon { font-size: 11px !important; letter-spacing: .12em; }
+}

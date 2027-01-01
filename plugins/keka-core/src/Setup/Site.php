@@ -11,6 +11,7 @@ namespace Keka\Core\Setup;
 
 use Keka\Core\Cache\Engine;
 use Keka\Core\Content;
+use Keka\Core\Design;
 use Keka\Core\Images;
 use Keka\Core\Newsletter;
 use Keka\Core\Settings;
@@ -90,11 +91,11 @@ final class Site {
 		// WooCommerce letters in black and white (the KEKA theme draws them; these are its settings).
 		if ( class_exists( 'WooCommerce' ) && false === get_option( 'keka_old_wc_email' ) ) {
 			$colours = array(
-				'woocommerce_email_base_color'            => '#111111',
-				'woocommerce_email_background_color'      => '#f3f3f2',
-				'woocommerce_email_body_background_color' => '#ffffff',
-				'woocommerce_email_text_color'            => '#111111',
-				'woocommerce_email_footer_text_color'     => '#6f6f6f',
+				'woocommerce_email_base_color'            => Design::INK,
+				'woocommerce_email_background_color'      => Design::WASH,
+				'woocommerce_email_body_background_color' => Design::PAPER,
+				'woocommerce_email_text_color'            => Design::INK,
+				'woocommerce_email_footer_text_color'     => Design::GREY,
 				'woocommerce_email_header_alignment'      => 'center',
 			);
 			$old     = array();

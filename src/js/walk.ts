@@ -1,12 +1,13 @@
 /* KEKA: the film of the show, and the line-up walking out of it. */
 import { $, $$, FINE, RM, clamp, each, ease, esc, from, join, json, near, need, placeOf, view } from './core';
+import { DESK } from './core/tokens';
 import { film as filmOf } from './walk/film';
 import { panel as panelOf } from './walk/panel';
 import { family, hall, type Hall } from './walk/stage';
 import type { Show } from './walk/data';
 
 each('.walk', root => {
-  const show = json<Show>('.keka-walk-data') ?? {}, looks = show.looks ?? [], N = looks.length, film = filmOf(root, show.film ?? {});
+  const show = json<Show>('.keka-walk-data', root) ?? {}, looks = show.looks ?? [], N = looks.length, film = filmOf(root, show.film ?? {});
   if (!N) return;
 
   // The scroll, in heights of the screen: the film goes back to the wall, a step for each look, the finale (after the last look
@@ -33,7 +34,7 @@ each('.walk', root => {
   };
 
   const layout = (): void => {
-    const W = stage.clientWidth, H = stage.clientHeight, phone = W < 900;
+    const W = stage.clientWidth, H = stage.clientHeight, phone = W < DESK;
     let tall = 0;
     if (phone) {
       // The panel under the models keeps one height, the tallest any look needs: the floor never moves.

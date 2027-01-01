@@ -1,5 +1,13 @@
 {
   "extends": "stylelint-config-recommended",
-  "ignoreFiles": ["**/*.min.css"],
-  "rules": { "no-descending-specificity": null }
+  "rules": {
+    "no-descending-specificity": null,
+    "import-notation": "string",
+    "color-no-hex": [
+      true,
+      {
+        "message": "Colours are named in src/design/tokens.json"
+      }
+    ]
+  }
 }

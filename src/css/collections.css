@@ -1,0 +1,27 @@
+/* ================================================================= COLLECTIONS, LOOKBOOK */
+.coll-head { display: grid; justify-items: center; gap: 12px; padding: calc(var(--hh) + 56px) var(--g) 48px; text-align: center; }
+.coll + .coll { margin-top: clamp(80px, 9vw, 140px); }
+.coll-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; padding: 18px var(--gr) 0 var(--gl); }
+.coll-cap .t-m { margin-right: 14px; }
+.lb-head { display: grid; justify-items: center; gap: 14px; padding: calc(var(--hh) + 72px) var(--g) 64px; text-align: center; }
+.lb-head h1 { margin: 0; font: 400 clamp(26px, 3vw, 44px)/1.2 var(--font); letter-spacing: .42em; margin-right: -.42em; text-transform: uppercase; }
+.lb-head p.txt { max-width: 58ch; margin: 10px 0 0; color: var(--soft); }
+/* rows of one height: each photograph takes its part of the row (--w, on a phone --p) less the gaps in it */
+.looks { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 2px; }
+.looks figure { flex: none; width: calc((100% - var(--wg) * 2px) * var(--w) - .4px); margin: 0; cursor: zoom-in; }
+@media (--below-phone) { .looks figure { width: calc((100% - var(--pg) * 2px) * var(--p) - .4px); } }
+.looks .ph { aspect-ratio: var(--ar); }
+/* the whole lookbook at one glance: the same photographs small, whole, in full rows (--o, on a phone --q) */
+.looks-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 var(--gr) 10px var(--gl); color: var(--grey); }
+.looks-view { display: flex; gap: 20px; }
+.looks-view button { min-height: 44px; padding: 0; border: 0; color: var(--grey); font: 500 11px/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 11px) / 0 1px no-repeat; transition: color var(--quick), background-size var(--draw) var(--ease); }
+.looks-view button:hover, .looks-view button[aria-pressed="true"] { color: var(--ink); }
+.looks-view button[aria-pressed="true"] { background-size: 100% 1px; }
+.looks.over { gap: 2px; }
+.looks.over figure { width: calc((100% - var(--og) * 2px) * var(--o) - .4px); }
+.looks.over figcaption { display: none; }
+@media (--below-phone) { .looks.over figure { width: calc((100% - var(--qg) * 2px) * var(--q) - .4px); } }
+.looks figcaption { padding: 12px 12px 0; }
+.lb-next { display: grid; justify-items: center; gap: 12px; margin-top: clamp(90px, 10vw, 150px); text-align: center; }
+.lb-next .t-l { transition: opacity var(--quick); }
+.lb-next:hover .t-l { opacity: .6; }

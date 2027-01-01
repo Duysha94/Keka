@@ -22,12 +22,16 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
   const weigh = (now, was, path) => {
     const n = sum(now), w = was.length ? sum(was) : null, wrong = [];
     for (const [k, v] of Object.entries(BUDGET)) if (!(k === 'seo' && path === '/shop/') && (k === k.toUpperCase() ? n[k] > v : n[k] < v)) wrong.push(`${k} ${+n[k].toFixed(3)} (budget ${v}${w ? `, approved version ${+w[k].toFixed(3)}` : ''})`);
-    // Beyond the budget already in the approved version: a debt, not a regression.
-    const debt = w ? wrong.filter(t => { const k = t.split(' ')[0]; return k === k.toUpperCase() ? n[k] <= w[k] * 1.1 + 0.001 : n[k] >= w[k]; }) : [], fresh = wrong.filter(t => !debt.includes(t));
-    if (w) {
     // The figure for a slow line is reckoned, and it jumps by half a second when the largest thing is drawn in the second frame
-    // and not in the first; the paint that was really seen has to be later too.
-    if (n.LCP > w.LCP * 1.15 + 300 && n.seen > w.seen * 1.1 + 20) fresh.push(`LCP ${Math.round(w.LCP)} → ${Math.round(n.LCP)} ms`); for (const k of ['script', 'style']) if (n[k] > w[k] * 1.02 + 200) fresh.push(`${k} ${w[k]} → ${n[k]} bytes`); if (n.performance < w.performance - 4) fresh.push(`performance ${w.performance} → ${n.performance}`); }
+    // and not in the first. So later is what is later both reckoned and really seen.
+    const later = w && n.LCP > w.LCP * 1.15 + 300 && n.seen > w.seen * 1.1 + 20;
+    // Beyond the budget already in the approved version: a debt, not a regression.
+    const debt = w ? wrong.filter(t => { const k = t.split(' ')[0]; return k === 'LCP' ? w.LCP > BUDGET.LCP && !later : k === k.toUpperCase() ? n[k] <= w[k] * 1.1 + 0.001 : n[k] >= w[k]; }) : [], fresh = wrong.filter(t => !debt.includes(t));
+    if (w) {
+      if (later) fresh.push(`LCP ${Math.round(w.LCP)} → ${Math.round(n.LCP)} ms`);
+      for (const k of ['script', 'style']) if (n[k] > w[k] * 1.02 + 200) fresh.push(`${k} ${w[k]} → ${n[k]} bytes`);
+      if (n.performance < w.performance - 4) fresh.push(`performance ${w.performance} → ${n.performance}`);
+    }
     return [n, w, fresh, debt];
   };
   const all = {}; let bad = 0;

@@ -1,0 +1,49 @@
+/* ================================================================= WORDPRESS
+   What the theme adds to the approved design: WordPress menus, the shop switch, quick sizes on cards,
+   the product form, ordinary text pages, pagination and WooCommerce notices. */
+.screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nav-list { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
+.nav .current-menu-item > a, .nav .current_page_parent > a, .nav .current-menu-ancestor > a { border-bottom-color: currentColor; }
+.menu-list { display: grid; justify-items: center; gap: 18px; list-style: none; margin: 0; padding: 0; }
+.foot-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+body.keka-dark-page { background: var(--night); }
+.walk.film-only { height: 100svh !important; }
+
+/* filters are links */
+.filters a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0 2px; border-bottom: 1px solid transparent; font: var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--grey); transition: color var(--quick), border-color var(--quick); }
+.filters a:hover { color: var(--ink); }
+.filters a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* product card: Add opens the sizes; a size goes straight to the bag */
+.pcard-quick { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pcard-quick .pcard-add { position: static; }
+.pcard-sizes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.pcard-sizes button { min-width: 38px; min-height: 34px; padding: 0 8px; border: 1px solid var(--ink); background: var(--paper); font: var(--label-small); letter-spacing: .1em; transition: background var(--quick), color var(--quick); }
+.pcard-sizes button:hover, .pcard-sizes button:focus-visible { background: var(--ink); color: var(--paper); }
+.pcard-sizes button:disabled { opacity: .3; cursor: default; text-decoration: line-through; }
+.pcard-sizes button:disabled:hover { background: var(--paper); color: var(--ink); }
+@media (hover: hover) { .pcard-quick .pcard-add { opacity: 0; } .pcard:hover .pcard-quick .pcard-add, .pcard-quick .pcard-add:focus-visible, .pcard-quick .pcard-add[aria-expanded="true"] { opacity: 1; } }
+.pcard-price .woocommerce-Price-amount, .price .woocommerce-Price-amount { font-weight: inherit; }
+.pcard-price del, .price del { color: var(--grey); margin-right: 6px; }
+.pcard-price ins, .price ins { text-decoration: none; }
+
+/* product form */
+.keka-cart .opt-h { margin-bottom: 12px; }
+.keka-cart .opt { position: relative; }
+.keka-cart .opt > legend { left: 0; top: 0; }
+.keka-cart fieldset { margin: 30px 0 0; padding: 0; border: 0; min-width: 0; }
+.keka-cart legend { display: flex; justify-content: space-between; width: 100%; margin-bottom: 12px; padding: 0; }
+.size input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.size:has(input:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.size:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 3px; }
+.size:has(input:disabled) { opacity: .3; cursor: default; text-decoration: line-through; }
+.size.is-out:not(:has(input:disabled)) { text-decoration: line-through; }
+.size.is-out:not(:has(input:disabled, input:checked)) { color: var(--grey); }
+.desc.entry > :first-child { margin-top: 0; }
+
+/* walk pieces: Add to bag opens the sizes */
+.piece-sizes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.piece-sizes[hidden] { display: none; }
+.piece-sizes button { min-width: 32px; min-height: 30px; padding: 0 6px; border: 1px solid var(--ink); background: var(--paper); font: 500 9px/1 var(--font); letter-spacing: .08em; }
+.piece-sizes button:hover { background: var(--ink); color: var(--paper); }
+.piece-sizes button:disabled { opacity: .3; text-decoration: line-through; }

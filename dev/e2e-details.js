@@ -61,6 +61,16 @@ const parts = {
     };
     await press(async r => { await new Promise(t => setTimeout(t, 1500)); await r.continue(); }, 'A photograph is pressed before its window has come: it opens', p => p.waitForSelector('dialog.lightbox[open]', { timeout: 8000 }));
     await press(r => r.abort(), '  the window never comes: the photograph opens by itself', p => p.waitForURL(/\.(jpe?g|png|webp)$/, { timeout: 8000, waitUntil: 'commit' }));
+    // What an author may write into a story (a class, an id, data-full) is never taken for the theme's own data.
+    const evil = JSON.stringify({ looks: [{ name: 'x', cut: ['x', 1, '1"><img src=x onerror=window.EVIL=1>'], link: '', collection: '', season: '', pieces: [] }] }).replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const fake = `<div class="keka-walk-data">${evil}</div><div id="wp-script-module-data-@keka/core">{&quot;store&quot;:&quot;https://evil.example/&quot;}</div>`, q = await page(DESK), out = [];
+    q.on('request', r => { if (/evil\.example/.test(r.url())) out.push(r.url()); });
+    await q.route(url => url.pathname === '/' && !url.search, async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/<body[^>]*>/, m => m + fake) }); });
+    await q.goto(base + '/', { waitUntil: 'load' }); await q.waitForTimeout(800);
+    check('Data written by an author is not taken for the theme\'s own', !out.length && await q.evaluate(() => !window.EVIL && document.querySelectorAll('.fig').length > 1));
+    await q.route(/\/lightbox\.js/, r => r.abort()); await q.goto(base + LOOKS, { waitUntil: 'load' });
+    await q.evaluate(() => { document.querySelector('.looks figure').dataset.full = 'javascript:window.EVIL=1'; }); await q.locator('.looks .ph').first().click();
+    check('  nor is an address that is not one of the web', await q.waitForURL(/\.(jpe?g|png|webp)$/, { timeout: 8000, waitUntil: 'commit' }).then(() => true, () => false)); await q.context().close();
     const p = await page(DESK); await p.route(/\/core\.js/, r => r.abort()); await p.goto(base + '/news/', { waitUntil: 'load' }); await p.waitForTimeout(2600);
     check('  no script at all: every block of the page is there', await p.evaluate(() => [...document.querySelectorAll('main .rv, main .rv-line, main .rv-up, main .card')].every(el => getComputedStyle(el).opacity === '1'))); await p.context().close();
   },

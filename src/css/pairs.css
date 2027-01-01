@@ -1,0 +1,10 @@
+.duo { display: flex; gap: 2px; }
+.duo > * { flex: var(--ar) 1 0; min-width: 0; aspect-ratio: var(--ar); background: var(--wash); }
+.duo img { width: 100%; height: 100%; }
+.ngrid { display: grid; gap: 48px 2px; }
+@media (--from-pair) { .ngrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ncard { display: grid; gap: 14px; align-content: start; }
+.ncard .ph { aspect-ratio: var(--ar, .6667); overflow: hidden; }
+.ncard .txt { display: grid; gap: 6px; padding: 0 12px; }
+.ncard h3 { margin: 0; font: 400 15px/1.45 var(--font); letter-spacing: .01em; max-width: 34ch; }
+.ncard:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }

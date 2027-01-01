@@ -253,10 +253,17 @@ const PAGES = ['/', '/collections/', LOOKS, TRACE, '/news/', '/news/page/2/', ST
 async function html(browser) {
   const [sa, sb] = await Promise.all([signIn(browser, A), signIn(browser, B)]);
   const tidy = require('./tidy.js');
+  // How the theme's own script reaches the page has changed (one file, now modules), and its styles have a shorter name: those tags are taken out of both pages,
+  // and the words the script is given are compared by themselves.
+  const words = t => { const m = t.match(/var KEKA = (\{.*\});/) || t.match(/id="wp-script-module-data-@keka\/core"[^>]*>\s*(\{.*\})\s*</); return m ? JSON.parse(m[1]).text : null; };
+  const own = t => t.replace(/<script id="keka-js-extra">[\s\S]*?<\/script>\n?/, '').replace(/<script[^>]* id="keka-js"[^>]*><\/script>\n?/, '').replace(/<script id="wp-importmap"[^>]*>\s*(\{.*\})\s*<\/script>\n?/, (all, map) => (Object.keys(JSON.parse(map).imports).every(k => k.startsWith('@keka/')) ? '' : all))
+    .replace(/(themes\/keka\/assets\/css\/\w+)\.min\.css/g, '$1.css').replace(/<script id="@keka\/\w+-js-module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]* id="@keka\/\w+-js-modulepreload">\n?/g, '').replace(/<script id="wp-script-module-data-@keka\/core"[^>]*>[\s\S]*?<\/script>\n?/, '');
   for (const who of ['guest', 'manager']) for (const u of PAGES) {
-    const get = async (base, s) => { const c = await browser.newContext({ storageState: who === 'manager' ? s : undefined }); const r = await c.request.get(base + u, { maxRedirects: 0, timeout: 60000 }); const t = { code: r.status(), to: tidy(r.headers().location || ''), robots: r.headers()['x-robots-tag'] || '', text: tidy(await r.text()) }; await c.close(); return t; };
+    const get = async (base, s) => { const c = await browser.newContext({ storageState: who === 'manager' ? s : undefined }); const r = await c.request.get(base + u, { maxRedirects: 0, timeout: 60000 }); const t = { code: r.status(), to: tidy(r.headers().location || ''), robots: r.headers()['x-robots-tag'] || '', text: tidy(await r.text()) }; t.words = words(t.text); t.text = own(t.text); await c.close(); return t; };
     const [x, y] = await Promise.all([get(A, sa), get(B, sb)]), wrong = [];
     for (const k of ['code', 'to', 'robots']) if (x[k] !== y[k]) wrong.push(`${k}: ${x[k]} against ${y[k]}`);
+    if (x.words) for (const [k, v] of Object.entries((y.words || {}))) if (k in x.words && x.words[k] !== v) wrong.push(`the script is told ${k}: ${x.words[k]} against ${v}`);
+    if (x.words && !y.words) wrong.push('the script is told nothing');
     if (x.text !== y.text) {
       const l = x.text.split('\n'), m = y.text.split('\n'), sl = new Set(l), sm = new Set(m), gone = l.filter(s => !sm.has(s)), came = m.filter(s => !sl.has(s));
       if (gone.length || came.length) { wrong.push(`${gone.length} lines gone, ${came.length} new`); gone.slice(0, 4).forEach((s, i) => { const t = came[i] || ''; let k = 0; while (k < s.length && s[k] === t[k]) k++; wrong.push(`    - …${s.slice(Math.max(0, k - 40), k + 120).trim()}`); wrong.push(`    + …${t.slice(Math.max(0, k - 40), k + 120).trim()}`); }); if (!gone.length) came.slice(0, 4).forEach(s => wrong.push('    + ' + s.slice(0, 160).trim())); }

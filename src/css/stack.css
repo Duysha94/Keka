@@ -1,0 +1,49 @@
+/* news: full-screen cards stacked on black */
+.news-page { background: var(--night); color: var(--light); }
+.news-page .coll-head .grey { color: var(--night-grey); }
+.stack { list-style: none; margin: 0; padding: 0; }
+.card { position: sticky; top: 0; height: 100svh; }
+.card-in { position: relative; height: 100%; display: grid; gap: 28px; background: var(--night); border-top: 1px solid var(--night-rule); transform-origin: 50% 0; will-change: transform;
+  padding: calc(var(--hh) + 40px) var(--gr) calc(36px + env(safe-area-inset-bottom, 0px)) var(--gl); }
+/* the shade over a covered card; the value stays with the card and its shade, so the text is not restyled with it */
+@property --dim { syntax: '<number>'; inherits: false; initial-value: 0; }
+.card-in::after { --dim: inherit; content: ''; position: absolute; inset: 0; background: black; opacity: var(--dim); pointer-events: none; }
+.card-text { display: grid; align-content: start; gap: 30px; min-height: 0; }
+.card-no { color: var(--night-grey); }
+.card-date { margin: 0; font: 100 clamp(64px, 9vw, 160px)/.86 var(--font); letter-spacing: -.02em; }
+.card-t { margin: 0; max-width: 22ch; font: 300 clamp(24px, 2.6vw, 44px)/1.2 var(--font); text-wrap: balance; }
+.card-x { margin: 0; max-width: 50ch; color: var(--night-soft); }
+.card .btn { justify-self: start; background: transparent; color: var(--light); border-color: var(--light); }
+.card .btn:hover { color: var(--ink); }
+.card-ph { margin: 0; min-height: 0; display: grid; place-items: center end; }
+.card-ph img { height: 100%; width: auto; max-width: 100%; max-height: calc(100svh - var(--hh) - 76px); aspect-ratio: var(--ar, .6667); object-fit: contain; }
+@media (--from-desk) { .card-in { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@media (--below-desk) {
+  .card-in { grid-template-rows: auto auto; align-content: start; gap: 18px; padding-top: calc(var(--hh) + 20px); }
+  .card-ph { order: -1; place-items: center start; }
+  .card-ph img { height: 42svh; max-height: none; }
+  .card-date { font-size: clamp(48px, 15vw, 80px); }
+  .card-t { font-size: clamp(20px, 5.6vw, 26px); }
+  .card-x { display: none; }
+  .card-text { gap: 14px; }
+}
+.news-page + .foot, .news-page ~ .foot { border-top-color: var(--rule); }
+/* on a phone the three latest stories are full-screen cards; the older ones a quiet list that slides over them */
+.stack-h { display: none; }
+@media (--below-desk) {
+  .stack-h, .card.is-row { position: relative; z-index: 1; padding: 0 var(--gr) 0 var(--gl); background: var(--night); }
+  .stack-h { display: flex; justify-content: space-between; align-items: baseline; padding-top: 34px; padding-bottom: 16px; border-top: 1px solid var(--night-rule); }
+  .stack-h .t-s { font-size: 13px; letter-spacing: .24em; }
+  .stack-h .t-xs { color: var(--night-grey); }
+  .card.is-row { height: auto; }
+  .card.is-row .card-in { position: static; height: auto; grid-template: auto / minmax(0, 1fr) 84px; gap: 18px; align-items: center; min-height: 124px; padding: 18px 0; border-top: 0; border-bottom: 1px solid var(--night-rule); will-change: auto; }
+  .card.is-row .card-in::after, .card.is-row :is(.card-no, .card-x, .btn) { display: none; }
+  .card.is-row .card-text { gap: 8px; }
+  .card.is-row .card-date { color: var(--night-grey); font: 500 11px/1.5 var(--font); letter-spacing: .14em; }
+  .card.is-row .card-date br { display: none; }
+  .card.is-row .card-date .y::before { content: '.'; }
+  .card.is-row .card-t { max-width: none; font: 300 17px/1.4 var(--font); }
+  .card.is-row .card-t a::after { content: ''; position: absolute; inset: 0; }
+  .card.is-row .card-ph { order: 0; height: 104px; place-items: center; }
+  .card.is-row .card-ph img { width: auto; height: auto; max-width: 84px; max-height: 104px; }
+}

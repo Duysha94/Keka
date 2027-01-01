@@ -28,18 +28,15 @@ function keka_letter( string $inner, string $subject = '' ): string {
 	$font  = get_template_directory_uri() . '/assets/fonts/montserrat-latin.woff2';
 	$motto = keka_t( 'foot_motto' );
 	$copy  = str_replace( '{year}', (string) wp_date( 'Y' ), keka_t( 'foot_copy' ) );
-	$ink   = '#111111';
-	$soft  = '#3d3d3d';
-	$grey  = '#6f6f6f';
-	$wash  = '#f3f3f2';
-	$fam   = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
+	[ 'ink' => $ink, 'soft' => $soft, 'grey' => $grey, 'wash' => $wash, 'rule' => $rule, 'paper' => $paper, 'night-grey' => $dim ] = KEKA_COLOURS; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- a list of names, not an array.
+	$fam = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
 	// Inline styles for the few tags the words use (some mail clients ignore the style block).
 	$inner = strtr(
 		$inner,
 		array(
 			'<p class="label">'       => '<p style="margin:0 0 22px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
 			'<p class="note">'        => '<p style="margin:28px 0 0;padding:18px 20px;background:' . $wash . ';color:' . $grey . ';font:400 12px/1.6 ' . $fam . '">',
-			'<table class="summary">' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:30px 0 0;border-top:1px solid #e6e6e6;border-bottom:1px solid #e6e6e6;border-collapse:collapse">',
+			'<table class="summary">' => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:30px 0 0;border-top:1px solid ' . $rule . ';border-bottom:1px solid ' . $rule . ';border-collapse:collapse">',
 			'<th>'                    => '<th align="left" style="padding:20px 0 8px;color:' . $grey . ';font:500 10px/1.5 ' . $fam . ';letter-spacing:.16em;text-transform:uppercase">',
 			'<td>'                    => '<td style="padding:0 0 12px;color:' . $soft . ';font:400 14px/1.7 ' . $fam . '">',
 			'<h1>'                    => '<h1 style="margin:0 0 28px;color:' . $ink . ';font:300 30px/1.2 ' . $fam . ';letter-spacing:.12em;text-transform:uppercase">',
@@ -68,18 +65,18 @@ a { color: <?php echo esc_attr( $ink ); ?>; }
 <!-- keka-letter -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:<?php echo esc_attr( $wash ); ?>;">
 <tr><td align="center" style="padding:36px 12px;">
-	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-collapse:collapse;">
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:<?php echo esc_attr( $paper ); ?>;border-collapse:collapse;">
 		<tr><td class="keka-pad" align="center" style="padding:44px 48px 30px;">
 			<a href="<?php echo esc_url( $home ); ?>" style="text-decoration:none;"><img src="<?php echo esc_url( $logo ); ?>" width="60" height="60" alt="<?php echo esc_attr( $name ); ?>" style="display:block;border:0;width:60px;height:60px;"></a>
 		</td></tr>
-		<tr><td class="keka-pad" style="padding:0 48px;"><div style="height:1px;line-height:1px;background:#e6e6e6;">&nbsp;</div></td></tr>
+		<tr><td class="keka-pad" style="padding:0 48px;"><div style="height:1px;line-height:1px;background:<?php echo esc_attr( $rule ); ?>;">&nbsp;</div></td></tr>
 		<tr><td class="keka-pad" style="padding:44px 48px 46px;color:<?php echo esc_attr( $soft ); ?>;font:400 15px/1.75 <?php echo esc_attr( $fam ); ?>;">
 			<?php echo $inner; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the letter's own words, escaped by keka_mail_html() or written by the site's owner. ?>
 		</td></tr>
 		<tr><td class="keka-pad" style="padding:26px 48px;background:<?php echo esc_attr( $ink ); ?>;">
 			<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-				<td style="color:#ffffff;font:500 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.2em;text-transform:uppercase;"><?php echo esc_html( $motto ); ?></td>
-				<td align="right" style="color:#9a9a9a;font:400 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.12em;"><a href="<?php echo esc_url( $home ); ?>" style="color:#9a9a9a;text-decoration:none;"><?php echo esc_html( (string) wp_parse_url( $home, PHP_URL_HOST ) ); ?></a> &nbsp; <?php echo esc_html( $copy ); ?></td>
+				<td style="color:<?php echo esc_attr( $paper ); ?>;font:500 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.2em;text-transform:uppercase;"><?php echo esc_html( $motto ); ?></td>
+				<td align="right" style="color:<?php echo esc_attr( $dim ); ?>;font:400 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.12em;"><a href="<?php echo esc_url( $home ); ?>" style="color:<?php echo esc_attr( $dim ); ?>;text-decoration:none;"><?php echo esc_html( (string) wp_parse_url( $home, PHP_URL_HOST ) ); ?></a> &nbsp; <?php echo esc_html( $copy ); ?></td>
 			</tr></table>
 		</td></tr>
 	</table>
@@ -191,31 +188,32 @@ add_action( 'phpmailer_init', 'keka_mail_text_part' );
  */
 function keka_wc_email_styles( mixed $css ): string {
 	$font = get_template_directory_uri() . '/assets/fonts/montserrat-latin.woff2';
-	$fam  = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
+	[ 'ink' => $ink, 'soft' => $soft, 'grey' => $grey, 'wash' => $wash, 'rule' => $rule, 'paper' => $paper ] = KEKA_COLOURS; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- a list of names, not an array.
+	$fam = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
 	return (string) $css . "
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; src: url({$font}) format('woff2'); }
 body, #wrapper, #body_content_inner, #body_content_inner p, .td, th, td, .address, .text { font-family: {$fam} !important; }
-#wrapper { background-color: #f3f3f2 !important; }
+#wrapper { background-color: {$wash} !important; }
 #inner_wrapper { border-radius: 0 !important; }
 #body_content_inner hr { height: 6px !important; margin: 0 !important; border: 0 !important; }
-#template_container { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: #ffffff !important; }
+#template_container { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: {$paper} !important; }
 #template_header_image { padding: 40px 0 6px !important; text-align: center !important; }
 #template_header_image img { width: 60px !important; height: auto !important; }
-#template_header, #header_wrapper { background-color: #ffffff !important; border-radius: 0 !important; color: #111111 !important; text-align: center !important; }
+#template_header, #header_wrapper { background-color: {$paper} !important; border-radius: 0 !important; color: {$ink} !important; text-align: center !important; }
 #header_wrapper { padding: 28px 48px 6px !important; }
-#header_wrapper h1, #template_header h1 { color: #111111 !important; font: 300 26px/1.25 {$fam} !important; letter-spacing: .14em !important; text-transform: uppercase !important; text-align: center !important; text-shadow: none !important; }
-#body_content { background-color: #ffffff !important; }
-#body_content_inner { color: #3d3d3d !important; font-size: 14px !important; line-height: 1.75 !important; }
+#header_wrapper h1, #template_header h1 { color: {$ink} !important; font: 300 26px/1.25 {$fam} !important; letter-spacing: .14em !important; text-transform: uppercase !important; text-align: center !important; text-shadow: none !important; }
+#body_content { background-color: {$paper} !important; }
+#body_content_inner { color: {$soft} !important; font-size: 14px !important; line-height: 1.75 !important; }
 #body_content_inner_cell { padding: 30px 48px 40px !important; }
-h2, h3 { color: #111111 !important; font: 500 12px/1.5 {$fam} !important; letter-spacing: .18em !important; text-transform: uppercase !important; }
-a, .link { color: #111111 !important; text-decoration: underline !important; }
-.td, .email-order-details td, .email-order-details th { border-color: #e6e6e6 !important; color: #3d3d3d !important; }
-.email-order-details .order-totals-total th, .email-order-details .order-totals-total td { color: #111111 !important; }
-.address { padding: 14px 16px !important; border: 1px solid #e6e6e6 !important; border-radius: 0 !important; color: #3d3d3d !important; }
-.email-order-item-meta, .wc-item-meta { color: #6f6f6f !important; }
-#template_footer #credit, #template_footer #credit p { color: #6f6f6f !important; font: 400 11px/1.6 {$fam} !important; letter-spacing: .08em !important; text-align: center !important; }
+h2, h3 { color: {$ink} !important; font: 500 12px/1.5 {$fam} !important; letter-spacing: .18em !important; text-transform: uppercase !important; }
+a, .link { color: {$ink} !important; text-decoration: underline !important; }
+.td, .email-order-details td, .email-order-details th { border-color: {$rule} !important; color: {$soft} !important; }
+.email-order-details .order-totals-total th, .email-order-details .order-totals-total td { color: {$ink} !important; }
+.address { padding: 14px 16px !important; border: 1px solid {$rule} !important; border-radius: 0 !important; color: {$soft} !important; }
+.email-order-item-meta, .wc-item-meta { color: {$grey} !important; }
+#template_footer #credit, #template_footer #credit p { color: {$grey} !important; font: 400 11px/1.6 {$fam} !important; letter-spacing: .08em !important; text-align: center !important; }
 #template_footer { border-top: 0 !important; }
-.button, .wc-button, a.button { background-color: #111111 !important; border-radius: 0 !important; color: #ffffff !important; text-decoration: none !important; font: 500 11px/1 {$fam} !important; letter-spacing: .16em !important; text-transform: uppercase !important; padding: 16px 28px !important; }
+.button, .wc-button, a.button { background-color: {$ink} !important; border-radius: 0 !important; color: {$paper} !important; text-decoration: none !important; font: 500 11px/1 {$fam} !important; letter-spacing: .16em !important; text-transform: uppercase !important; padding: 16px 28px !important; }
 ";
 }
 add_filter( 'woocommerce_email_styles', 'keka_wc_email_styles', 20 );

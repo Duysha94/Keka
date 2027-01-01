@@ -41,7 +41,7 @@ if (btn && drawer && config.store) {
   const el = drawer.el, list = need('.bag-list', el), leaving = new WeakSet<Element>();
   const line = (it: Line): string => {
     const one = it.images?.[0], size = (it.variation ?? []).map(v => esc(v.value)).join(', '), link = esc(it.permalink), title = esc(it.name), many = it.quantity > 1 ? `× ${it.quantity}` : '';
-    return `<li data-key="${esc(it.key)}"><a class="ph" href="${link}" tabindex="-1" aria-hidden="true">${one ? `<img src="${esc(one.thumbnail || one.src)}" alt="" loading="lazy">` : ''}</a><div><a href="${link}"><b>${title}</b></a><span>${size ? `${T.size} ${size}${many && ' ' + many}` : many}</span><br><span>${money(Number(it.prices.price) * it.quantity, it.prices)}</span></div><button type="button" class="rm">${esc(T.remove)}<span class="vh"> ${title}</span></button></li>`;
+    return `<li data-key="${esc(it.key)}"><a class="ph" href="${link}" tabindex="-1" aria-hidden="true">${one ? `<img src="${esc(one.thumbnail || one.src)}" alt="" loading="lazy">` : ''}</a><div><a href="${link}"><b>${title}</b></a><span>${size ? `${esc(T.size)} ${size}${many && ' ' + many}` : many}</span><br><span>${esc(money(Number(it.prices.price) * it.quantity, it.prices))}</span></div><button type="button" class="rm">${esc(T.remove)}<span class="vh"> ${title}</span></button></li>`;
   };
   const draw = (bag: Bag): void => {
     const items = bag.items ?? [];

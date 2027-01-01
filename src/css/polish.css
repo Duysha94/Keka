@@ -1,0 +1,24 @@
+/* ================================================================= POLISH: one system for headings, captions, buttons */
+.sec-row.inv { border-bottom-color: var(--night-rule); }
+.cats li:first-child { border-top: 0; }
+.cats .cr .t-xs { white-space: nowrap; }
+.cap .links { margin-top: 6px; }
+@media (--below-phone) { .sec-row .ctrl .js-rprev, .sec-row .ctrl .js-rnext { display: none; } }
+/* buttons fill from below; links lose their line and draw it again */
+.btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--paper); transform: translateY(101%); transition: transform var(--draw) var(--ease); }
+.btn:hover::before { transform: none; }
+.btn.outline::before { background: var(--ink); }
+.card .btn::before { background: var(--light); }
+.btn:disabled::before { display: none; }
+/* the header: dark over dark sections, and a hairline that measures the page */
+.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: currentColor; opacity: .5; transform: scaleX(var(--prog, 0)); transform-origin: left; }
+.top.over::after { opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .top::after { animation: page-line linear both; animation-timeline: scroll(root block); }
+  @keyframes page-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* home news: the same stacked cards as the news page */
+.news-home { margin-top: var(--air-band); padding-top: var(--air-head); background: var(--night); color: var(--light); }
+.news-home .sec-row { margin-bottom: 0; }
+.news-home + .band { margin-top: 0; padding-top: var(--air-head); }

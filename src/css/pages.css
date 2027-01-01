@@ -1,0 +1,65 @@
+/* ================================================================= PAGES BUILT IN THE EDITOR
+   Every page is made of KEKA blocks and ordinary blocks; these keep them in the house manner. */
+.page-head { padding-bottom: clamp(48px, 6vw, 80px); }
+.block-page > .page-head:not(:first-child) { padding-top: var(--air); }
+.page-head .txt p, .sec-txt p { margin: 0 0 12px; color: var(--soft); font-size: 14px; line-height: 1.85; }
+.sec-txt { max-width: 58ch; margin: -6px var(--gr) 48px var(--gl); }
+.block-page > :is(p, h2, h3, h4, ul, ol, blockquote, .wp-block-quote, .wp-block-buttons, .wp-block-separator, .wp-block-table, .wp-block-embed, .wp-block-video, .wp-block-columns, .wp-block-pullquote) { max-width: var(--measure); margin-left: auto; margin-right: auto; padding-left: var(--g); padding-right: var(--g); }
+.block-page > p, .block-page > ul li, .block-page > ol li { color: var(--soft); font-size: 15px; line-height: 1.85; }
+.block-page > p { margin-top: 0; margin-bottom: 20px; }
+.block-page > :is(h2, h3, h4) { margin-top: var(--air-head); margin-bottom: 22px; text-align: center; font: 500 13px/1.4 var(--font); letter-spacing: .24em; text-transform: uppercase; }
+.block-page > :is(.wp-block-image, .wp-block-gallery, .keka-gallery) { max-width: 1180px; margin: clamp(48px, 6vw, 90px) auto; padding: 0 var(--g); }
+.block-page > .wp-block-image img { margin: 0 auto; width: auto; max-height: 90svh; }
+.block-page > .wp-block-image.alignfull { max-width: none; padding: 0; }
+.block-page > .wp-block-separator { border: 0; border-top: 1px solid var(--rule); margin-top: 48px; margin-bottom: 48px; }
+.block-page > .wp-block-buttons { display: flex; justify-content: center; gap: 14px; }
+.wp-block-button__link, .wp-element-button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 30px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: var(--label); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
+.wp-block-button.is-style-outline .wp-block-button__link { background: transparent; color: var(--ink); }
+.block-page > blockquote, .block-page > .wp-block-quote { margin-top: 48px; margin-bottom: 48px; border: 0; text-align: center; font: italic 300 clamp(18px, 1.8vw, 24px)/1.55 var(--font); }
+.block-page:has(> :is(.statement, .soon, .band):last-child) { padding-bottom: 0; }
+
+/* photographs from galleries: rows of whole photographs, never cropped */
+.keka-gallery { display: grid; gap: 2px; margin: 36px 0; }
+.keka-gallery .row > * { position: relative; }
+.keka-gallery figcaption { position: absolute; left: 10px; bottom: 8px; color: var(--light); font-size: 11px; text-shadow: 0 0 12px rgba(0,0,0,.4); }
+.entry .keka-gallery img { height: 100%; }
+@media (--below-slim) { .keka-gallery .row { flex-wrap: wrap; } .keka-gallery .row > * { flex-basis: 100%; } }
+.wp-block-gallery.is-cropped img, .wp-block-gallery figure img { object-fit: contain !important; }
+
+/* designer */
+.designer-in { display: grid; gap: 40px; align-items: center; padding: 0 var(--gr) 0 var(--gl); }
+@media (--from-desk) { .designer-in { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 6vw, 110px); } }
+.designer-ph, .soon-ph { margin: 0; justify-self: center; aspect-ratio: var(--ar); width: min(100%, calc(84svh * var(--ar))); background: var(--wash); }
+.designer-ph img, .soon-ph img { width: 100%; height: 100%; }
+.designer-txt { display: grid; gap: 22px; align-content: start; max-width: 520px; }
+.designer-txt .body p, .designer .more p { margin: 0 0 14px; color: var(--soft); font-size: 14px; line-height: 1.85; }
+.designer .more { padding-top: 20px; border-top: 1px solid var(--rule); }
+.designer .more .t-xs { margin-bottom: 12px; }
+.designer-q { display: grid; justify-items: center; gap: 26px; max-width: 980px; margin: clamp(90px, 10vw, 150px) auto 0; padding: 0 var(--g); text-align: center; }
+.designer-q blockquote { margin: 0; font: 300 clamp(20px, 2.4vw, 34px)/1.45 var(--font); }
+.designer-q blockquote::before { content: '\201C'; display: block; margin-bottom: 14px; color: var(--grey); font: 200 clamp(60px, 7vw, 110px)/.6 var(--font); }
+.designer-q blockquote p { margin: 0 0 .7em; }
+.designer-q blockquote p:last-child { margin: 0; }
+
+/* numbered points, each under its own photograph: one height for the row, each as wide as its photograph */
+.pillars-list { display: grid; gap: 48px; list-style: none; margin: 0; padding: 0 var(--gr) 0 var(--gl); }
+.pillars-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; min-width: 0; }
+.pillars-ph { margin: 0; width: min(100%, calc(70svh * var(--ar))); aspect-ratio: var(--ar); background: var(--wash); }
+.pillars-ph img { width: 100%; height: 100%; }
+@media (--from-desk) {
+  .pillars-list { display: flex; align-items: flex-start; gap: clamp(16px, 2vw, 32px); }
+  .pillars-list li { flex: var(--ar, .8) 1 0; }
+  .pillars-ph { width: 100%; }
+}
+.pillars-txt { display: grid; gap: 12px; }
+.pillars-txt h3 { margin: 0; font: 300 clamp(18px, 1.7vw, 26px)/1.1 var(--font); letter-spacing: .2em; text-transform: uppercase; }
+.pillars-txt p { margin: 0; max-width: 40ch; color: var(--soft); }
+
+/* a statement on black */
+.statement { margin-top: var(--air-band); padding: clamp(90px, 11vw, 170px) var(--g); background: var(--night); color: var(--light); text-align: center; }
+.statement-in { display: grid; justify-items: center; gap: 26px; max-width: 1100px; margin: 0 auto; }
+.statement .t-xs { color: var(--night-grey); }
+.statement-t { margin: 0; font: 200 clamp(38px, 7vw, 112px)/1.05 var(--font); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; text-wrap: balance; }
+.statement-x { max-width: 52ch; margin: 0; color: var(--night-soft); }
+.statement .links { margin-top: 10px; }
+.statement-n { max-width: 60ch; margin-top: clamp(40px, 5vw, 70px); line-height: 1.9; }

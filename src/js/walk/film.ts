@@ -2,13 +2,14 @@
 // shows itself once its first frame is really drawn, over the same frame as a still. With the data saver on, or reduced
 // motion, the still stays and the film is fetched by its Play button.
 import { RM, T, film as ready, need } from '../core';
+import { UPRIGHT } from '../core/tokens';
 import type { Films } from './data';
 
 export interface Film { el: HTMLElement; kind(): 'mobile' | 'desktop'; seen(gone: boolean): void }
 
 export function film(root: Element, files: Films): Film {
   const el = need('.film', root), video = need<HTMLVideoElement>('video', el), btn = need('.film-btn', el);
-  const kind = (): 'mobile' | 'desktop' => (innerHeight > innerWidth * 1.05 && files.mobile ? 'mobile' : 'desktop');
+  const kind = (): 'mobile' | 'desktop' => (innerHeight > innerWidth * UPRIGHT && files.mobile ? 'mobile' : 'desktop');
   let wanted = !RM && !navigator.connection?.saveData, now = video.dataset.k ?? '', gone = false;
 
   const shown = (): void => { if (!el.classList.contains('live')) el.classList.add('live'); ready.now(); };

@@ -1,5 +1,6 @@
 /* KEKA: sections in which something moves sideways, follows the cursor, drifts or lies in layers. */
 import { $, $$, FINE, RM, clamp, each, from, join, placeOf, view, type Place } from './core';
+import { DESK } from './core/tokens';
 
 // A picture that follows the cursor over a list.
 each('.cats', list => {
@@ -58,7 +59,7 @@ each('.stack', stack => {
   let tops: number[] = [], list = false;
   join({
     // Where each card would lie if it did not stick: the list's top and the heights before it.
-    place() { let y = placeOf(stack).y; list = innerWidth < 900; tops = []; ([...stack.children] as HTMLElement[]).forEach(c => { if (c.classList.contains('card')) tops.push(y); y += c.offsetHeight; }); },
+    place() { let y = placeOf(stack).y; list = innerWidth < DESK; tops = []; ([...stack.children] as HTMLElement[]).forEach(c => { if (c.classList.contains('card')) tops.push(y); y += c.offsetHeight; }); },
     scroll(_, y) {
       cards.forEach((c, k) => {
         const below = tops[k + 1]; if (k + 1 >= cards.length || below === undefined) return;

@@ -1,5 +1,6 @@
 /* KEKA: the flight through the archive of collections. */
 import { $, $$, RM, clamp, each, esc, join, json, later, near, need, pad, placeOf, thrifty, view } from './core';
+import { STAGE } from './core/tokens';
 
 interface Book { title: string; season?: string; where?: string; url: string; photos?: (number | string)[] }
 /** One thing in the air: a collection's name, or one of its photographs (ar: its proportions). */
@@ -9,7 +10,7 @@ interface Photo { item: Item; node: Element | null }
 const STEP = 2100, EYE = 900, RATE = 2.4, FIRST = 700, FAR = 4300, SPOTS: readonly (readonly [number, number])[] = [[-.3, -.07], [.3, .09], [-.18, .26]];
 
 each('.arch', root => {
-  const books = json<Book[]>('.keka-arch-data') ?? [], stage = need('.arch-stage', root), world = need('.arch-world', root), bar = need('.arch-bar span', root);
+  const books = json<Book[]>('.keka-arch-data', root) ?? [], stage = need('.arch-stage', root), world = need('.arch-world', root), bar = need('.arch-bar span', root);
   const number = need('.arch-n', root), title = need('.js-at', root), where = need('.js-atw', root), open = need<HTMLAnchorElement>('.js-open', root), names = $$('.arch-list a', root);
   const items: Item[] = [];
   const hang = (html: string, rest: Pick<Item, 'book' | 'depth' | 'x' | 'y' | 'ar'>): void => {
@@ -55,7 +56,7 @@ each('.arch', root => {
   const tick = (t: number): void => { const dt = clamp(t - last, 1, 64); last = t; cam += (aim - cam) * (RM ? 1 : near(dt, .007)); if (Math.abs(aim - cam) < .5) cam = aim; render(); raf = cam !== aim ? requestAnimationFrame(tick) : 0; };
   join({
     layout() {
-      W = stage.clientWidth; H = stage.clientHeight; phone = W < 820;
+      W = stage.clientWidth; H = stage.clientHeight; phone = W < STAGE;
       root.style.height = (H + DEPTH / RATE) + 'px';
       photos.forEach(({ item }) => { const wide = item.ar > 1; item.in.style.setProperty('--w', Math.min(W * (phone ? (wide ? .72 : .46) : (wide ? .3 : .19)), wide ? 560 : 340).toFixed(0) + 'px'); });
       titles.forEach(t => { t.style.fontWeight = '500'; t.style.fontSize = '100px'; });

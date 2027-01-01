@@ -1,0 +1,50 @@
+/* ordinary pages and story text */
+.text-page { padding-bottom: clamp(80px, 10vw, 140px); }
+.prose .entry { max-width: var(--measure); margin: 0 auto; padding: 0 var(--g); }
+.entry > * { margin: 0 0 20px; }
+.entry h2 { margin-top: 44px; font: 500 13px/1.4 var(--font); letter-spacing: .24em; text-transform: uppercase; }
+.entry h3 { margin-top: 32px; font: 500 15px/1.4 var(--font); letter-spacing: .02em; }
+.entry p, .entry li { color: var(--soft); font-size: 15px; line-height: 1.85; }
+.entry a { text-decoration: underline; text-underline-offset: 3px; }
+.entry ul, .entry ol { padding-left: 1.2em; }
+.entry img { height: auto; }
+.entry figure { margin: 32px 0; }
+.entry figcaption { margin-top: 8px; color: var(--grey); font-size: 12px; }
+.entry blockquote { margin: 32px 0; padding: 0; font: italic 300 20px/1.55 var(--font); }
+.entry .alignwide, .entry .alignfull { margin-left: auto; margin-right: auto; }
+.lb-head .txt { max-width: 58ch; margin: 10px 0 0; }
+.lb-head .txt p { color: var(--soft); margin: 0 0 12px; }
+.art-text.entry p:first-child { color: var(--ink); font-size: 17px; line-height: 1.75; }
+
+/* a search field, and the field for a password: one line, as the sign-up */
+.find { width: min(100%, 440px); }
+.find input::-webkit-search-cancel-button { display: none; }
+.coll-head .find, main .cap .links { margin-top: 14px; }
+.post-password-form { display: grid; gap: 14px; max-width: 440px; margin: 0 auto; text-align: left; }
+.post-password-form p { margin: 0; }
+.post-password-form label { display: block; color: var(--grey); font: 500 11px/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; }
+.post-password-form input[type="password"] { display: block; width: 100%; min-height: 46px; padding: 0; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; font-size: 15px; }
+.post-password-form input[type="submit"] { min-height: 48px; margin-top: 14px; padding: 0 30px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: var(--label); letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
+
+/* pagination */
+.pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 56px; padding: 0 var(--g); }
+.pager a, .pager span { font: var(--label); letter-spacing: .14em; text-transform: uppercase; padding: 10px 0; color: var(--grey); }
+.pager .current { color: var(--ink); border-bottom: 1px solid currentColor; }
+.news-page .pager a, .news-page .pager span { color: var(--night-grey); }
+.news-page .pager .current { color: var(--light); }
+
+/* WooCommerce notices, in the house manner */
+.woocommerce-notices-wrapper:empty { display: none; }
+.woocommerce-message, .woocommerce-info, .woocommerce-error { list-style: none; margin: 18px 0; padding: 14px 16px; border: 1px solid var(--rule); background: var(--paper); font-size: 13px; }
+.woocommerce-error { border-color: var(--alert); }
+.woocommerce-message .button, .woocommerce-info .button { margin-left: 12px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; font: inherit; }
+.shop-head + .shop-bar + .woocommerce-notices-wrapper, main > .woocommerce-notices-wrapper { padding: 0 var(--gr) 0 var(--gl); }
+
+/* the newsletter field from a plugin form */
+.notify-plugin input[type="email"], .notify-plugin input[type="text"] { min-height: 44px; width: 100%; padding: 0; border: 0; border-bottom: 1px solid currentColor; background: transparent; color: inherit; font: 400 14px/1.4 var(--font); }
+.notify-plugin input[type="submit"], .notify-plugin button { min-height: 44px; margin-top: 10px; padding: 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: inherit; font: var(--label); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+
+/* the admin bar of signed-in editors sits above the header */
+body.admin-bar .top { top: 32px; }
+@media (max-width: 782px) { body.admin-bar .top { top: 46px; } }
+@media (max-width: 600px) { #wpadminbar { position: fixed; } body.admin-bar .top { top: 46px; } }

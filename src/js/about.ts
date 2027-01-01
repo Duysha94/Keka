@@ -1,5 +1,6 @@
 /* KEKA, About: the text inks itself in; leave only what matters. */
 import { $, $$, RM, clamp, ease, each, join, placeOf, view } from './core';
+import { STAGE } from './core/tokens';
 
 const words = $$('.mani-text .w');
 if (words.length) {
@@ -20,7 +21,7 @@ each('.zoom', zoom => {
   const ar = parseFloat(getComputedStyle(fig).getPropertyValue('--ar')) || .6667;
   let figH = 0, at = { y: 0, h: 1 }, W = 0, size: { w: number; h: number }[] = [], was = -1;
   join({
-    layout() { figH = Math.min(view.h * (innerWidth < 820 ? .5 : .76), innerWidth * .9 / ar); fig.style.height = figH + 'px'; },
+    layout() { figH = Math.min(view.h * (innerWidth < STAGE ? .5 : .76), innerWidth * .9 / ar); fig.style.height = figH + 'px'; },
     place() { at = placeOf(zoom); W = zoom.clientWidth; size = corners.map(w => ({ w: w.offsetWidth, h: w.offsetHeight })); was = -1; },
     scroll(_, y) {
       const H = view.h, g = clamp(W * .024, 16, 36), cy = H * .5;

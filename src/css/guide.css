@@ -1,0 +1,19 @@
+.guide-link { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+/* the size guide: from the side on a computer, from below on a phone */
+.guide { margin-left: auto; width: min(100%, 560px); border-left: 1px solid var(--rule); }
+.guide[open] { animation-name: b-in; } .guide.is-closing { animation-name: b-out; }
+@media (--below-phone) {
+  .guide { margin: auto 0 0; width: 100%; height: auto; max-height: 86svh; border-left: 0; }
+  .guide[open] { animation-name: g-in; } .guide.is-closing { animation-name: g-out; }
+}
+@keyframes g-in { from { transform: translateY(40px); opacity: 0; } }
+@keyframes g-out { to { transform: translateY(40px); opacity: 0; } }
+.guide-body { padding: calc(30px + env(safe-area-inset-top, 0px)) var(--gr) calc(32px + env(safe-area-inset-bottom, 0px)) var(--gl); }
+.guide-body .entry { margin-top: 26px; }
+/* a table in a text: thin rules, no boxes, sideways scrolling inside itself on a narrow screen */
+.entry .wp-block-table { overflow-x: auto; }
+.entry table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.entry table :is(th, td) { padding: 12px 6px; border: 0; border-bottom: 1px solid var(--rule); text-align: center; }
+.entry table :is(th, td):first-child { padding-left: 0; text-align: left; }
+.entry table thead { border: 0; }
+.entry table th { border-bottom-color: var(--ink); font: 500 11px/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; }

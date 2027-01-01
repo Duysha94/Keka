@@ -1,4 +1,4 @@
-// What the server tells the script (inc/assets.php), and what the device is like.
+// What the server tells the script (inc/scripts.php), and what the device is like.
 
 /** Words the script says itself; each is edited in KEKA → Texts. */
 export interface Words {
@@ -8,9 +8,10 @@ export interface Words {
 }
 interface Config { store: string; nonce: string; subscribe: string; text: Partial<Words> }
 
-/** JSON written into the page; null if it is not there or cannot be read. */
-export function json<T>(selector: string): T | null {
-  const el = document.querySelector(selector);
+/** JSON the theme has written into the page; null if it is not there or cannot be read. Only a script element counts: in the
+    text of a story anyone may give a paragraph the same class or id, a script only an administrator can put there. */
+export function json<T>(selector: string, root: ParentNode = document): T | null {
+  const el = [...root.querySelectorAll(selector)].find(x => x instanceof HTMLScriptElement && x.type === 'application/json');
   try { return el ? JSON.parse(el.textContent) as T : null; } catch { return null; }
 }
 

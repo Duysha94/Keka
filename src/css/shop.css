@@ -1,0 +1,8 @@
+/* ================================================================= SHOP */
+.shop-head { display: grid; justify-items: center; gap: 22px; padding: calc(var(--hh) + 56px) var(--g) 0; text-align: center; }
+.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; }
+.shop-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; margin-top: 40px; padding: 12px var(--gr) 12px var(--gl); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.shop-bar .filters { gap: 6px 20px; }
+.shop-grid { padding-top: 2px; }
+.interlude { grid-column: 1 / -1; padding: 40px 0 44px; }
+.closed { display: grid; justify-items: center; gap: 16px; padding: 30vh var(--g); text-align: center; }

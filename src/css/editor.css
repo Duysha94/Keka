@@ -1,0 +1,26 @@
+/* KEKA in the editor, over the site's own stylesheet: the scenes stand still, one view each. */
+body { overflow-x: hidden; }
+.editor-styles-wrapper { padding: 0 0 120px; background: var(--paper); }
+.editor-styles-wrapper .editor-post-title { max-width: var(--measure); margin: 28px auto; font: 300 26px/1.3 var(--font); letter-spacing: .02em; text-align: center; }
+/* the film and the line-up: the still, then the models in a row */
+.walk.is-still { height: auto; }
+.walk.is-still .stage { position: relative; height: max(72svh, 460px); cursor: auto; }
+/* stylelint-disable-next-line color-no-hex -- the light of the hall */
+.walk.is-still .still-line { display: flex; justify-content: center; align-items: flex-end; gap: clamp(4px, 1vw, 16px); padding: 34px var(--gr) 26px var(--gl); background: linear-gradient(180deg, #fff, #efefef 62%, #fafafa); }
+.walk.is-still .still-line img { flex: 0 1 auto; min-width: 0; width: auto; height: auto; max-height: 34svh; object-fit: contain; }
+/* the text is all ink, the photograph stands whole with its four words around it, the news lie one under another */
+.mani-text .w { color: var(--ink); }
+.zoom { height: auto; }
+.zoom-stage { position: relative; height: 82svh; }
+.z-fig { height: 52svh; transform: translate(-50%, -50%); }
+.z-word { font-size: clamp(20px, 3vw, 44px); }
+.z-word:nth-of-type(1) { left: var(--gl); top: 34px; }
+.z-word:nth-of-type(2) { left: auto; right: var(--gr); top: 34px; }
+.z-word:nth-of-type(3) { left: var(--gl); top: auto; bottom: 84px; }
+.z-word:nth-of-type(4) { left: auto; right: var(--gr); top: auto; bottom: 84px; }
+.z-quote { opacity: 1; }
+.card { position: relative; height: auto; min-height: 60svh; }
+.card-in { height: auto; }
+.card-ph img { max-height: 56svh; }
+.marq-in { animation: none; }
+.about-hero, .soon { min-height: 0; }

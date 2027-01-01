@@ -1,0 +1,20 @@
+/* ================================================================= STORIES, THE LIGHTBOX */
+/* stories: photographs and galleries wider than the text, always whole */
+.art-text > :is(.keka-gallery, .wp-block-image, .wp-block-gallery, .wp-block-embed, .wp-block-video) { width: min(1100px, calc(100vw - 2 * var(--g))); max-width: none; margin: 44px 0 44px calc(50% - min(550px, 50vw - var(--g))); }
+.art-text > .wp-block-image img { display: block; width: auto; max-width: 100%; max-height: 88svh; margin: 0 auto; }
+.art-text > .wp-block-image figcaption { text-align: center; }
+.art-text .keka-gallery { gap: 4px; }
+.art-text .keka-gallery .row { gap: 4px; }
+.art-text > :is(h2, h3) { margin-top: 48px; color: var(--ink); font: 500 13px/1.5 var(--font); letter-spacing: .2em; text-transform: uppercase; }
+.art-text .wp-block-embed iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.art-text .wp-block-separator { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+/* long category names wrap instead of pushing the count off the screen */
+@media (--below-slim) { .cats .ct { font-size: 22px; letter-spacing: .2em; } }
+
+/* reached by a fast scroll, or already gone by: shown at once */
+.now, .now * { transition: none !important; }
+
+/* Image plugins (EWWW, WebP) wrap photographs in <picture>: the wrapper takes no part in the layout,
+   and a photograph in a frame is always fitted whole, never stretched, whatever the frame's proportions. */
+picture { display: contents; }
+:is(.row, .duo, .ph, .card-ph, .a-ph, .z-fig, .looks, .keka-gallery, .designer-ph, .pillars-ph, .soon-ph, .gal .shot, .about-hero) img { object-fit: contain; }

@@ -1,0 +1,13 @@
+/* about: the statement inks itself in; then leave only what matters */
+.mani { max-width: 1180px; margin: 0 auto; padding: var(--air) var(--gr) 0 var(--gl); }
+.mani-text { margin: 0; font: 300 clamp(26px, 3.7vw, 58px)/1.28 var(--font); letter-spacing: -.005em; }
+.mani-text .w { color: var(--faint); transition: color var(--slow) var(--ease); }
+.mani-text .w.on { color: var(--ink); }
+.mani-text b { font-weight: 500; }
+.mani-text i { font-style: italic; }
+.zoom { position: relative; height: 320svh; margin-top: clamp(60px, 8vw, 120px); }
+.zoom-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--paper); }
+.z-fig { position: absolute; left: 50%; top: 50%; aspect-ratio: var(--ar, .6667); margin: 0; transform: translate(-50%, -50%) scale(.3); will-change: transform; }
+.z-fig img { width: 100%; height: 100%; }
+.z-word { position: absolute; left: 0; top: 0; z-index: 2; margin: 0; font: 300 clamp(30px, 4.6vw, 80px)/1 var(--font); letter-spacing: .3em; text-transform: uppercase; white-space: nowrap; will-change: transform; }
+.z-quote { position: absolute; z-index: 3; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: min(46ch, calc(100% - 2 * var(--g))); margin: 0; transform: translateX(-50%); text-align: center; color: var(--soft); opacity: 0; }

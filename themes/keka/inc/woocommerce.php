@@ -173,7 +173,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'main',
 							'alt'   => '',
-							'sizes' => '(max-width: 699px) 43vw, (max-width: 999px) 34vw, 17.4vw',
+							'sizes' => KEKA_SCREENS['below-phone'] . ' 43vw, ' . KEKA_SCREENS['below-wide'] . ' 34vw, 17.4vw',
 						)
 					);
 				}
@@ -184,7 +184,7 @@ function keka_pcard( WC_Product $product ): void {
 						array(
 							'class' => 'alt',
 							'alt'   => '',
-							'sizes' => '(max-width: 699px) 43vw, (max-width: 999px) 34vw, 17.4vw',
+							'sizes' => KEKA_SCREENS['below-phone'] . ' 43vw, ' . KEKA_SCREENS['below-wide'] . ' 34vw, 17.4vw',
 						)
 					);
 				}

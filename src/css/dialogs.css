@@ -1,0 +1,24 @@
+/* dialogs and the bag */
+dialog { padding: 0; border: 0; margin: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgba(0,0,0,.28); }
+dialog[open] { animation: d-in .6s var(--ease); }
+dialog.is-closing { animation: d-out var(--quick) var(--ease) forwards; }
+@keyframes d-in { from { opacity: 0; } }
+@keyframes d-out { to { opacity: 0; } }
+#bag { margin-left: auto; width: min(100%, 460px); border-left: 1px solid var(--rule); }
+#bag[open] { animation-name: b-in; } #bag.is-closing { animation-name: b-out; }
+@keyframes b-in { from { transform: translateX(32px); opacity: 0; } }
+@keyframes b-out { to { transform: translateX(32px); opacity: 0; } }
+.dlg-close { position: absolute; z-index: 5; top: calc(18px + env(safe-area-inset-top, 0px)); right: var(--gr); min-height: 44px; padding: 0; border: 0; background: none; font: var(--label); letter-spacing: .14em; text-transform: uppercase; }
+.dlg-body { height: 100%; overflow: auto; overscroll-behavior: contain; }
+.bag-body { display: grid; align-content: start; gap: 20px; padding: calc(30px + env(safe-area-inset-top, 0px)) 28px calc(32px + env(safe-area-inset-bottom, 0px)); }
+.bag-list { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.bag-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.bag-list .ph { height: 90px; display: grid; place-items: center; padding: 6px; }
+.bag-list .ph img { max-height: 78px; width: auto; height: auto; }
+.bag-list b { display: block; font: 500 11px/1.45 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.bag-list span { color: var(--grey); font-size: 12px; }
+.bag-list .rm { min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+.bag-empty { margin: 0; color: var(--grey); }
+.bag-sum { display: flex; justify-content: space-between; margin: 0; }
+.bag-note { margin: 0; color: var(--soft); font-size: 12px; }

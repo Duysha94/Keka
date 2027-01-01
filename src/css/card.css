@@ -1,0 +1,18 @@
+/* product card */
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 2px; }
+ul.pgrid { margin: 0; padding: 0; list-style: none; }
+@media (--from-wide) { .pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pcard { position: relative; }
+.pcard-ph { position: relative; display: block; aspect-ratio: 3 / 4; background: var(--wash); overflow: hidden; }
+.pcard-ph img { position: absolute; left: 14%; top: 9%; width: 72%; height: 82%; object-fit: contain; transition: opacity var(--rise) var(--ease); }
+.pcard-ph .alt { opacity: 0; }
+@media (hover: hover) { .pcard:hover .pcard-ph .alt { opacity: 1; } .pcard:hover .pcard-ph .main { opacity: 0; } }
+/* without a mouse the second photograph is never seen, so it is not loaded */
+@media (hover: none) { .pcard-ph .alt { display: none; } }
+.pcard-info { display: grid; gap: 3px; padding: 14px 12px 0; }
+.pcard-name { margin: 0; font: 500 11px/1.45 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.pcard-price { margin: 0; color: var(--grey); font-size: 12px; }
+.pcard-add { position: absolute; right: 10px; bottom: 10px; z-index: 2; min-height: 34px; padding: 0 12px; border: 1px solid var(--ink); background: var(--paper); font: var(--label-small); letter-spacing: .14em; text-transform: uppercase; transition: opacity var(--easy), background var(--quick), color var(--quick); }
+.pcard-add[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { .pcard-add { opacity: 0; } .pcard:hover .pcard-add, .pcard-add:focus-visible, .pcard-add[aria-pressed="true"] { opacity: 1; } }
+@media (hover: none) { .pcard-add { min-height: 30px; padding: 0 10px; } }

@@ -1,0 +1,19 @@
+/* coming soon */
+.soon { display: grid; align-items: center; gap: 40px; min-height: 100svh; padding: calc(var(--hh) + 40px) var(--gr) 64px var(--gl); }
+@media (--from-desk) { .soon { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); } }
+.soon-ph { width: min(100%, calc((100svh - var(--hh) - 110px) * var(--ar))); }
+@media (--below-desk) { .soon-ph { width: min(100%, calc(52svh * var(--ar))); } }
+.soon-txt { display: grid; justify-items: start; gap: 22px; max-width: 480px; }
+.soon.no-ph { justify-items: center; text-align: center; }
+.soon.no-ph .soon-txt { justify-items: center; }
+.soon-t { margin: 0; font: 300 clamp(28px, 3.6vw, 56px)/1.15 var(--font); letter-spacing: .2em; text-transform: uppercase; text-wrap: balance; }
+.soon-txt .body p { margin: 0 0 12px; color: var(--soft); }
+.soon .notify { width: min(100%, 440px); margin-top: 4px; }
+
+/* header: the account link sits by the bag (in the menu on phones) */
+.acc-link { font: var(--label); letter-spacing: .14em; text-transform: uppercase; padding: 8px 0; }
+@media (--below-desk) { .acc-link { display: none; } }
+.menu .menu-acc { font-size: 14px; letter-spacing: .24em; color: var(--grey); }
+.bag-more { margin: 0; text-align: center; }
+.pcard-soon { font: 500 9px/1.6 var(--font) !important; letter-spacing: .16em; text-transform: uppercase; }
+.pcard-price .sold, .panel .note { color: var(--grey); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }

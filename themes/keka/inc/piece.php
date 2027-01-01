@@ -74,7 +74,7 @@ function keka_piece_gallery(): void {
 					array(
 						'alt'     => 0 === $i ? $product->get_name() : '',
 						'loading' => $i ? 'lazy' : 'eager',
-						'sizes'   => '(max-width: 959px) 64vw, 43vw',
+						'sizes'   => KEKA_SCREENS['below-piece'] . ' 64vw, 43vw',
 					)
 				);
 				?>

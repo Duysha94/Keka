@@ -9,7 +9,7 @@
     "lint": "npm run types && npm run lint:js && npm run lint:css",
     "types": "tsc -p .",
     "lint:js": "eslint src/js plugins/keka-core/assets dev eslint.config.mjs",
-    "lint:css": "stylelint \"themes/keka/assets/css/*.css\" \"plugins/keka-core/assets/*.css\""
+    "lint:css": "stylelint \"src/css/*.css\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -20,7 +20,7 @@
 
 ```bash
 npm ci                 # инструменты для JS и CSS
-npm run build          # сжатые файлы темы: *.min.css, *.min.js (хранятся в git)
+npm run build          # собирает стили и скрипты из src (готовые файлы хранятся в git)
 npm run lint           # ESLint и Stylelint
 dev/tools.sh lint      # PHPCS
 dev/tools.sh analyse   # PHPStan
@@ -33,4 +33,4 @@ dev/build.sh           # архивы в dist/ из закоммиченных �
 
 Фото: тема и плагин не создают копий и не регистрируют размеров (решение владельца, 22.12.2026). Используйте только размеры WordPress: `thumbnail`, `medium`, `medium_large`, `large`, `full`.
 
-Стили правьте в `themes/keka/assets/css/site.css` и `shop.css`, скрипты — в `src/js` (TypeScript), потом запускайте `npm run build`: сайт загружает собранные файлы. `npm run lint` проверяет типы и правила. Как всё устроено — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `dev/build.sh` не соберёт архив, если собранные файлы отстали от исходных.
+Стили правьте в `src/css`, цвета, шрифт и размеры — в `src/design/tokens.json`, скрипты — в `src/js` (TypeScript), потом запускайте `npm run build`: сайт загружает собранные файлы. `npm run lint` проверяет типы и правила. Как всё устроено — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `dev/build.sh` не соберёт архив, если собранные файлы отстали от исходных.

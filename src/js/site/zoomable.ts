@@ -6,9 +6,11 @@ const ZONES = '.looks, [data-page="article"] article, .lb-head .txt, .block-page
 const SKIP = '.pcard, .ncard, .walk, .cats, .arch, .zoom, .about-hero, .camp-ph, .duo, .soon, .designer, .pillars, .rail, .mate, a.row';
 const PHOTO = /\.(jpe?g|png|webp|gif|avif)(\?|$)/i;
 
+/** An address of the web and nothing else: in the text of a story "data-full" can hold anything. */
+const safe = (url: string): string => { try { const u = new URL(url, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
 /** The largest file of a photograph the page knows of. */
 const fullOf = (img: HTMLImageElement): string => {
-  const full = img.closest<HTMLElement>('[data-full]')?.dataset.full, href = img.closest<HTMLAnchorElement>('a[href]')?.href ?? '';
+  const full = safe(img.closest<HTMLElement>('[data-full]')?.dataset.full || 'about:blank'), href = safe(img.closest<HTMLAnchorElement>('a[href]')?.href ?? 'about:blank');
   if (full) return full;
   if (PHOTO.test(href)) return href;
   let best = '', most = 0;
