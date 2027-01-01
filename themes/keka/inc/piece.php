@@ -9,6 +9,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'WooCommerce' ) ) {
@@ -101,7 +103,7 @@ function keka_piece_title(): void {
 	<?php
 	if ( $cats ) :
 		?>
-		<span>/</span><a href="<?php echo esc_url( (string) get_term_link( $cats[0] ) ); ?>"><?php echo esc_html( $cats[0]->name ); ?></a><?php endif; ?></p>
+		<span>/</span><a href="<?php echo esc_url( keka_term_url( $cats[0] ) ); ?>"><?php echo esc_html( $cats[0]->name ); ?></a><?php endif; ?></p>
 	<h1 class="product_title"><?php echo esc_html( $now['product']->get_name() ); ?></h1>
 	<?php
 }

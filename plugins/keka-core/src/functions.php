@@ -5,6 +5,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'keka_setting' ) ) {

@@ -7,6 +7,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 define( 'KEKA_THEME_VERSION', wp_get_theme( get_template() )->get( 'Version' ) );

@@ -6,9 +6,12 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core\Admin;
 
 use Keka\Core\Setup\Importer;
+use Keka\Core\Setup\Site;
 use function Keka\Core\url;
 use const Keka\Core\VERSION;
 
@@ -144,7 +147,7 @@ final class Setup {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 			exit;
 		}
-		Importer::restore();
+		Site::restore();
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 		exit;
 	}

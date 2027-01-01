@@ -6,6 +6,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 get_header();
 $keka_wc = function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() );

@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 get_header();
 while ( have_posts() ) :
@@ -19,7 +21,7 @@ while ( have_posts() ) :
 				<?php
 				if ( $keka_news ) :
 					?>
-					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php echo esc_html( get_the_title( $keka_news ) ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
+					<a href="<?php echo esc_url( (string) get_permalink( $keka_news ) ); ?>"><?php echo esc_html( get_the_title( $keka_news ) ); ?></a> / <?php endif; ?><time datetime="<?php echo esc_attr( (string) get_the_date( 'c' ) ); ?>"><?php echo esc_html( (string) get_the_date( 'j F Y' ) ); ?></time></p>
 				<h1><?php the_title(); ?></h1>
 				<?php if ( $keka_thumb ) : ?>
 					<figure data-full="<?php echo esc_url( (string) wp_get_attachment_image_url( $keka_thumb, 'full' ) ); ?>">
@@ -50,7 +52,7 @@ while ( have_posts() ) :
 			array(
 				'post_type'      => 'post',
 				'posts_per_page' => 3,
-				'post__not_in'   => array( get_the_ID() ),
+				'post__not_in'   => array( (int) get_the_ID() ),
 				'has_password'   => false,
 			)
 		);

@@ -10,6 +10,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core;
 
 defined( 'ABSPATH' ) || exit;
@@ -198,9 +200,9 @@ final class Shop {
 	/**
 	 * With the KEKA theme the Coming soon page is the theme's, not WooCommerce's default screen.
 	 *
-	 * @param bool $exclude Excluded.
+	 * @param mixed $exclude Excluded.
 	 */
-	public static function exclude_wc_screen( bool $exclude ): bool {
+	public static function exclude_wc_screen( mixed $exclude ): bool {
 		return $exclude || current_theme_supports( 'keka-coming-soon' );
 	}
 
@@ -235,26 +237,16 @@ final class Shop {
 	 * The Coming soon page (blocks the owner edits), if it has been made.
 	 */
 	public static function page_id(): int {
-		$found = get_posts(
-			array(
-				'post_type'      => 'page',
-				'post_status'    => array( 'publish', 'private', 'draft' ),
-				'meta_key'       => '_keka_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one small lookup.
-				'meta_value'     => 'comingsoon', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
-				'fields'         => 'ids',
-				'posts_per_page' => 1,
-			)
-		);
-		return $found ? (int) $found[0] : 0;
+		return Setup\Pages::id( 'comingsoon' );
 	}
 
 	/**
 	 * Closed store: nothing can be bought by visitors, through any route (pages, Store API, blocks).
 	 *
-	 * @param bool $purchasable Purchasable.
+	 * @param mixed $purchasable Purchasable.
 	 */
-	public static function purchasable( bool $purchasable ): bool {
-		return self::visible() ? $purchasable : false;
+	public static function purchasable( mixed $purchasable ): bool {
+		return $purchasable && self::visible();
 	}
 
 	/**
@@ -325,10 +317,10 @@ final class Shop {
 	/**
 	 * Closed store: Yoast leaves the shop out of its site map.
 	 *
-	 * @param bool   $exclude Excluded.
-	 * @param string $name    Post type or taxonomy.
+	 * @param mixed $exclude Excluded.
+	 * @param mixed $name    Post type or taxonomy.
 	 */
-	public static function sitemap_exclude( bool $exclude, string $name ): bool {
+	public static function sitemap_exclude( mixed $exclude, mixed $name ): bool {
 		return $exclude || ( ! self::open() && in_array( $name, array( 'product', 'product_cat', 'product_tag' ), true ) );
 	}
 

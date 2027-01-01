@@ -11,6 +11,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -25,7 +27,7 @@ function keka_letter( string $inner, string $subject = '' ): string {
 	$name  = get_bloginfo( 'name' );
 	$font  = get_template_directory_uri() . '/assets/fonts/montserrat-latin.woff2';
 	$motto = keka_t( 'foot_motto' );
-	$copy  = str_replace( '{year}', wp_date( 'Y' ), keka_t( 'foot_copy' ) );
+	$copy  = str_replace( '{year}', (string) wp_date( 'Y' ), keka_t( 'foot_copy' ) );
 	$ink   = '#111111';
 	$soft  = '#3d3d3d';
 	$grey  = '#6f6f6f';
@@ -77,7 +79,7 @@ a { color: <?php echo esc_attr( $ink ); ?>; }
 		<tr><td class="keka-pad" style="padding:26px 48px;background:<?php echo esc_attr( $ink ); ?>;">
 			<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 				<td style="color:#ffffff;font:500 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.2em;text-transform:uppercase;"><?php echo esc_html( $motto ); ?></td>
-				<td align="right" style="color:#9a9a9a;font:400 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.12em;"><a href="<?php echo esc_url( $home ); ?>" style="color:#9a9a9a;text-decoration:none;"><?php echo esc_html( wp_parse_url( $home, PHP_URL_HOST ) ); ?></a> &nbsp; <?php echo esc_html( $copy ); ?></td>
+				<td align="right" style="color:#9a9a9a;font:400 10px/1.5 <?php echo esc_attr( $fam ); ?>;letter-spacing:.12em;"><a href="<?php echo esc_url( $home ); ?>" style="color:#9a9a9a;text-decoration:none;"><?php echo esc_html( (string) wp_parse_url( $home, PHP_URL_HOST ) ); ?></a> &nbsp; <?php echo esc_html( $copy ); ?></td>
 			</tr></table>
 		</td></tr>
 	</table>
@@ -185,12 +187,12 @@ add_action( 'phpmailer_init', 'keka_mail_text_part' );
  * WooCommerce letters in the same manner: Montserrat, black type, thin rules, black buttons.
  * Added to WooCommerce's own styles, so its templates stay current.
  *
- * @param string $css WooCommerce's styles.
+ * @param mixed $css WooCommerce's styles.
  */
-function keka_wc_email_styles( string $css ): string {
+function keka_wc_email_styles( mixed $css ): string {
 	$font = get_template_directory_uri() . '/assets/fonts/montserrat-latin.woff2';
 	$fam  = "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif";
-	return $css . "
+	return (string) $css . "
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; src: url({$font}) format('woff2'); }
 body, #wrapper, #body_content_inner, #body_content_inner p, .td, th, td, .address, .text { font-family: {$fam} !important; }
 #wrapper { background-color: #f3f3f2 !important; }

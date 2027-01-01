@@ -3,21 +3,23 @@
  * Block: a large statement on a black band, with links.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{label: string, title: string, text: string, links: string, note: string, preview: bool} $args Block attributes.
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
-$keka_links = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( (string) $args['links'] ) : array();
+$keka_links = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( $args['links'] ) : array();
 $keka_uid   = wp_unique_id( 'statement-' );
 ?>
 <section class="statement" data-dark aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
 	<div class="statement-in">
-		<?php if ( '' !== (string) $args['label'] ) : ?>
-			<p class="t-xs rv"><?php echo esc_html( (string) $args['label'] ); ?></p>
+		<?php if ( '' !== $args['label'] ) : ?>
+			<p class="t-xs rv"><?php echo esc_html( $args['label'] ); ?></p>
 		<?php endif; ?>
-		<h2 class="statement-t rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2>
-		<?php if ( '' !== (string) $args['text'] ) : ?>
-			<p class="statement-x rv"><?php echo esc_html( (string) $args['text'] ); ?></p>
+		<h2 class="statement-t rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2>
+		<?php if ( '' !== $args['text'] ) : ?>
+			<p class="statement-x rv"><?php echo esc_html( $args['text'] ); ?></p>
 		<?php endif; ?>
 		<?php if ( $keka_links ) : ?>
 			<p class="links rv">
@@ -33,8 +35,8 @@ $keka_uid   = wp_unique_id( 'statement-' );
 				<?php endforeach; ?>
 			</p>
 		<?php endif; ?>
-		<?php if ( '' !== (string) $args['note'] ) : ?>
-			<p class="statement-n t-xs rv"><?php echo esc_html( (string) $args['note'] ); ?></p>
+		<?php if ( '' !== $args['note'] ) : ?>
+			<p class="statement-n t-xs rv"><?php echo esc_html( $args['note'] ); ?></p>
 		<?php endif; ?>
 	</div>
 </section>

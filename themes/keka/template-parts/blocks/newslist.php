@@ -4,8 +4,10 @@
  * On the news page it shows the page of stories WordPress asked for; elsewhere it asks itself.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, meta: string, preview: bool} $args Block attributes.
  */
+
+declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 if ( is_home() ) {
@@ -17,7 +19,7 @@ if ( is_home() ) {
 			'post_status'    => 'publish',
 			'paged'          => max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) ),
 			// In the editor the latest three stand for the rest.
-			'posts_per_page' => ! empty( $args['preview'] ) ? 3 : (int) get_option( 'posts_per_page', 12 ),
+			'posts_per_page' => $args['preview'] ? 3 : (int) get_option( 'posts_per_page', 12 ),
 			'has_password'   => false,
 		)
 	);
@@ -25,9 +27,9 @@ if ( is_home() ) {
 ?>
 <section class="newslist" aria-labelledby="newslist-h">
 	<header class="coll-head">
-		<h1 class="t-m" id="newslist-h"><?php echo esc_html( (string) $args['title'] ); ?></h1>
-		<?php if ( '' !== (string) $args['meta'] ) : ?>
-			<p class="t-xs grey"><?php echo esc_html( (string) $args['meta'] ); ?></p>
+		<h1 class="t-m" id="newslist-h"><?php echo esc_html( $args['title'] ); ?></h1>
+		<?php if ( '' !== $args['meta'] ) : ?>
+			<p class="t-xs grey"><?php echo esc_html( $args['meta'] ); ?></p>
 		<?php endif; ?>
 	</header>
 	<?php if ( $keka_query->have_posts() ) : ?>

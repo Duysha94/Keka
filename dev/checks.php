@@ -182,6 +182,13 @@ foreach ( array( 'campaign', 'duo' ) as $block ) {
 	$keka_ok( "Block $block without a collection: photographs, no empty link", str_contains( $html, '<img' ) && ! str_contains( $html, 'href="#"' ) && ! str_contains( $html, 'href=""' ) );
 }
 
+// Another theme switched on: the words, whole photographs and links of every block stay on the page.
+$words  = array( 'title' => 'Plain title', 'name' => 'Plain name', 'text' => "First\n\nSecond", 'image' => $shots[0], 'images' => array_slice( $shots, 0, 2 ), 'rows' => "2026 | A show | London | https://example.com/show\nWrite | To us | Topic | topic:Press", 'links' => 'Read | /about/', 'linkText' => 'On', 'linkUrl' => '/news/', 'shortcode' => '[keka_none]', 'collection' => $first->ID, 'quote' => '<script>1</script>Said' );
+$silent = array_filter( array_keys( \Keka\Core\Blocks\Schema::all() ), static fn( string $name ): bool => '' === \Keka\Core\Blocks\Plain::render( $name, \Keka\Core\Blocks::values( $name, $words ) ) );
+$keka_ok( 'Every block has a plain form for another theme', ! $silent, implode( ', ', $silent ) );
+$html = \Keka\Core\Blocks\Plain::render( 'runs', \Keka\Core\Blocks::values( 'runs', $words ) ) . \Keka\Core\Blocks\Plain::render( 'pillars', \Keka\Core\Blocks::values( 'pillars', $words ) ) . \Keka\Core\Blocks\Plain::render( 'designer', \Keka\Core\Blocks::values( 'designer', $words ) );
+$keka_ok( '  with its title, rows as links, whole photographs, nothing unsafe', str_contains( $html, '<h2>Plain title</h2>' ) && str_contains( $html, '<a href="https://example.com/show">2026, A show, London</a>' ) && str_contains( $html, '<li>Write, To us, Topic</li>' ) && str_contains( $html, 'size-large' ) && ! str_contains( $html, '<script' ) );
+
 // Pieces kept as drafts are for the owner's eyes.
 if ( class_exists( 'WooCommerce' ) ) {
 	foreach ( wc_get_products( array( 'limit' => 20, 'status' => 'publish' ) ) as $piece ) {

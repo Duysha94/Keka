@@ -5,6 +5,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core\Admin;
 
 use Keka\Core\Setup\Pages;

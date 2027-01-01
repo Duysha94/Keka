@@ -5,6 +5,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core\Admin;
 
 use Keka\Core\Content;
@@ -163,7 +165,7 @@ final class Fields {
 						'order'   => 'ASC',
 					)
 				);
-				foreach ( $products as $p ) :
+				foreach ( is_array( $products ) ? $products : array() as $p ) :
 					?>
 					<option value="<?php echo esc_attr( (string) $p->get_id() ); ?>" <?php selected( in_array( $p->get_id(), $chosen, true ) ); ?>><?php echo esc_html( $p->get_name() . ( $p->get_sku() ? ' (' . $p->get_sku() . ')' : '' ) ); ?></option>
 				<?php endforeach; ?>

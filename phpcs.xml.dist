@@ -11,6 +11,7 @@
 	<config name="testVersion" value="8.4-"/>
 	<rule ref="WordPress"/>
 	<rule ref="PHPCompatibilityWP"/>
+	<rule ref="Generic.PHP.RequireStrictTypes"/>
 	<rule ref="WordPress.WP.I18n">
 		<properties><property name="text_domain" type="array"><element value="keka"/><element value="keka-core"/></property></properties>
 	</rule>

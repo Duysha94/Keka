@@ -4,8 +4,10 @@
  * a collection between them. It draws the pieces WordPress asked for (shop, category, tag).
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, collection: int, interlude: string, preview: bool} $args Block attributes.
  */
+
+declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 if ( ! function_exists( 'wc_get_page_id' ) ) {
@@ -27,8 +29,8 @@ $keka_tags    = get_terms(
 	)
 );
 $keka_is      = static fn( WP_Term $t ): bool => $keka_current instanceof WP_Term && $keka_current->term_id === $t->term_id;
-$keka_title   = is_product_taxonomy() ? (string) single_term_title( '', false ) : ( '' !== (string) $args['title'] ? (string) $args['title'] : get_the_title( wc_get_page_id( 'shop' ) ) );
-$keka_still   = ! empty( $args['preview'] );
+$keka_title   = is_product_taxonomy() ? (string) single_term_title( '', false ) : ( '' !== $args['title'] ? $args['title'] : get_the_title( wc_get_page_id( 'shop' ) ) );
+$keka_still   = $args['preview'];
 // In the editor WordPress has asked for no pieces: the newest eight stand for the rest.
 $keka_query = $keka_still ? new WP_Query(
 	array(
@@ -38,7 +40,7 @@ $keka_query = $keka_still ? new WP_Query(
 	)
 ) : $GLOBALS['wp_query'];
 $keka_total = (int) $keka_query->found_posts;
-$keka_coll  = (int) $args['collection'];
+$keka_coll  = $args['collection'];
 $keka_ph    = $keka_coll ? array_slice( keka_collection_photos( $keka_coll ), 3, 3 ) : array();
 ?>
 <?php
@@ -51,7 +53,7 @@ if ( ! $keka_still ) {
 	<nav class="filters" aria-label="<?php esc_attr_e( 'Category', 'keka' ); ?>">
 		<a href="<?php echo esc_url( $keka_shop ); ?>"<?php echo is_shop() ? ' aria-current="page"' : ''; ?>><?php keka_e( 'all' ); ?></a>
 		<?php foreach ( is_array( $keka_cats ) ? $keka_cats : array() as $keka_t ) : ?>
-			<a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
+			<a href="<?php echo esc_url( keka_term_url( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
 		<?php endforeach; ?>
 	</nav>
 </header>
@@ -60,7 +62,7 @@ if ( ! $keka_still ) {
 	<?php if ( is_array( $keka_tags ) && $keka_tags ) : ?>
 		<nav class="filters" aria-label="<?php esc_attr_e( 'Collection', 'keka' ); ?>">
 			<?php foreach ( $keka_tags as $keka_t ) : ?>
-				<a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
+				<a href="<?php echo esc_url( keka_term_url( $keka_t ) ); ?>"<?php echo $keka_is( $keka_t ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $keka_t->name ); ?></a>
 			<?php endforeach; ?>
 		</nav>
 	<?php endif; ?>
@@ -94,7 +96,7 @@ if ( ! $keka_still ) {
 							<span class="rv-up" style="--ar:<?php echo esc_attr( (string) keka_ar( $keka_id ) ); ?>"><?php keka_the_image( $keka_id, 'large', array_merge( array( 'alt' => '' ), keka_sizes( $keka_part[ $keka_k ] . 'vw', $keka_part[ $keka_k ] . 'vw' ) ) ); ?></span>
 						<?php endforeach; ?>
 					</a>
-					<div class="cap"><p class="t-xs grey"><?php echo esc_html( (string) $args['interlude'] ); ?></p><a class="link" href="<?php echo esc_url( keka_collections_url() ); ?>"><?php keka_e( 'the_colls' ); ?></a></div>
+					<div class="cap"><p class="t-xs grey"><?php echo esc_html( $args['interlude'] ); ?></p><a class="link" href="<?php echo esc_url( keka_collections_url() ); ?>"><?php keka_e( 'the_colls' ); ?></a></div>
 				</div>
 				<?php
 			endif;

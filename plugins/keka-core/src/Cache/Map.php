@@ -7,6 +7,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core\Cache;
 
 use Keka\Core\Content;
@@ -408,7 +410,7 @@ final class Map {
 			)
 		);
 		// phpcs:enable
-		return array_map( 'intval', $ids );
+		return array_values( array_map( 'intval', $ids ) );
 	}
 
 	/**

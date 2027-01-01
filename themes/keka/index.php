@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 get_header();
 ?>
@@ -22,7 +24,10 @@ get_header();
 			<?php
 			while ( have_posts() ) :
 				the_post();
-				keka_news_card( get_post() );
+				$keka_post = get_post();
+				if ( $keka_post ) {
+					keka_news_card( $keka_post );
+				}
 			endwhile;
 			?>
 		</div>

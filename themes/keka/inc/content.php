@@ -7,6 +7,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -29,9 +31,9 @@ function keka_photo_alt( int $id, string $written = '', bool $restart = false ):
 }
 add_filter(
 	'the_content',
-	static function ( string $html ): string {
+	static function ( mixed $html ): string {
 		keka_photo_alt( 0, '', true );
-		return $html;
+		return (string) $html;
 	},
 	1
 );
@@ -67,10 +69,12 @@ function keka_gallery_rows( array $ids, array $words = array() ): string {
 	// where that row has only two, it joins them. A lying one fills the row by itself.
 	$last = count( $rows ) - 1;
 	if ( $last > 0 && 1 === count( $rows[ $last ] ) && keka_ar( $rows[ $last ][0] ) < 1 ) {
+		$alone = $rows[ $last ][0];
 		if ( count( $rows[ $last - 1 ] ) > 2 ) {
-			array_unshift( $rows[ $last ], array_pop( $rows[ $last - 1 ] ) );
+			$rows[ $last ] = array( (int) array_pop( $rows[ $last - 1 ] ), $alone );
 		} else {
-			$rows[ $last - 1 ][] = array_pop( $rows )[0];
+			unset( $rows[ $last ] );
+			$rows[ $last - 1 ][] = $alone;
 		}
 	}
 	$out = '<div class="keka-gallery">';
@@ -107,10 +111,11 @@ function keka_block_words( string $html ): array {
 /**
  * Galleries drawn by the theme.
  *
- * @param string               $html  Block output.
+ * @param mixed                $html  Block output.
  * @param array<string, mixed> $block Parsed block.
  */
-function keka_render_gallery( string $html, array $block ): string {
+function keka_render_gallery( mixed $html, array $block ): string {
+	$html = (string) $html;
 	$name = (string) ( $block['blockName'] ?? '' );
 	$ids  = array();
 	$say  = array();
@@ -160,9 +165,9 @@ function keka_cover( ?int $set = null ): int {
 }
 add_filter(
 	'the_content',
-	static function ( string $html ): string {
+	static function ( mixed $html ): string {
 		keka_cover( is_singular( 'post' ) && in_the_loop() && is_main_query() && ! post_password_required() ? (int) get_post_thumbnail_id() : 0 );
-		return $html;
+		return (string) $html;
 	},
 	1
 );
@@ -290,9 +295,10 @@ add_filter( 'render_block_data', 'keka_one_lightbox' );
  * One title a page. Texts written with first-level headings (the legal pages) repeat the page's title and rival
  * it: the repeat goes, every other heading steps one level down. The stored text is not changed.
  *
- * @param string $html Content.
+ * @param mixed $html Content.
  */
-function keka_headings( string $html ): string {
+function keka_headings( mixed $html ): string {
+	$html = (string) $html;
 	if ( ! is_singular() || ! in_the_loop() || ! is_main_query() || keka_is_block_page() || ! preg_match( '#<h1[\s>]#i', $html ) ) {
 		return $html;
 	}

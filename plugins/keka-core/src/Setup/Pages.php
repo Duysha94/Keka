@@ -10,6 +10,8 @@
  * @package Keka\Core
  */
 
+declare( strict_types=1 );
+
 namespace Keka\Core\Setup;
 
 use Keka\Core\Redirects;
@@ -56,36 +58,15 @@ final class Pages {
 	private const BUILDER_META = array( '_elementor_edit_mode', '_wp_page_template' );
 
 	/**
-	 * Find a photograph by its address in the media library (or bring it in).
-	 *
-	 * @var callable(string): int
-	 */
-	private $photo;
-
-	/**
-	 * Find a collection by its seed slug.
-	 *
-	 * @var callable(string): int
-	 */
-	private $collection;
-
-	/**
-	 * Messages for the screen.
-	 *
-	 * @var string[]
-	 */
-	public array $log = array();
-
-	/**
 	 * Helpers from the importer.
 	 *
-	 * @param callable(string): int $photo      Photograph by address.
-	 * @param callable(string): int $collection Collection by seed slug.
+	 * @param \Closure $photo      Photograph by address: found in the media library, or brought in.
+	 * @param \Closure $collection Collection by its seed slug.
+	 * @param Journal  $log        Messages for the screen.
+	 * @phpstan-param \Closure(string): int $photo
+	 * @phpstan-param \Closure(string): int $collection
 	 */
-	public function __construct( callable $photo, callable $collection ) {
-		$this->photo      = $photo;
-		$this->collection = $collection;
-	}
+	public function __construct( private readonly \Closure $photo, private readonly \Closure $collection, private readonly Journal $log ) {}
 
 	/**
 	 * The page that holds a role, made or rebuilt by the setup.
@@ -174,7 +155,7 @@ final class Pages {
 			}
 		}
 		if ( class_exists( 'WooCommerce' ) && self::size_guide() ) {
-			$this->log[] = 'Page "Size guide" created as a draft for your measurements.';
+			$this->log->add( 'Page "Size guide" created as a draft for your measurements.' );
 		}
 		$this->retire();
 		\Keka\Core\Content::refresh_rewrites();
@@ -191,19 +172,19 @@ final class Pages {
 		if ( $built ) {
 			// A built page the owner emptied is filled again with the setup's blocks; any other is kept.
 			if ( '' === trim( (string) get_post_field( 'post_content', $built ) ) && $this->rebuild( $role ) ) {
-				$this->log[] = sprintf( 'Page "%s" was empty and is filled again.', $title );
+				$this->log->add( sprintf( 'Page "%s" was empty and is filled again.', $title ) );
 			} else {
-				$this->log[] = sprintf( 'Page "%s" is already built; your edits are kept.', $title );
+				$this->log->add( sprintf( 'Page "%s" is already built; your edits are kept.', $title ) );
 			}
 			return;
 		}
 		$id      = self::current( $role );
 		$content = $this->content( $role, $id );
 		if ( null === $content ) {
-			$this->log[] = sprintf( 'Page "%s" left as it is.', $title );
+			$this->log->add( sprintf( 'Page "%s" left as it is.', $title ) );
 			return;
 		}
-		if ( $id ) {
+		if ( $id > 0 ) {
 			$post = get_post( $id );
 			if ( ! $post instanceof \WP_Post ) {
 				return;
@@ -232,9 +213,9 @@ final class Pages {
 			if ( $post->post_name !== $slug && 'home' !== $role ) {
 				Redirects::add( $post->post_name, $id );
 			}
-			$this->log[] = sprintf( 'Page "%s" rebuilt from KEKA blocks; its previous content is kept.', $title );
+			$this->log->add( sprintf( 'Page "%s" rebuilt from KEKA blocks; its previous content is kept.', $title ) );
 		} else {
-			$id          = (int) wp_insert_post(
+			$id = (int) wp_insert_post(
 				array(
 					'post_type'    => 'page',
 					'post_status'  => 'publish',
@@ -243,7 +224,7 @@ final class Pages {
 					'post_content' => wp_slash( $content ),
 				)
 			);
-			$this->log[] = sprintf( 'Page "%s" created.', $title );
+			$this->log->add( sprintf( 'Page "%s" created.', $title ) );
 		}
 		update_post_meta( $id, '_keka_page', $role );
 	}
@@ -319,8 +300,8 @@ final class Pages {
 			$page = get_page_by_path( $slug, OBJECT, 'page' );
 			if ( $page instanceof \WP_Post && 'trash' !== $page->post_status && ( str_contains( $page->post_content, 'wcboost' ) || '' === trim( $page->post_content ) ) ) {
 				wp_trash_post( $page->ID );
-				$done[]      = $page->ID;
-				$this->log[] = sprintf( 'Page "%s" of the previous theme moved to the bin.', $page->post_title );
+				$done[] = $page->ID;
+				$this->log->add( sprintf( 'Page "%s" of the previous theme moved to the bin.', $page->post_title ) );
 			}
 		}
 		update_option( 'keka_retired_pages', array_values( array_unique( array_map( 'intval', $done ) ) ), false );
@@ -341,6 +322,9 @@ final class Pages {
 			)
 		) as $id ) {
 			$id = (int) $id;
+			if ( $id < 1 ) {
+				continue;
+			}
 			wp_update_post(
 				array(
 					'ID'           => $id,

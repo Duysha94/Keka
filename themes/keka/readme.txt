@@ -1,7 +1,7 @@
 === KEKA ===
 Requires at least: 7.1
 Tested up to: 7.2
-Requires PHP: 8.3
+Requires PHP: 8.4
 License: GPLv2 or later
 
 The KEKA fashion house theme. Works with the KEKA Core plugin (collections, the line-up, blocks, settings, setup) and WooCommerce.

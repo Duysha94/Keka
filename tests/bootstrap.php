@@ -20,6 +20,9 @@ function wp_unslash( string $value ): string {
 function sanitize_text_field( string $value ): string {
 	return trim( strip_tags( $value ) );
 }
+function __( string $text ): string {
+	return $text;
+}
 function add_filter(): void {}
 function add_action(): void {}
 

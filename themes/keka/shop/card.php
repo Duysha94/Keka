@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 global $product;
 if ( ! $product instanceof WC_Product || ! $product->is_visible() ) {

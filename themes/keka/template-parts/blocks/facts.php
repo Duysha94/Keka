@@ -4,11 +4,13 @@
  * page with that subject chosen.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{rows: string, preview: bool} $args Block attributes.
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
-$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( (string) $args['rows'] ) : array();
+$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( $args['rows'] ) : array();
 if ( ! $keka_rows ) {
 	return;
 }

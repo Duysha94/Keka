@@ -3,8 +3,10 @@
  * Block: collections, a flight through the archive, then every collection as a row of photographs.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, hint: string, listTitle: string, text: string, preview: bool} $args Block attributes.
  */
+
+declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 $keka_items = array();
@@ -47,21 +49,21 @@ $keka_data  = array_map(
 );
 if ( ! $keka_items ) :
 	?>
-	<div class="closed"><h1 class="t-m"><?php echo esc_html( (string) $args['title'] ); ?></h1><p class="grey"><?php keka_e( 'no_colls' ); ?></p></div>
+	<div class="closed"><h1 class="t-m"><?php echo esc_html( $args['title'] ); ?></h1><p class="grey"><?php keka_e( 'no_colls' ); ?></p></div>
 	<?php
 	return;
 endif;
 ?>
-<?php if ( ! empty( $args['preview'] ) ) : // In the editor the flight stands still: its title and hint, then the list. ?>
-	<header class="lb-head page-head"><h1><?php echo esc_html( (string) $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( (string) $args['hint'] ); ?></p></header>
+<?php if ( $args['preview'] ) : // In the editor the flight stands still: its title and hint, then the list. ?>
+	<header class="lb-head page-head"><h1><?php echo esc_html( $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( $args['hint'] ); ?></p></header>
 <?php else : ?>
 <section class="arch" aria-labelledby="arch-h">
 	<div class="arch-stage">
 		<div class="arch-world" aria-hidden="true"></div>
 		<div class="arch-hud">
-			<div class="arch-head"><h1 class="t-m" id="arch-h"><?php echo esc_html( (string) $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( (string) $args['hint'] ); ?></p></div>
+			<div class="arch-head"><h1 class="t-m" id="arch-h"><?php echo esc_html( $args['title'] ); ?></h1><p class="t-xs grey"><?php echo esc_html( $args['hint'] ); ?></p></div>
 			<div class="arch-now"><span class="arch-n">01</span><span class="t-m js-at"><?php echo esc_html( $keka_data[0]['title'] ); ?></span><span class="t-xs grey js-atw"><?php echo esc_html( $keka_data[0]['where'] ); ?></span><a class="btn js-open" href="<?php echo esc_url( (string) $keka_data[0]['url'] ); ?>"><?php keka_e( 'view_coll' ); ?></a></div>
-			<ol class="arch-list" aria-label="<?php echo esc_attr( (string) $args['listTitle'] ); ?>">
+			<ol class="arch-list" aria-label="<?php echo esc_attr( $args['listTitle'] ); ?>">
 				<?php foreach ( $keka_data as $keka_d ) : ?>
 					<li><a href="<?php echo esc_url( (string) $keka_d['url'] ); ?>"><?php echo esc_html( $keka_d['title'] ); ?></a></li>
 				<?php endforeach; ?>
@@ -93,9 +95,9 @@ endif;
 </section>
 <?php endif; ?>
 <section class="sec" aria-labelledby="all-h">
-	<div class="sec-row"><h2 class="t-m rv-line" id="all-h"><?php echo esc_html( (string) $args['listTitle'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( sprintf( '%02d', count( $keka_items ) ) ); ?></span></div>
+	<div class="sec-row"><h2 class="t-m rv-line" id="all-h"><?php echo esc_html( $args['listTitle'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( sprintf( '%02d', count( $keka_items ) ) ); ?></span></div>
 	<?php if ( '' !== (string) ( $args['text'] ?? '' ) ) : ?>
-		<div class="sec-txt rv"><?php echo wp_kses_post( wpautop( (string) $args['text'] ) ); ?></div>
+		<div class="sec-txt rv"><?php echo wp_kses_post( wpautop( $args['text'] ) ); ?></div>
 	<?php endif; ?>
 	<?php foreach ( $keka_items as $keka_i ) : ?>
 		<section class="coll" aria-labelledby="c-<?php echo esc_attr( (string) $keka_i['post']->ID ); ?>">

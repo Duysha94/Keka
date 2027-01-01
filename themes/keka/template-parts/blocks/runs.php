@@ -3,18 +3,20 @@
  * Block: the shows, one per line.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, meta: string, rows: string, preview: bool} $args Block attributes.
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
-$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( (string) $args['rows'] ) : array();
+$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( $args['rows'] ) : array();
 if ( ! $keka_rows ) {
 	return;
 }
 $keka_uid = wp_unique_id( 'runs-' );
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
-	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['meta'] ); ?></span></div>
+	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( $args['meta'] ); ?></span></div>
 	<div class="runs-wrap"><ol class="runs">
 		<?php
 		foreach ( $keka_rows as $keka_r ) :

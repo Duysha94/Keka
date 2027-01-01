@@ -3,14 +3,16 @@
  * Block: shop by category, the piece follows the cursor. Hidden while the shop is closed to the visitor.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, meta: string, cats: string, preview: bool} $args Block attributes.
  */
+
+declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 if ( ! taxonomy_exists( 'product_cat' ) ) {
 	return;
 }
-$keka_slugs = array_filter( array_map( 'trim', explode( ',', (string) $args['cats'] ) ) );
+$keka_slugs = array_filter( array_map( 'trim', explode( ',', $args['cats'] ) ) );
 $keka_terms = get_terms(
 	array_filter(
 		array(
@@ -29,13 +31,13 @@ $keka_uid = wp_unique_id( 'cats-' );
 $keka_src = '';
 ?>
 <section class="sec" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
-	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['meta'] ); ?></span></div>
+	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( $args['meta'] ); ?></span></div>
 	<ul class="cats">
 		<?php
 		foreach ( $keka_terms as $keka_t ) :
 			$keka_img = (int) get_term_meta( $keka_t->term_id, 'thumbnail_id', true );
-			if ( ! $keka_img && function_exists( 'wc_get_products' ) ) {
-				$keka_first = wc_get_products(
+			if ( ! $keka_img ) {
+				$keka_first = keka_pieces(
 					array(
 						'status'   => 'publish',
 						'limit'    => 1,
@@ -50,7 +52,7 @@ $keka_src = '';
 			}
 			$keka_src = $keka_img ? (string) wp_get_attachment_image_url( $keka_img, 'medium_large' ) : '';
 			?>
-			<li class="rv"><a href="<?php echo esc_url( (string) get_term_link( $keka_t ) ); ?>" data-peek="<?php echo esc_url( $keka_src ); ?>"><span class="ct"><?php echo esc_html( $keka_t->name ); ?></span><span class="cr"><span class="t-xs grey"><?php echo esc_html( sprintf( /* translators: %02d: number of pieces */ _n( '%02d piece', '%02d pieces', (int) $keka_t->count, 'keka' ), (int) $keka_t->count ) ); ?></span>
+			<li class="rv"><a href="<?php echo esc_url( keka_term_url( $keka_t ) ); ?>" data-peek="<?php echo esc_url( $keka_src ); ?>"><span class="ct"><?php echo esc_html( $keka_t->name ); ?></span><span class="cr"><span class="t-xs grey"><?php echo esc_html( sprintf( /* translators: %02d: number of pieces */ _n( '%02d piece', '%02d pieces', (int) $keka_t->count, 'keka' ), (int) $keka_t->count ) ); ?></span>
 			<?php
 			if ( $keka_src ) :
 				?>

@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 ?>
 <footer class="foot">
@@ -33,7 +35,7 @@ defined( 'ABSPATH' ) || exit;
 					);
 					foreach ( is_array( $keka_cats ) ? $keka_cats : array() as $keka_cat ) :
 						?>
-						<li><a href="<?php echo esc_url( (string) get_term_link( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a></li>
+						<li><a href="<?php echo esc_url( keka_term_url( $keka_cat ) ); ?>"><?php echo esc_html( $keka_cat->name ); ?></a></li>
 					<?php endforeach; ?>
 				</ul>
 			</div>
@@ -65,7 +67,7 @@ defined( 'ABSPATH' ) || exit;
 		<?php endif; ?>
 	</div>
 	<p class="foot-mark" aria-hidden="true"><?php echo keka_logo( 'foot-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's own SVG. ?></p>
-	<div class="foot-row"><p class="t-xs"><?php keka_e( 'foot_motto' ); ?></p><p class="t-xs"><?php echo esc_html( str_replace( '{year}', wp_date( 'Y' ), keka_t( 'foot_copy' ) ) ); ?></p></div>
+	<div class="foot-row"><p class="t-xs"><?php keka_e( 'foot_motto' ); ?></p><p class="t-xs"><?php echo esc_html( str_replace( '{year}', (string) wp_date( 'Y' ), keka_t( 'foot_copy' ) ) ); ?></p></div>
 </footer>
 
 <?php if ( keka_shop_on() ) : ?>

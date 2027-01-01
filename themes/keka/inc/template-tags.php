@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -224,12 +226,33 @@ function keka_menu_fallback( array $args = array() ): void {
 }
 
 /**
+ * Address of a category, a tag or a collection's tag; the home page if WordPress has none for it.
+ *
+ * @param WP_Term $term Term.
+ */
+function keka_term_url( WP_Term $term ): string {
+	$url = get_term_link( $term );
+	return is_string( $url ) ? $url : home_url( '/' );
+}
+
+/**
+ * Pieces WooCommerce finds.
+ *
+ * @param array<string, mixed> $query What wc_get_products() takes.
+ * @return list<WC_Product>
+ */
+function keka_pieces( array $query ): array {
+	$found = function_exists( 'wc_get_products' ) ? wc_get_products( $query ) : array();
+	return array_values( array_filter( (array) $found, static fn( $piece ): bool => $piece instanceof WC_Product ) );
+}
+
+/**
  * Two-line date for the news cards: "01.05" over "2026".
  *
  * @param WP_Post $post Post.
  */
 function keka_date_lines( WP_Post $post ): string {
-	return esc_html( get_the_date( 'd.m', $post ) ) . '<br><span class="y">' . esc_html( get_the_date( 'Y', $post ) ) . '</span>';
+	return esc_html( (string) get_the_date( 'd.m', $post ) ) . '<br><span class="y">' . esc_html( (string) get_the_date( 'Y', $post ) ) . '</span>';
 }
 
 /**
@@ -308,7 +331,7 @@ function keka_news_cards( array $posts, int $total = 0, int $offset = 0, bool $f
 		<li class="card<?php echo $row ? ' is-row' : ''; ?>"><article class="card-in" aria-labelledby="nt-<?php echo esc_attr( (string) $post->ID ); ?>">
 			<div class="card-text">
 				<p class="t-xs card-no"><?php echo esc_html( sprintf( '%02d / %02d', $offset + $i + 1, $total ) ); ?></p>
-				<p class="card-date"><time datetime="<?php echo esc_attr( get_the_date( 'c', $post ) ); ?>"><?php echo keka_date_lines( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></time></p>
+				<p class="card-date"><time datetime="<?php echo esc_attr( (string) get_the_date( 'c', $post ) ); ?>"><?php echo keka_date_lines( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></time></p>
 				<h2 class="card-t" id="nt-<?php echo esc_attr( (string) $post->ID ); ?>"><a href="<?php echo esc_url( (string) $link ); ?>"><?php echo esc_html( get_the_title( $post ) ); ?></a></h2>
 				<p class="card-x"><?php echo esc_html( keka_excerpt( $post ) ); ?></p>
 				<a class="btn" href="<?php echo esc_url( (string) $link ); ?>" tabindex="-1" aria-hidden="true"><?php keka_e( 'read_story' ); ?></a>
@@ -357,7 +380,7 @@ function keka_news_card( WP_Post $post ): void {
 			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( '33.4vw', '100vw', 759 ) ) ); }
 		?>
 		</span>
-		<div class="txt"><span class="t-xs grey"><?php echo esc_html( get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></div>
+		<div class="txt"><span class="t-xs grey"><?php echo esc_html( (string) get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></div>
 	</a>
 	<?php
 }
@@ -437,6 +460,29 @@ function keka_newsletter_form( string $id_prefix ): void {
 }
 
 /**
+ * What a block about a collection shows: its own photographs, or else the first of the collection, and where they lead.
+ * Without a collection they lead nowhere: they are plain frames, not links.
+ *
+ * @param int[]  $ids        Photographs chosen in the block.
+ * @param int    $collection Collection, 0 if none.
+ * @param string $title      Title of the block.
+ * @param int    $most       Photographs to take from the collection.
+ * @return array{ids: int[], link: string, open: string, end: string}
+ */
+function keka_collection_frames( array $ids, int $collection, string $title, int $most ): array {
+	if ( ! $ids && $collection && function_exists( 'keka_collection_photos' ) ) {
+		$ids = array_slice( keka_collection_photos( $collection ), 0, $most );
+	}
+	$link = $collection ? (string) get_permalink( $collection ) : '';
+	return array(
+		'ids'  => $ids,
+		'link' => $link,
+		'open' => $link ? 'a href="' . esc_url( $link ) . '" aria-label="' . esc_attr( $title ? $title : get_the_title( $collection ) ) . '"' : 'span',
+		'end'  => $link ? 'a' : 'span',
+	);
+}
+
+/**
  * Draw a KEKA block outside the editor (archive templates), with its defaults.
  *
  * @param string               $name  Block name without the namespace.
@@ -494,7 +540,7 @@ function keka_pager( ?WP_Query $query = null ): void {
 		)
 	);
 	if ( $links ) {
-		echo '<nav class="pager" aria-label="' . esc_attr__( 'Pages', 'keka' ) . '">' . wp_kses_post( implode( '', $links ) ) . '</nav>';
+		echo '<nav class="pager" aria-label="' . esc_attr__( 'Pages', 'keka' ) . '">' . wp_kses_post( implode( '', (array) $links ) ) . '</nav>';
 	}
 }
 

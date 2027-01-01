@@ -4,7 +4,7 @@
  * Description:       Collections, the runway line-up, page blocks, the shop switch and the site setup for the KEKA theme.
  * Version:           1.4.1
  * Requires at least: 7.1
- * Requires PHP:      8.3
+ * Requires PHP:      8.4
  * Author:            KEKA
  * Author URI:        https://keka.design/
  * Update URI:        https://keka.design/keka-core
@@ -17,6 +17,8 @@
  *
  * @package Keka\Core
  */
+
+declare( strict_types=1 );
 
 namespace Keka\Core;
 
@@ -38,9 +40,10 @@ function path( string $rel = '' ): string {
  * URL inside the plugin.
  *
  * @param string $rel Relative path.
+ * @return non-empty-string
  */
 function url( string $rel = '' ): string {
-	return plugin_dir_url( FILE ) . ltrim( $rel, '/' );
+	return rtrim( plugin_dir_url( FILE ), '/' ) . '/' . ltrim( $rel, '/' );
 }
 
 spl_autoload_register(

@@ -9,6 +9,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'WooCommerce' ) ) {
@@ -109,6 +111,7 @@ add_action( 'init', 'keka_shop_hooks', 20 );
  * One of WooCommerce's hooks on a card. With nobody listening it costs nothing.
  *
  * @param string     $hook    Hook.
+ * @phpstan-param non-empty-string $hook
  * @param WC_Product $product The piece on the card.
  */
 function keka_card_hook( string $hook, WC_Product $product ): void {

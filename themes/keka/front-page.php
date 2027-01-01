@@ -5,6 +5,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 if ( 'posts' === get_option( 'show_on_front' ) ) {
 	get_template_part( 'home' );

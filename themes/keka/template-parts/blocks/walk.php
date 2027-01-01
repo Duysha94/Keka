@@ -3,8 +3,10 @@
  * Block: the full-screen film, then the line-up walking out of it.
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{title: string, subtitle: string, linkText: string, linkUrl: string, hint: string, finale: bool, preview: bool} $args Block attributes.
  */
+
+declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 $keka_looks = function_exists( 'keka_looks' ) ? keka_looks() : array();
@@ -30,21 +32,21 @@ if ( ! $keka_shop ) {
 	}
 	unset( $keka_look );
 }
-$keka_link = esc_url_raw( (string) ( $args['linkUrl'] ?? '' ) );
+$keka_link = esc_url_raw( $args['linkUrl'] );
 // On the home page the title over the film is the page's title.
 $keka_tag = is_front_page() ? 'h1' : 'p';
-if ( ! empty( $args['preview'] ) ) :
+if ( $args['preview'] ) :
 	// In the editor the scene stands still: the film's own frame with its words, then the models in a row.
 	$keka_frame = $keka_film['posterDesktop'] ? $keka_film['posterDesktop'] : $keka_film['posterMobile'];
 	?>
 	<section class="walk is-still">
 		<div class="stage">
 			<div class="film"<?php echo $keka_frame ? ' style="--still:url(' . esc_url( $keka_frame ) . ');--still-m:url(' . esc_url( $keka_frame ) . ')"' : ''; ?>></div>
-			<div class="intro"><p class="t-l"><?php echo esc_html( (string) $args['title'] ); ?></p><p class="t-xs"><?php echo esc_html( (string) $args['subtitle'] ); ?></p>
+			<div class="intro"><p class="t-l"><?php echo esc_html( $args['title'] ); ?></p><p class="t-xs"><?php echo esc_html( $args['subtitle'] ); ?></p>
 			<?php
-			if ( $keka_link && '' !== (string) $args['linkText'] ) :
+			if ( $keka_link && '' !== $args['linkText'] ) :
 				?>
-				<span class="link"><?php echo esc_html( (string) $args['linkText'] ); ?></span><?php endif; ?></div>
+				<span class="link"><?php echo esc_html( $args['linkText'] ); ?></span><?php endif; ?></div>
 		</div>
 		<?php if ( $keka_looks ) : ?>
 			<div class="still-line">
@@ -85,17 +87,17 @@ endif;
 		</div>
 		<div class="intro">
 			<?php
-			if ( '' !== (string) $args['title'] ) :
+			if ( '' !== $args['title'] ) :
 				?>
-				<<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- h1 or p, set above. ?> class="t-l"><?php echo is_front_page() ? '<span class="vh">' . esc_html( get_bloginfo( 'name' ) ) . ', </span>' : ''; ?><?php echo esc_html( (string) $args['title'] ); ?></<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- as above. ?>><?php endif; ?>
+				<<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- h1 or p, set above. ?> class="t-l"><?php echo is_front_page() ? '<span class="vh">' . esc_html( get_bloginfo( 'name' ) ) . ', </span>' : ''; ?><?php echo esc_html( $args['title'] ); ?></<?php echo $keka_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- as above. ?>><?php endif; ?>
 			<?php
-			if ( '' !== (string) $args['subtitle'] ) :
+			if ( '' !== $args['subtitle'] ) :
 				?>
-				<p class="t-xs"><?php echo esc_html( (string) $args['subtitle'] ); ?></p><?php endif; ?>
+				<p class="t-xs"><?php echo esc_html( $args['subtitle'] ); ?></p><?php endif; ?>
 			<?php
-			if ( $keka_link && '' !== (string) $args['linkText'] ) :
+			if ( $keka_link && '' !== $args['linkText'] ) :
 				?>
-				<a class="link" href="<?php echo esc_url( $keka_link ); ?>"><?php echo esc_html( (string) $args['linkText'] ); ?></a><?php endif; ?>
+				<a class="link" href="<?php echo esc_url( $keka_link ); ?>"><?php echo esc_html( $args['linkText'] ); ?></a><?php endif; ?>
 		</div>
 		<?php if ( $keka_looks ) : ?>
 			<div class="line"></div>
@@ -107,9 +109,9 @@ endif;
 			</aside>
 			<ol class="index off" aria-label="<?php echo esc_attr( keka_t( 'all_looks' ) ); ?>"></ol>
 			<?php
-			if ( '' !== (string) $args['hint'] ) :
+			if ( '' !== $args['hint'] ) :
 				?>
-				<p class="walk-hint t-xs off"><?php echo esc_html( (string) $args['hint'] ); ?></p><?php endif; ?>
+				<p class="walk-hint t-xs off"><?php echo esc_html( $args['hint'] ); ?></p><?php endif; ?>
 			<p class="vh" aria-live="polite" id="look-live"></p>
 		<?php endif; ?>
 	</div>
@@ -124,10 +126,10 @@ endif;
 			),
 			'shop'   => $keka_shop,
 			'finale' => (bool) ( $args['finale'] ?? true ),
-			'title'  => (string) $args['title'],
+			'title'  => $args['title'],
 			'link'   => array(
 				'url'  => $keka_link,
-				'text' => (string) $args['linkText'],
+				'text' => $args['linkText'],
 			),
 		)
 	);

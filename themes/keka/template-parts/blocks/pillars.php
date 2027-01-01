@@ -3,12 +3,14 @@
  * Block: numbered points side by side, each under its own photograph (whole, at its own proportions).
  *
  * @package Keka
- * @var array<string, mixed> $args Block attributes.
+ * @var array{images: list<int>, label: string, title: string, text: string, rows: string, preview: bool} $args Block attributes.
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
-$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( (string) $args['rows'] ) : array();
-$keka_ids  = array_values( array_filter( array_map( 'intval', (array) $args['images'] ) ) );
+$keka_rows = class_exists( '\Keka\Core\Blocks' ) ? \Keka\Core\Blocks::rows( $args['rows'] ) : array();
+$keka_ids  = $args['images'];
 if ( ! $keka_rows ) {
 	return;
 }
@@ -16,9 +18,9 @@ $keka_uid   = wp_unique_id( 'pillars-' );
 $keka_parts = keka_shares( array_map( 'keka_ar', $keka_ids ) );
 ?>
 <section class="sec pillars" aria-labelledby="<?php echo esc_attr( $keka_uid ); ?>">
-	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( (string) $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( (string) $args['label'] ); ?></span></div>
-	<?php if ( '' !== (string) $args['text'] ) : ?>
-		<div class="sec-txt rv"><?php echo wp_kses_post( wpautop( (string) $args['text'] ) ); ?></div>
+	<div class="sec-row"><h2 class="t-m rv-line" id="<?php echo esc_attr( $keka_uid ); ?>"><?php echo esc_html( $args['title'] ); ?></h2><span class="t-xs grey rv"><?php echo esc_html( $args['label'] ); ?></span></div>
+	<?php if ( '' !== $args['text'] ) : ?>
+		<div class="sec-txt rv"><?php echo wp_kses_post( wpautop( $args['text'] ) ); ?></div>
 	<?php endif; ?>
 	<ol class="pillars-list" style="--n:<?php echo esc_attr( (string) count( $keka_rows ) ); ?>">
 		<?php foreach ( $keka_rows as $keka_i => $keka_r ) : ?>

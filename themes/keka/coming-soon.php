@@ -7,6 +7,8 @@
  * @package Keka
  */
 
+declare( strict_types=1 );
+
 defined( 'ABSPATH' ) || exit;
 get_header();
 $keka_soon   = class_exists( '\Keka\Core\Shop' ) ? \Keka\Core\Shop::page_id() : 0;
