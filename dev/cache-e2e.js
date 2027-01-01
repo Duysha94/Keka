@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const tidy = require('./tidy.js');
 const SITE = process.env.SITE || 'http://localhost:8085', EDGE = process.env.EDGE || 'http://localhost:8095', user = process.env.WP_USER || 'KEKA', part = process.argv[2] || '';
+const option = name => { try { return wp('option get ' + name); } catch { return ''; } };
 const wp = cmd => execSync(`${process.env.WP} ${cmd} 2>/dev/null`, { encoding: 'utf8' }).trim();
 let bad = 0;
 const ok = (name, good, note = '') => { bad += good ? 0 : 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${note ? `  (${note})` : ''}`); };
@@ -95,6 +96,13 @@ const words = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; 
     const products = await rest('GET', '/wc/v3/products?per_page=50&status=publish&type=variable'), worn = JSON.parse(wp('post meta get ' + wp('post list --post_type=keka_look --orderby=menu_order --order=asc --posts_per_page=1 --field=ID') + ' keka_products --format=json'));
     const P = products.find(x => x.id === Number(worn[0])) || products[0], V = (await rest('GET', `/wc/v3/products/${P.id}/variations`))[0], url = path(P.permalink);
     const cat = path((await rest('GET', `/wp/v2/product_cat/${P.categories[0].id}`)).link), more = ['/shop/', url, cat], same = [guide.news, guide.about, guide.list, posts[0].url];
+    // The private link of WooCommerce: whoever has it sees the closed shop, and nobody after them does.
+    const before = ['woocommerce_private_link', 'woocommerce_share_key'].map(n => [n, option(n)]); wp('option update woocommerce_private_link yes'); wp('option update woocommerce_share_key keka-check'); await edge('purge', { purge_everything: true });
+    { const friend = await browser.newContext(), f = await friend.newPage(), seen = []; await f.goto(EDGE + '/shop/?woo-share=keka-check', { waitUntil: 'commit' });
+      for (const u of ['/', ...more]) { const r = await friend.request.get(EDGE + u); seen.push(r.headers()['cf-cache-status'] === 'DYNAMIC' && /woocommerce-Price-amount/.test(await r.text())); }
+      const after = await each(['/', ...more], visit); await friend.close();
+      ok('Private link: its visitor sees the shop, the next visitor does not', seen.every(Boolean) && after.every(r => !/woocommerce-Price-amount/.test(r.text)), seen.join(' ')); }
+    for (const [n, v] of before) wp(v ? `option update ${n} '${v}'` : `option delete ${n}`);
     await test('The shop opens (KEKA Settings)', () => shopOn(true), { more });
     for (const u of ['/', ...more]) { const r = await fetch(SITE + u), again = await (await fetch(SITE + u)).text(); ok(`  ${u}: with prices, kept neither by the site nor by a browser`, /no-cache/.test(r.headers.get('cache-control')) && /private/.test(r.headers.get('cache-control')) && /Page Caching using Disk: Enhanced \(/.test(again), r.headers.get('cache-control')); }
     { const r = await fetch(SITE + '/about/'); await r.text(); ok('  a page without prices is kept as before', /max-age=3600, public/.test((await fetch(SITE + '/about/')).headers.get('cache-control'))); }

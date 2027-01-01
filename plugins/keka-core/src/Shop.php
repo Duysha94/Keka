@@ -20,9 +20,15 @@ defined( 'ABSPATH' ) || exit;
 final class Shop {
 
 	/**
+	 * Cookie that takes a visitor of the private link past Cloudflare's copies. See remember_preview_link().
+	 */
+	private const PAST_NETWORK = 'wordpress_logged_in_keka_preview';
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
+		add_action( 'template_redirect', array( self::class, 'remember_preview_link' ), 0 );
 		add_action( 'template_redirect', array( self::class, 'guard' ), 5 );
 		add_filter( 'woocommerce_coming_soon_exclude', array( self::class, 'exclude_wc_screen' ) );
 		add_filter( 'woocommerce_is_purchasable', array( self::class, 'purchasable' ), 20 );
@@ -144,6 +150,39 @@ final class Shop {
 		$got = isset( $_GET['woo-share'] ) ? sanitize_text_field( wp_unslash( $_GET['woo-share'] ) ) : ( isset( $_COOKIE['woo-share'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['woo-share'] ) ) : '' );
 		// phpcs:enable
 		return '' !== $key && hash_equals( $key, $got );
+	}
+
+	/**
+	 * Whoever came through the private link sees the shop on the next pages too. WooCommerce remembers the link only where it draws
+	 * its own Coming soon screen, and with the KEKA theme it does not.
+	 *
+	 * The second cookie is for Cloudflare: it keeps pages whatever the site says about keeping them, and woo-share means nothing to
+	 * it, so a page of the closed shop could be shown to others. Every visitor with a cookie of the wordpress_logged_in family it
+	 * lets through to the site. WordPress looks only for its own name with a hash, so this one signs nobody in.
+	 */
+	public static function remember_preview_link(): void {
+		if ( self::open() || headers_sent() || ! self::has_preview_link() ) {
+			return;
+		}
+		$keep = array( self::PAST_NETWORK => '1' );
+		if ( isset( $_GET['woo-share'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the stored key above.
+			$keep['woo-share'] = (string) get_option( 'woocommerce_share_key' );
+		} elseif ( isset( $_COOKIE[ self::PAST_NETWORK ] ) ) {
+			return;
+		}
+		foreach ( $keep as $name => $value ) {
+			setcookie(
+				$name,
+				$value,
+				array(
+					'expires'  => time() + 90 * DAY_IN_SECONDS,
+					'path'     => '/',
+					'secure'   => is_ssl(),
+					'httponly' => true,
+					'samesite' => 'Lax',
+				)
+			);
+		}
 	}
 
 	/**

@@ -36,9 +36,11 @@ final class Priced {
 			return;
 		}
 		self::no_page_cache();
-		if ( ! headers_sent() ) {
-			header( 'Cache-Control: no-cache, must-revalidate, max-age=0, private' );
+		if ( headers_sent() ) {
+			return;
 		}
+		header( 'Cache-Control: no-cache, must-revalidate, max-age=0, private' );
+		header( 'CDN-Cache-Control: no-store' );
 	}
 
 	/**

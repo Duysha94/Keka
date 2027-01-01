@@ -35,12 +35,12 @@ async function owner(b) {
 
   // KEKA → Texts: a word changed there shows on the site, an empty field brings the original back
   await p.goto(base + '/wp-admin/admin.php?page=keka-texts', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await p.fill('#keka-t-bag', 'Basket'); await p.click('#submit');
+  await p.fill('#keka-t-bag', 'Basket'); await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.click('#submit')]);
   await p.waitForLoadState('domcontentloaded');
   await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
   check('Texts: a changed word shows on the site', /Basket/.test(await p.textContent('.bag-btn')));
   await p.goto(base + '/wp-admin/admin.php?page=keka-texts', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await p.fill('#keka-t-bag', ''); await p.click('#submit');
+  await p.fill('#keka-t-bag', ''); await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.click('#submit')]);
   await p.waitForLoadState('domcontentloaded');
   await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
   check('Texts: an empty field brings the original back', /^\s*Bag/.test(await p.textContent('.bag-btn')));

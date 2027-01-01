@@ -128,7 +128,7 @@ const scenes = {
   category: { path: '/product-category/trousers/', as: 'manager', run: (p, box) => down(p, box, 3) },
   piece: { path: PIECE, as: 'manager', async run(p, box) { await down(p, box, 4); await at(p, 0); await p.locator('.keka-cart label').nth(1).click(); await p.waitForTimeout(500); await snap(p, box, 'size chosen'); if (await p.locator('.guide-link').count()) { await p.locator('.guide-link').first().click(); await p.waitForTimeout(700); await snap(p, box, 'size guide'); } } },
   bag: { path: PIECE, as: 'manager', alone: true, async run(p, box) {
-    await p.evaluate(async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); });
+    await p.evaluate(emptyBag);
     await p.reload(); await p.click('.bag-btn'); await p.waitForTimeout(1200); await snap(p, box, 'empty'); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
     await p.locator('.keka-cart label').nth(1).click(); await p.locator('.single_add_to_cart_button').click(); await p.waitForFunction(() => document.querySelector('.bag-n').textContent === '1'); await p.waitForTimeout(3600);
     await p.click('.bag-btn'); await p.waitForSelector('.bag-list li'); await p.waitForTimeout(900); await snap(p, box, 'one piece'); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
@@ -170,12 +170,16 @@ async function draw(browser, base, state, scene, screen) {
   await ctx.addInitScript(() => { const pow = Math.pow; Math.pow = (a, b) => (a < 0 && a > -1e-9 ? 0 : pow(a, b)); });
   await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const n = document.querySelector('#coming-soon-footer-banner'); if (n) n.remove();
     // The bar of WordPress with the buttons of a dozen plugins takes two lines on a tablet and lies over the header.
-    if (!document.body.classList.contains('wp-admin')) { const s = document.createElement('style'); s.textContent = '#wpadminbar{display:none!important}'; document.head.append(s); } }));
+    if (document.body && !document.body.classList.contains('wp-admin')) { const s = document.createElement('style'); s.textContent = '#wpadminbar{display:none!important}'; document.head.append(s); } }));
   const p = await ctx.newPage(), box = [], errors = [];
-  p.on('pageerror', e => errors.push(e.message));
+  p.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 2).join(' ').replace(/localhost:\d+/g, 'host')));
   try { await p.goto(base + scene.path, { waitUntil: 'load', timeout: 90000 }); await scene.run(p, box); } catch (e) { errors.push('scene: ' + e.message.split('\n')[0]); }
   return { box, errors, p, ctx };
 }
+
+// What the account left in its bag earlier is a number in the header of every page.
+const emptyBag = async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); };
+async function bagOut(browser, base, state) { const c = await browser.newContext({ storageState: state }), p = await c.newPage(); await p.goto(base + PIECE); await p.evaluate(emptyBag); await c.close(); }
 
 const say = [];
 let bad = 0, states = 0, elements = 0;
@@ -240,6 +244,7 @@ async function html(browser) {
   else {
     const names = list('ONLY', Object.keys(scenes)).filter(n => scenes[n].path), screens = list('SCREENS', Object.keys(SCREENS));
     const [sa, sb] = names.some(n => scenes[n].as) ? await Promise.all([signIn(browser, A), signIn(browser, B)]) : [];
+    if (sa) await Promise.all([bagOut(browser, A, sa), bagOut(browser, B, sb)]);
     const jobs = names.flatMap(n => (scenes[n].screens || Object.keys(SCREENS)).filter(s => screens.includes(s)).map(s => [n, s]));
     const one = async ([n, s]) => { const [a, b] = await Promise.all([draw(browser, A, sa, scenes[n], s), draw(browser, B, sb, scenes[n], s)]); await compare(`${n} ${s}`, a, b); await Promise.all([a.ctx.close(), b.ctx.close()]); };
     // The bag belongs to the account, not to the page: its scenes go one after another.

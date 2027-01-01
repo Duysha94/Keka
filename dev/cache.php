@@ -139,10 +139,11 @@ require_once ABSPATH . 'wp-admin/includes/media.php';
 $up = 0;
 $test( 'A photograph uploaded, used nowhere yet', static function () use ( &$up ): void { $tmp = wp_tempnam( 'keka-cache.png' ); imagepng( imagecreatetruecolor( 40, 60 ), $tmp ); $up = media_handle_sideload( array( 'name' => 'keka-cache.png', 'tmp_name' => $tmp ), 0 ); }, array() );
 update_post_meta( $two->ID, 'keka_kind', $up );
+$cover = (int) get_post_thumbnail_id( $posts[0] );
 set_post_thumbnail( $posts[0]->ID, $up );
 $test( '  put on a story, then deleted', static fn() => wp_delete_attachment( $up, true ), array( $late, $home, $news ), array( $list ) );
 delete_post_meta( $two->ID, 'keka_kind' );
-( $t = get_post_thumbnail_id( $posts[0] ) ) ? set_post_thumbnail( $posts[0]->ID, $t ) : delete_post_thumbnail( $posts[0]->ID );
+$cover ? set_post_thumbnail( $posts[0]->ID, $cover ) : delete_post_thumbnail( $posts[0]->ID );
 
 // The shop.
 if ( class_exists( 'WooCommerce' ) ) {
