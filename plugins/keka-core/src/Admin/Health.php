@@ -63,9 +63,9 @@ final class Health {
 	}
 
 	/**
-	 * Memory of PHP for compiled files, in per cent taken; null when the server does not tell.
+	 * Memory of PHP for compiled files, in per cent taken, and since when it holds them; null when the server does not tell.
 	 *
-	 * @return array{taken: int, full: bool}|null
+	 * @return array{taken: int, full: bool, since: int}|null
 	 */
 	private static function opcache(): ?array {
 		$state = function_exists( 'opcache_get_status' ) ? @opcache_get_status( false ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a host may forbid the question, with a warning.
@@ -77,7 +77,21 @@ final class Health {
 		return array(
 			'taken' => $all ? max( 0, (int) round( 100 - 100 * $state['memory_usage']['free_memory'] / $all ) ) : 0,
 			'full'  => (bool) $state['cache_full'],
+			'since' => (int) ( $state['opcache_statistics']['start_time'] ?? 0 ),
 		);
+	}
+
+	/**
+	 * How full the memory for compiled files is, and since when they are there. A hosting that puts PHP to sleep between visits
+	 * loses them: the time is then minutes ago, and the first visitor after each pause waits for seconds.
+	 */
+	private static function compiled(): string {
+		$op = self::opcache();
+		if ( ! $op ) {
+			return __( 'the server does not tell', 'keka-core' );
+		}
+		/* translators: 1: per cent, 2: date and time */
+		return sprintf( __( '%1$d%% of its memory is taken; compiled files are kept since %2$s', 'keka-core' ), $op['taken'], $op['since'] ? (string) wp_date( 'Y-m-d H:i', $op['since'] ) : '—' );
 	}
 
 	/**
@@ -122,7 +136,6 @@ final class Health {
 	public static function information( array $info ): array {
 		$theme  = self::theme();
 		$woo    = class_exists( 'WooCommerce' ) ? Woo::versions() : null;
-		$op     = self::opcache();
 		$next   = wp_next_scheduled( Engine::AGAIN );
 		$old    = (array) get_option( Redirects::OPTION, array() );
 		$rows   = class_exists( 'WooCommerce' ) ? array_count_values( array_column( Ready::rows(), 'state' ) ) : array();
@@ -140,8 +153,7 @@ final class Health {
 			'pages'       => array( __( 'Page cache', 'keka-core' ), self::page_cache() ),
 			'cleared'     => array( __( 'Cache last cleared by KEKA', 'keka-core' ), self::cleared() ),
 			'again'       => array( __( 'Clearing is asked again', 'keka-core' ), $next ? (string) wp_date( 'Y-m-d H:i', $next ) : __( 'not needed', 'keka-core' ) ),
-			/* translators: %d: per cent */
-			'opcache'     => array( 'OPcache', $op ? sprintf( __( '%d%% of its memory is taken', 'keka-core' ), $op['taken'] ) : __( 'the server does not tell', 'keka-core' ) ),
+			'opcache'     => array( 'OPcache', self::compiled() ),
 			'content'     => array(
 				__( 'Content', 'keka-core' ),
 				/* translators: 1: collections, 2: looks, 3: stories, 4: pieces, 5: photographs */
@@ -464,8 +476,7 @@ final class Health {
 			array( $op && ( $op['full'] || 95 < $op['taken'] ) ? __( 'the memory of OPcache is full: pages are slower than they could be', 'keka-core' ) : '', $op && ( $op['full'] || 95 < $op['taken'] ) ? __( 'Ask the hosting to raise opcache.memory_consumption to 256 MB or more and opcache.max_accelerated_files to 20000.', 'keka-core' ) : '' ),
 			'',
 			'',
-			/* translators: %d: per cent */
-			$op ? sprintf( __( '%d%% of its memory is taken', 'keka-core' ), $op['taken'] ) : __( 'The server does not tell how full OPcache is.', 'keka-core' )
+			'OPcache: ' . self::compiled() . '. ' . __( 'If that time is always only minutes ago, the hosting puts PHP to sleep between visits and the first page after a pause takes seconds: ask it to set opcache.file_cache or not to stop PHP.', 'keka-core' )
 		);
 	}
 
