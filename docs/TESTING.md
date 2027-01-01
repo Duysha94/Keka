@@ -10,6 +10,7 @@
 | assets | Node | ESLint, Stylelint, сжатые файлы совпадают с исходными, уязвимости пакетов npm, список адресов Cloudflare |
 | site | WordPress 7.2 на PHP 8.4, 8.5, 8.6 и WordPress 7.1 на PHP 8.4 | сайт с нуля: установка, наполнение, проверки функций, WooCommerce, кеша, данных, покупка при открытом магазине, сквозные сценарии в браузере, ни одного уведомления PHP от KEKA |
 | cache | Redis, W3 Total Cache и замена Cloudflare | после каждого изменения обновляются нужные страницы и не сбрасываются лишние |
+| update | архивы загружаются в админке поверх 1.3.3 / 1.4.1 | правки, заказы, подписчики, фото, адреса и SEO те же; затем откат и снова обновление |
 | look | Chromium, Firefox, WebKit × компьютер, планшет, телефон | та же разметка и тот же вид, что у утверждённой версии 1.3.3 / 1.4.1 |
 | speed | телефон и компьютер | Lighthouse рядом с утверждённой версией, доступность axe-core (WCAG 2.2 AA) |
 
@@ -53,6 +54,7 @@ dev/quiet.sh                            # журнал ошибок
 dev/wp eval-file dev/photos.php list.csv # фото без средней копии, только чтение
 dev/wp eval-file dev/scale.php 100000     # наполнить одноразовый стенд; не для сайта с содержанием
 
+DB_HOST=localhost DB_USER=… DB_PASS=… DB_NAME=… dev/update.sh   # обновление, откат и снова обновление
 DB_HOST=localhost DB_USER=… DB_PASS=… dev/twins.sh   # базы keka_a и keka_b
 HTML=1 node dev/visual.js
 ONLY=home,story SCREENS=phone BROWSER=webkit node dev/visual.js .visual

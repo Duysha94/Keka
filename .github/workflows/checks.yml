@@ -2,6 +2,7 @@
 #   code      standards, static analysis, unit tests, scripts and styles, known vulnerabilities of the tools
 #   site      a WordPress with WooCommerce made from nothing on PHP 8.4, 8.5 and 8.6: functions, WooCommerce, cache map, end to end
 #   cache     what a visitor sees after each change, through W3 Total Cache and a network in front
+#   update    the archives uploaded over 1.3.3 / 1.4.1 in the admin: nothing is lost there, back and there again
 #   look      this version beside the approved 1.3.3 / 1.4.1 in Chromium, Firefox and WebKit, on three screens
 #   speed     Lighthouse beside the approved version, accessibility with axe-core
 name: Checks
@@ -132,6 +133,26 @@ jobs:
       - run: dev/cached.sh
       - run: node dev/cache-e2e.js content
       - run: node dev/cache-e2e.js shop
+      - if: always()
+        run: dev/quiet.sh
+
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *db
+    env:
+      WP_DIR: ${{ github.workspace }}/.wp-ci-update
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none, extensions: 'mysqli, gd, exif, intl, zip, mbstring', ini-values: 'memory_limit=512M' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: From the approved version to this one, back, and forward again
+        run: dev/update.sh
       - if: always()
         run: dev/quiet.sh
 
