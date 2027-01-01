@@ -3,7 +3,7 @@
 #   site         a WordPress with WooCommerce made from nothing on PHP 8.4, 8.5 and 8.6: functions, WooCommerce, cache map, end to end
 #   cache        what a visitor sees after each change, through W3 Total Cache and a network in front
 #   photographs  an upload stays one file, with and without the image optimiser, and is shown whole everywhere
-#   update       the archives uploaded over 1.4.0 / 1.5.0 in the admin: nothing is lost there, back and there again
+#   update       the archives uploaded over 1.4.0 / 1.5.0 and 1.3.3 / 1.4.1 in the admin: nothing is lost there, back and there again
 #   look         this version beside the approved 1.4.0 / 1.5.0 in Chromium, Firefox and WebKit, on three screens
 #   speed        Lighthouse beside the approved version, accessibility with axe-core
 # PHP 8.7 is not out yet: its nightly build is tried too, and what it finds is shown but stops nothing.
@@ -175,10 +175,18 @@ jobs:
         with: { name: 'photographs-${{ matrix.optimiser }}', path: photographs.json, retention-days: 30 }
 
   update:
+    name: update from ${{ matrix.theme }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { theme: '1.4.0', from: 5de358ad2e884c29c1df6a6e9dfb162386c15437 }
+          - { theme: '1.3.3', from: fe53b45c2e1e3ac663bb54b95835c65899b788d7 }
     services: *db
     env:
+      FROM: ${{ matrix.from }}
       WP_DIR: ${{ github.workspace }}/.wp-ci-update
     steps:
       - uses: actions/checkout@v4
