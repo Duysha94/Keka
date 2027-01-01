@@ -1,10 +1,12 @@
 # Every check of the KEKA theme and plugin, on each push (docs/TESTING.md).
-#   code      standards, static analysis, unit tests, scripts and styles, known vulnerabilities of the tools
-#   site      a WordPress with WooCommerce made from nothing on PHP 8.4, 8.5 and 8.6: functions, WooCommerce, cache map, end to end
-#   cache     what a visitor sees after each change, through W3 Total Cache and a network in front
-#   update    the archives uploaded over 1.3.3 / 1.4.1 in the admin: nothing is lost there, back and there again
-#   look      this version beside the approved 1.3.3 / 1.4.1 in Chromium, Firefox and WebKit, on three screens
-#   speed     Lighthouse beside the approved version, accessibility with axe-core
+#   code         standards, static analysis, unit tests, scripts and styles, known vulnerabilities of the tools
+#   site         a WordPress with WooCommerce made from nothing on PHP 8.4, 8.5 and 8.6: functions, WooCommerce, cache map, end to end
+#   cache        what a visitor sees after each change, through W3 Total Cache and a network in front
+#   photographs  an upload stays one file, with and without the image optimiser, and is shown whole everywhere
+#   update       the archives uploaded over 1.4.0 / 1.5.0 in the admin: nothing is lost there, back and there again
+#   look         this version beside the approved 1.4.0 / 1.5.0 in Chromium, Firefox and WebKit, on three screens
+#   speed        Lighthouse beside the approved version, accessibility with axe-core
+# PHP 8.7 is not out yet: its nightly build is tried too, and what it finds is shown but stops nothing.
 name: Checks
 
 on:
@@ -31,17 +33,18 @@ jobs:
   code:
     name: code, PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.php == '8.7' }}
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5', '8.6']
+        php: ['8.4', '8.5', '8.6', '8.7']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with: { php-version: '${{ matrix.php }}', coverage: none, tools: composer }
       - uses: actions/cache@v4
         with: { path: ~/.cache/composer, key: "composer-${{ hashFiles('composer.lock') }}" }
-      - run: composer validate --strict && composer install --no-interaction --no-progress --prefer-dist
+      - run: composer validate --strict && composer install --no-interaction --no-progress --prefer-dist ${{ matrix.php == '8.7' && '--ignore-platform-req=php+' || '' }}
       - name: Every file can be read by this PHP
         run: git ls-files 'themes/*.php' 'plugins/*.php' 'dev/*.php' | xargs -n 1 -P 4 php -d error_reporting=-1 -d display_errors=stderr -l | grep -v '^No syntax errors' && exit 1 || true
       - run: composer test
@@ -70,6 +73,7 @@ jobs:
   site:
     name: site, PHP ${{ matrix.php }}, WordPress ${{ matrix.wp }}
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.php == '8.7' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -78,6 +82,7 @@ jobs:
           - { php: '8.4', wp: '7.2' }
           - { php: '8.5', wp: '7.2' }
           - { php: '8.6', wp: '7.2' }
+          - { php: '8.7', wp: '7.2' }
           - { php: '8.4', wp: '7.1' }
     services: &db
       mariadb:
