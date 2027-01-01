@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | code | PHP 8.4, 8.5, 8.6 | файлы читаются этой версией PHP, PHPUnit, PHPCS (WordPress, PHPCompatibility, обязательный `strict_types`), PHPStan уровня 8, уязвимости пакетов Composer |
 | assets | Node | ESLint, Stylelint, сжатые файлы совпадают с исходными, уязвимости пакетов npm, список адресов Cloudflare |
-| site | WordPress 7.2 на PHP 8.4, 8.5, 8.6 и WordPress 7.1 на PHP 8.4 | сайт с нуля: установка, наполнение, проверки функций, WooCommerce, кеша, сквозные сценарии в браузере, ни одного уведомления PHP от KEKA |
+| site | WordPress 7.2 на PHP 8.4, 8.5, 8.6 и WordPress 7.1 на PHP 8.4 | сайт с нуля: установка, наполнение, проверки функций, WooCommerce, кеша, данных, покупка при открытом магазине, сквозные сценарии в браузере, ни одного уведомления PHP от KEKA |
 | cache | Redis, W3 Total Cache и замена Cloudflare | после каждого изменения обновляются нужные страницы и не сбрасываются лишние |
 | look | Chromium, Firefox, WebKit × компьютер, планшет, телефон | та же разметка и тот же вид, что у утверждённой версии 1.3.3 / 1.4.1 |
 | speed | телефон и компьютер | Lighthouse рядом с утверждённой версией, доступность axe-core (WCAG 2.2 AA) |
@@ -48,6 +48,7 @@ dev/wp eval-file dev/cache.php          # кеш: что должно обнов
 dev/wp eval-file dev/data.php           # подписчики, коллекции, поиск вещей, диагностика
 dev/parallel.sh                         # одновременные подписки (нужна MariaDB)
 node dev/e2e.js && node dev/e2e-details.js
+node dev/commerce.js                    # покупка от сумки до возврата денег (docs/COMMERCE.md)
 dev/quiet.sh                            # журнал ошибок
 dev/wp eval-file dev/photos.php list.csv # фото без средней копии, только чтение
 dev/wp eval-file dev/scale.php 100000     # наполнить одноразовый стенд; не для сайта с содержанием

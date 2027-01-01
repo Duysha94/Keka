@@ -105,6 +105,7 @@ jobs:
       - run: dev/parallel.sh
       - run: node dev/e2e.js
       - run: node dev/e2e-details.js
+      - run: node dev/commerce.js
       - name: No notices from KEKA
         if: always()
         run: dev/quiet.sh

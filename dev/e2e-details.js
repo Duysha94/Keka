@@ -271,7 +271,7 @@ const parts = {
 (async () => {
   b = await chromium.launch();
   const c = await b.newContext(), p = await c.newPage();
-  await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit'); await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 });
+  await require('./signin.js')(p, base, user);
   state = await c.storageState(); await c.close();
   const todo = Object.keys(parts).filter(k => !only.length || only.includes(k));
   // These fill and empty the same manager's bag, so they wait for one another.

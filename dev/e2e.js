@@ -21,9 +21,7 @@ async function owner(b) {
   p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 
   // sign in
-  await p.goto(base + '/wp-login.php');
-  await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit');
-  await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 90000 });
+  await require('./signin.js')(p, base, user);
 
   // KEKA → Setup and Settings
   await p.goto(base + '/wp-admin/admin.php?page=keka', { waitUntil: 'domcontentloaded', timeout: 90000 });

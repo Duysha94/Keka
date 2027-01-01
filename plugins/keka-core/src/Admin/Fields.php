@@ -46,6 +46,16 @@ final class Fields {
 	}
 
 	/**
+	 * How a choice is called for this person: a draft of someone else stays chosen, but only its number is told.
+	 *
+	 * @param int    $id   Collection or piece.
+	 * @param string $name Its name.
+	 */
+	private static function name( int $id, string $name ): string {
+		return current_user_can( 'read_post', $id ) ? $name : '#' . $id;
+	}
+
+	/**
 	 * WooCommerce's own search for the field of a look (it checks the key and the rights), drafts included as in the list.
 	 */
 	public static function search(): void {
@@ -185,7 +195,7 @@ final class Fields {
 			<select name="keka_collection">
 				<option value="0">—</option>
 				<?php foreach ( array_filter( $offered ) as $c ) : ?>
-					<option value="<?php echo esc_attr( (string) $c->ID ); ?>" <?php selected( $collection, $c->ID ); ?>><?php echo esc_html( get_the_title( $c ) ); ?></option>
+					<option value="<?php echo esc_attr( (string) $c->ID ); ?>" <?php selected( $collection, $c->ID ); ?>><?php echo esc_html( self::name( $c->ID, get_the_title( $c ) ) ); ?></option>
 				<?php endforeach; ?>
 			</select></label></p>
 		<?php if ( function_exists( 'wc_get_products' ) ) : ?>
@@ -200,7 +210,7 @@ final class Fields {
 					'order'   => 'ASC',
 				)
 			);
-			$products = is_array( $products ) ? $products : array();
+			$products = is_array( $products ) ? array_filter( $products, static fn( \WC_Product $p ): bool => current_user_can( 'read_post', $p->get_id() ) ) : array();
 			$there    = array_map( static fn( \WC_Product $p ): int => $p->get_id(), $products );
 			Content::prime( array_diff( $chosen, $there ), true );
 			$products = array_merge( array_filter( array_map( 'wc_get_product', array_diff( $chosen, $there ) ) ), $products );
@@ -209,7 +219,7 @@ final class Fields {
 				<?php
 				foreach ( $products as $p ) :
 					?>
-					<option value="<?php echo esc_attr( (string) $p->get_id() ); ?>" <?php selected( in_array( $p->get_id(), $chosen, true ) ); ?>><?php echo esc_html( $p->get_name() . ( $p->get_sku() ? ' (' . $p->get_sku() . ')' : '' ) ); ?></option>
+					<option value="<?php echo esc_attr( (string) $p->get_id() ); ?>" <?php selected( in_array( $p->get_id(), $chosen, true ) ); ?>><?php echo esc_html( self::name( $p->get_id(), $p->get_name() . ( $p->get_sku() ? ' (' . $p->get_sku() . ')' : '' ) ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 			<p class="description"><?php $many ? esc_html_e( 'Type a name or an SKU to find a piece.', 'keka-core' ) : esc_html_e( 'Hold Ctrl (Cmd on a Mac) to choose more than one.', 'keka-core' ); ?></p>

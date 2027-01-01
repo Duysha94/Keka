@@ -25,7 +25,7 @@ const words = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; 
 (async () => {
   const browser = await chromium.launch(), ctx = await browser.newContext(), p = await ctx.newPage();
   p.on('dialog', d => d.accept()); p.setDefaultTimeout(15000);
-  await p.goto(SITE + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit'); await p.waitForURL(/wp-admin/, { waitUntil: 'commit' });
+  await require('./signin.js')(p, SITE, user);
   const nonce = await (await ctx.request.get(SITE + '/wp-admin/admin-ajax.php?action=rest-nonce')).text();
   const rest = async (method, path, data) => { const r = await ctx.request.fetch(SITE + '/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } }); if (!r.ok()) throw new Error(`${method} ${path}: ${r.status()} ${(await r.text()).slice(0, 200)}`); return r.json(); };
   const admin = async (path, fill) => { await p.goto(SITE + '/wp-admin/' + path, { waitUntil: 'load' }); await fill(); };

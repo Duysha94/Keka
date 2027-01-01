@@ -115,6 +115,7 @@ $keka_ok( '  a piece is of this house unless the shop says otherwise', get_blogi
 // A look keeps what it has, whatever the lists offer.
 if ( class_exists( 'WooCommerce' ) ) {
 	require_once ABSPATH . 'wp-admin/includes/template.php';
+	require_once ABSPATH . 'wp-admin/includes/user.php';
 	$look = wp_insert_post( array( 'post_type' => 'keka_look', 'post_status' => 'draft', 'post_title' => 'Check' ) );
 	$hid  = wp_insert_post( array( 'post_type' => 'keka_collection', 'post_status' => 'draft', 'post_title' => 'Hidden collection' ) );
 	$late = new WC_Product_Simple();
@@ -131,6 +132,13 @@ if ( class_exists( 'WooCommerce' ) ) {
 	$has = static fn( string $html, int $id ): bool => 1 === preg_match( '/<option value="' . $id . '"\s+selected/', $html );
 	$box = $drawn();
 	$keka_ok( 'A look: its piece and its collection stay chosen, a draft too', $has( $box, $late->get_id() ) && $has( $box, $hid ) && ! str_contains( $box, 'wc-product-search' ) );
+	$boss  = get_current_user_id();
+	$hand  = wp_insert_user( array( 'user_login' => 'keka-check-author', 'user_pass' => wp_generate_password(), 'role' => 'author' ) );
+	wp_set_current_user( $hand );
+	$box = $drawn();
+	$keka_ok( '  whoever may not read a draft sees its number, and the choice is kept', $has( $box, $late->get_id() ) && $has( $box, $hid ) && ! str_contains( $box, 'not yet reviewed' ) && ! str_contains( $box, 'Hidden collection' ) && str_contains( $box, '#' . $late->get_id() . '<' ) );
+	wp_set_current_user( $boss );
+	wp_delete_user( $hand );
 	$crowd = static fn( object $n, string $type ): object => 'product' === $type ? (object) array( 'publish' => 5000, 'draft' => 0, 'private' => 0 ) : $n;
 	add_filter( 'wp_count_posts', $crowd, 10, 2 );
 	$box = $drawn();

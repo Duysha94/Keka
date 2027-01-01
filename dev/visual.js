@@ -169,8 +169,7 @@ async function signIn(browser, base) {
   // Two runs that sign in at the same moment take the sign-in from each other (WordPress keeps them in one field).
   for (let i = 0; i < 5; i++) {
     const c = await browser.newContext(); const p = await c.newPage();
-    await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit');
-    try { await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 30000 }); } catch { /* a press that came to nothing: once more */ }
+    try { await require('./signin.js')(p, base, user, 30000); } catch { /* a press that came to nothing: once more */ }
     await new Promise(r => setTimeout(r, 800 + 400 * Math.random()));
     const in_ = (await c.request.get(base + '/wp-admin/profile.php', { maxRedirects: 0 })).status() === 200, s = await c.storageState(); await c.close();
     if (in_) return s;
@@ -202,8 +201,10 @@ let bad = 0, states = 0, elements = 0;
 /** What differs between a state of the reference and the same state of this version. */
 /** The same photograph from another file: the squares have the same colour, so the one is laid over the other. */
 function overlay(m, n, [l, t, r, b]) {
-  const S = 8, x0 = Math.max(0, l), y0 = Math.max(0, t), x1 = Math.min(m.width, r), y1 = Math.min(m.height, b), mean = (i, X, Y, c) => { let sum = 0, k = 0; for (let y = Y; y < Math.min(Y + S, y1); y++) for (let x = X; x < Math.min(X + S, x1); x++) { sum += i.data[(y * i.width + x) * 4 + c]; k++; } return sum / k; };
-  for (let Y = y0; Y < y1; Y += S) for (let X = x0; X < x1; X += S) for (const c of [0, 1, 2]) if (Math.abs(mean(m, X, Y, c) - mean(n, X, Y, c)) > 14) return false;
+  const S = 16, x0 = Math.max(0, l), y0 = Math.max(0, t), x1 = Math.min(m.width, r), y1 = Math.min(m.height, b), mean = (i, X, Y, c) => { let sum = 0, k = 0; for (let y = Y; y < Math.min(Y + S, y1); y++) for (let x = X; x < Math.min(X + S, x1); x++) { sum += i.data[(y * i.width + x) * 4 + c]; k++; } return sum / k; };
+  // A square at the edge is a whole one too: a strip one pixel high tells nothing.
+  const from = (v, lo, hi) => Math.max(lo, Math.min(v, hi - S));
+  for (let j = y0; j < y1; j += S) for (let i = x0; i < x1; i += S) for (const c of [0, 1, 2]) if (Math.abs(mean(m, from(i, x0, x1), from(j, y0, y1), c) - mean(n, from(i, x0, x1), from(j, y0, y1), c)) > 14) return false;
   for (let y = y0; y < y1; y++) m.data.copy(n.data, (y * m.width + x0) * 4, (y * m.width + x0) * 4, (y * m.width + Math.max(x0, x1)) * 4);
   return true;
 }

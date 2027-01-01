@@ -16,7 +16,7 @@ const waits = /^color-contrast .*(keka-state|\.todo)/;
 let bad = 0;
 (async () => {
   const b = await chromium.launch(), c = await b.newContext(), p = await c.newPage();
-  await p.goto(base + '/wp-login.php'); await p.fill('#user_login', user); await p.fill('#user_pass', 'admin'); await p.click('#wp-submit'); await p.waitForURL(/wp-admin/, { waitUntil: 'commit', timeout: 60000 }); await p.waitForTimeout(800);
+  await require('./signin.js')(p, base, user); await p.waitForTimeout(800);
   const state = await c.storageState(); await c.close();
   const jobs = Object.keys(SCREENS).flatMap(s => [...guest.map(u => [u, s, false]), ...owner.filter(u => s === 'desk' || !u.includes('wp-admin')).map(u => [u, s, true])]);
   const one = async ([u, s, as]) => {
