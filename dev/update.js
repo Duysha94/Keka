@@ -19,13 +19,14 @@ const ok = (name, good, note = '') => { bad += good ? 0 : 1; console.log(`${good
 // KEKA's own notes of what it has done, and what other plugins write down by themselves when any plugin is updated.
 const MAY = [
   /^option:(keka_core_version|keka_fixes|keka_subscribers|keka_subscribers_table|keka_cache_[a-z_]+|keka_photo_sizes[a-z_]*|keka_media_before)$/, /^table:.*keka_subscribers$/,
-  /^option:(theme_switched|woocommerce_(queue|maybe|admin|onboarding|task|marketplace|tracker|feature|remote|store_id|newly|inbox|version|db|block|sales|downloads|refund|email_imp|attribute_lookup|custom_orders|blockpatterns)[a-z_]*|wc_[a-z_]+|action_scheduler[a-z_]*|wpseo[a-z_]*|yoast[a-z_]*|w3tc[a-z_]*|ewww[a-z_]*|dbclnr[a-z_]*|redis[a-z_]*|database_cleaner[a-z_]*|pgc_sgb[a-z_]*|widget_[a-z_]+|sidebars_widgets|nonce_[a-z]+|_site_[a-z_]+|site_icon|cookie_notice[a-z_]*|mailpoet[a-z_]*|elementor[a-z_]*|_elementor[a-z_]*)$/,
-  /^(usermeta):\d+:(community-events-location|dismissed_wp_pointers|wp_(user-settings|user-settings-time|dashboard_quick_press_last_post_id|persisted_preferences)|woocommerce_[a-z_]+|_yoast.*|last_update|wc_last_active)$/,
-  /^postmeta:\d+:_wp_(old_slug|old_date|trash.*)$/, /^post:\d+:attachment:/, /^postmeta:\d+:_wp_(attached_file|attachment_(metadata|context))$/, // the uploaded archive, for a moment
+  /^option:(theme_switched|woocommerce_(queue|maybe|admin|onboarding|task|marketplace|tracker|feature|remote|store_id|newly|inbox|version|db|block|sales|downloads|refund|email_imp|attribute_lookup|custom_orders|blockpatterns)[a-z_]*|wc_[a-z_]+|action_scheduler[a-z_-]*|wpseo[a-z_]*|yoast[a-z_]*|w3tc[a-z_]*|ewww[a-z_]*|dbclnr[a-z_]*|redis[a-z_]*|database_cleaner[a-z_]*|pgc_sgb[a-z_]*|widget_[a-z_]+|sidebars_widgets|nonce_[a-z]+|_site_[a-z_]+|site_icon|cookie_notice[a-z_]*|mailpoet[a-z_]*|elementor[a-z_]*|_elementor[a-z_]*)$/,
+  /^(usermeta):\d+:(community-events-location|dismissed_wp_pointers|wp_(user-settings|user-settings-time|dashboard_quick_press_last_post_id|persisted_preferences)|woocommerce_[a-z_]+|_yoast.*|wp_yoast_notifications|last_update|wc_last_active)$/,
+  /^postmeta:\d+:(_wp_(old_slug|old_date|trash.*)|_encloseme|_pingme)$/, /^option:jetpack_options$/, /^post:\d+:attachment:/, /^postmeta:\d+:_wp_(attached_file|attachment_(metadata|context))$/, // the uploaded archive, for a moment
 ];
-// The one-time fixes of the versions between 1.2.0 and 1.5.0, each told to the owner in a notice.
-const FIXED = [/^option:(thumbnail|medium|medium_large|large)_(size_w|size_h|crop)$/, /^post:\d+:page:(post_title|post_content)$/, /^post:\d+:revision:/, /^postmeta:\d+:_(wp_page_template|yoast.*)$/, /^(termmeta|term|relation):/, /^option:(keka_settings|keka_media_was|keka_upgrade_note|woocommerce_(thumbnail|single)[a-z_]*|medium_large_size_w)$/, /^file:.*(film|walk|0826)/i, /^postmeta:\d+:keka_tag$/, /^post:\d+:wp_navigation:/];
-const changes = (a, b, may) => { const out = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k] && !may.some(r => r.test(k))) out.push(`${k}: ${a[k] === undefined ? '(none)' : String(a[k]).slice(0, 60)} -> ${b[k] === undefined ? '(gone)' : String(b[k]).slice(0, 60)}`); return out; };
+// What the one-time fixes of plugin 1.3.0 to 1.4.1 do to a site that comes from 1.2.0, each told to the owner in a notice: the
+// light film, WordPress's standard sizes, "Bag" and its empty line, tags of collections, the contact form, a draft size guide.
+const FIXED = [/^option:(thumbnail|medium|medium_large|large)_(size_w|size_h|crop)$/, /^option:(keka_settings|keka_old_media|woocommerce_thumbnail_[a-z_]+|woocommerce_single_image_width)$/, /^post:\d+:page:\w+: new$/, /^postmeta:\d+:_keka_page: new$/, /^post:\d+:page:(post_title|post_content)$/, /^post:\d+:revision:\w+: new$/, /^postmeta:\d+:keka_tag/, /^file:.*: new$/];
+const changes = (a, b, may) => { const out = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k] && !may.some(r => r.test(k) || (a[k] === undefined && r.test(`${k}: new`)))) out.push(`${k}: ${a[k] === undefined ? '(none)' : String(a[k]).slice(0, 60)} -> ${b[k] === undefined ? '(gone)' : String(b[k]).slice(0, 60)}`); return out; };
 const same = (name, a, b, may) => { const c = changes(a, b, may); ok(name, c.length === 0, c.length ? `${c.length}:\n      ${c.slice(0, 14).join('\n      ')}` : `${Object.keys(a).length} things compared`); };
 
 const get = url => new Promise((done, fail) => { const q = require('http').get(url, { agent: false }, r => { let t = ''; r.setEncoding('utf8'); r.on('data', c => { t += c; }); r.on('end', () => done({ code: r.statusCode, to: r.headers.location || '', t })); }); q.on('error', fail); });
@@ -72,6 +73,7 @@ const compare = (name, a, b) => { const d = Object.keys({ ...a, ...b }).filter(u
   console.log(`forward to ${version(fresh.theme)} / ${version(fresh.plugin)}`);
   await install(fresh); await stands('the new version'); const now = picture();
   const gap = version(old.plugin) < '1.4.1' ? [...MAY, ...FIXED] : MAY;
+  if (gap !== MAY) console.log(`      the one-time fixes on the way:\n      ${changes(was, now, MAY).filter(c => !/:revision:/.test(c)).join('\n      ').replaceAll(': (none) ->', ': new ->')}`);
   same('Everything the owner and the buyers left is as it was', was, now, gap); compare('Search engines see the same', seo, await search());
   ok('Nobody is lost from the newsletter', Object.keys(was).filter(k => k.startsWith('person:')).every(k => now[k]), Object.keys(now).filter(k => k.startsWith('person:')).length);
 

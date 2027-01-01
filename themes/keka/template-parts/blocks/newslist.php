@@ -19,7 +19,7 @@ if ( is_home() ) {
 			'post_status'    => 'publish',
 			'paged'          => max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) ),
 			// In the editor the latest three stand for the rest.
-			'posts_per_page' => $args['preview'] ? 3 : (int) get_option( 'posts_per_page', 12 ),
+			'posts_per_page' => ! empty( $args['preview'] ) ? 3 : (int) get_option( 'posts_per_page', 12 ),
 			'has_password'   => false,
 		)
 	);

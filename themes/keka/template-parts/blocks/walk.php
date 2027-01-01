@@ -35,7 +35,7 @@ if ( ! $keka_shop ) {
 $keka_link = esc_url_raw( $args['linkUrl'] );
 // On the home page the title over the film is the page's title.
 $keka_tag = is_front_page() ? 'h1' : 'p';
-if ( $args['preview'] ) :
+if ( ! empty( $args['preview'] ) ) : // Core 1.2 does not say; for a moment of the update it stands beside this theme.
 	// In the editor the scene stands still: the film's own frame with its words, then the models in a row.
 	$keka_frame = $keka_film['posterDesktop'] ? $keka_film['posterDesktop'] : $keka_film['posterMobile'];
 	?>

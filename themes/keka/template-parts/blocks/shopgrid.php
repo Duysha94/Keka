@@ -30,7 +30,7 @@ $keka_tags    = get_terms(
 );
 $keka_is      = static fn( WP_Term $t ): bool => $keka_current instanceof WP_Term && $keka_current->term_id === $t->term_id;
 $keka_title   = is_product_taxonomy() ? (string) single_term_title( '', false ) : ( '' !== $args['title'] ? $args['title'] : get_the_title( wc_get_page_id( 'shop' ) ) );
-$keka_still   = $args['preview'];
+$keka_still   = ! empty( $args['preview'] );
 // In the editor WordPress has asked for no pieces: the newest eight stand for the rest.
 $keka_query = $keka_still ? new WP_Query(
 	array(

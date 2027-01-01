@@ -13,3 +13,4 @@ dist/*.sha256
 .wp-twins/
 themes/keka/assets/js/dev/
 themes/keka/assets/css/dev/
+.wp-ci-update/
