@@ -136,6 +136,38 @@ jobs:
       - if: always()
         run: dev/quiet.sh
 
+  photographs:
+    name: photographs, ${{ matrix.optimiser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        optimiser: ['no optimiser', 'EWWW']
+    services: *db
+    env:
+      WP_URL: http://localhost:8080
+      WP_DIR: ${{ github.workspace }}/.wp-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none, extensions: 'mysqli, gd, exif, intl, zip, mbstring, imagick', ini-values: 'memory_limit=512M' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: dev/filled.sh
+      - if: matrix.optimiser == 'EWWW'
+        run: dev/ewww.sh
+      - name: Every file, before and after
+        run: node dev/media.js photographs.json
+      - run: dev/wp eval-file dev/checks.php
+      - if: always()
+        run: dev/quiet.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'photographs-${{ matrix.optimiser }}', path: photographs.json, retention-days: 30 }
+
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -204,7 +236,7 @@ jobs:
     env:
       TWINS: ${{ github.workspace }}/.wp-twins
       WP_URL: http://localhost:8085
-      REFERENCE: fe53b45c2e1e3ac663bb54b95835c65899b788d7
+      REFERENCE: 5de358ad2e884c29c1df6a6e9dfb162386c15437
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

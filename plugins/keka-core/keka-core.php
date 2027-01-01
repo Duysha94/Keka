@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       KEKA Core
  * Description:       Collections, the runway line-up, page blocks, the shop switch and the site setup for the KEKA theme.
- * Version:           1.5.0
+ * Version: 1.6.0
  * Requires at least: 7.1
  * Requires PHP:      8.4
  * Author:            KEKA
@@ -24,7 +24,7 @@ namespace Keka\Core;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const FILE    = __FILE__;
 
 /**

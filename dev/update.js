@@ -6,12 +6,17 @@
 // What a new version may change is written below, by name; anything else that changes is a failure.
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
-const fs = require('fs'), path = require('path'), signin = require('./signin.js');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), signin = require('./signin.js');
 const ROOT = path.resolve(__dirname, '..'), base = process.env.WP_URL || 'http://localhost:8080', user = process.env.WP_USER || 'admin';
 const zips = dir => { const f = n => { const z = fs.readdirSync(dir).filter(x => n.test(x)).sort(); return path.resolve(dir, z[z.length - 1]); }; return { plugin: f(/^keka-core-[\d.]+\.zip$/), theme: f(/^keka-[\d.]+\.zip$/) }; };
 const old = zips(process.argv[2]), fresh = zips(process.argv[3]), version = z => path.basename(z).match(/-([\d.]+)\.zip$/)[1];
 const run = (...a) => execFileSync(path.join(ROOT, 'dev/wp'), a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const picture = () => JSON.parse(run('eval-file', path.join(ROOT, 'dev/update.php'), 'picture').split('\n').pop());
+const media = (...a) => JSON.parse(run('eval-file', path.join(ROOT, 'dev/media.php'), ...a.map(String)).split('\n').pop());
+/** Photographs added under each version: their records, and every file of theirs by its checksum. */
+const shots = {}, shot = word => { shots[word] = { id: media('one', word) }; look(word); };
+const look = word => { const [r] = media('record', shots[word].id), at = path.dirname(fs.realpathSync(r.path)); const files = Object.fromEntries(fs.readdirSync(at).filter(f => f.startsWith(`keka-check-${word}`) && !/\.webp$/.test(f)).sort().map(f => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(at, f))).digest('hex')])); const was = shots[word].seen; shots[word].seen ||= JSON.stringify([r.url, r.w, r.h, [...r.copies].sort(), files]); shots[word].copies = r.copies.length; return { whole: !r.missing.length && !r.bent.length, same: !was || was === JSON.stringify([r.url, r.w, r.h, [...r.copies].sort(), files]), why: [...r.missing, ...r.bent].join(' ') }; };
+const looked = when => { const all = Object.keys(shots).map(w => [w, look(w)]); ok(`Photographs added so far are whole, with the same address and the same files, ${when}`, all.every(([, l]) => l.whole && l.same), all.map(([w, l]) => `${w}: ${shots[w].copies} copies${l.same ? '' : ', CHANGED'} ${l.why}`).join('; ')); };
 const edit = word => JSON.parse(run('eval-file', path.join(ROOT, 'dev/update.php'), 'edit', word).split('\n').pop());
 let bad = 0;
 const ok = (name, good, note = '') => { bad += good ? 0 : 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${note !== '' ? `  (${note})` : ''}`); };
@@ -26,6 +31,8 @@ const MAY = [
 // What the one-time fixes of plugin 1.3.0 to 1.4.1 do to a site that comes from 1.2.0, each told to the owner in a notice: the
 // light film, WordPress's standard sizes, "Bag" and its empty line, tags of collections, the contact form, a draft size guide.
 const FIXED = [/^option:(thumbnail|medium|medium_large|large)_(size_w|size_h|crop)$/, /^option:(keka_settings|keka_old_media|woocommerce_thumbnail_[a-z_]+|woocommerce_single_image_width)$/, /^post:\d+:page:\w+: new$/, /^postmeta:\d+:_keka_page: new$/, /^post:\d+:page:(post_title|post_content)$/, /^post:\d+:revision:\w+: new$/, /^postmeta:\d+:keka_tag/, /^file:.*: new$/];
+// Plugin 1.6.0: Settings → Media once more, nothing is made beside an upload.
+const SIZES = [/^option:(thumbnail|medium|medium_large|large)_(size_w|size_h|crop)$/, /^option:keka_old_media$/];
 const changes = (a, b, may) => { const out = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k] && !may.some(r => r.test(k) || (a[k] === undefined && r.test(`${k}: new`)))) out.push(`${k}: ${a[k] === undefined ? '(none)' : String(a[k]).slice(0, 60)} -> ${b[k] === undefined ? '(gone)' : String(b[k]).slice(0, 60)}`); return out; };
 const same = (name, a, b, may) => { const c = changes(a, b, may); ok(name, c.length === 0, c.length ? `${c.length}:\n      ${c.slice(0, 14).join('\n      ')}` : `${Object.keys(a).length} things compared`); };
 
@@ -68,25 +75,27 @@ const compare = (name, a, b) => { const d = Object.keys({ ...a, ...b }).filter(u
   await signin(p, base, user); await p.goto(`${base}/wp-admin/index.php`, { waitUntil: 'load' });
   const from = [run('theme', 'get', 'keka', '--field=version'), run('plugin', 'get', 'keka-core', '--field=version')]; console.log(`from ${from.join(' / ')}`);
   ok('The earlier version is the one in its archive', from[0] === version(old.theme) && from[1] === version(old.plugin));
-  const first = edit('first'); await sign('first'); const was = picture(), seo = await search();
+  const first = edit('first'); shot('first'); await sign('first'); const was = picture(), seo = await search();
 
   console.log(`forward to ${version(fresh.theme)} / ${version(fresh.plugin)}`);
   await install(fresh); await stands('the new version'); const now = picture();
-  const gap = version(old.plugin) < '1.4.1' ? [...MAY, ...FIXED] : MAY;
-  if (gap !== MAY) console.log(`      the one-time fixes on the way:\n      ${changes(was, now, MAY).filter(c => !/:revision:/.test(c)).join('\n      ').replaceAll(': (none) ->', ': new ->')}`);
+  const before = v => version(old.plugin).localeCompare(v, 'en', { numeric: true }) < 0;
+  const gap = [...MAY, ...(before('1.4.1') ? FIXED : []), ...(before('1.6.0') ? SIZES : [])];
+  if (gap.length > MAY.length) console.log(`      the one-time fixes on the way:\n      ${changes(was, now, MAY).filter(c => !/:revision:/.test(c)).join('\n      ').replaceAll(': (none) ->', ': new ->')}`);
   same('Everything the owner and the buyers left is as it was', was, now, gap); compare('Search engines see the same', seo, await search());
   ok('Nobody is lost from the newsletter', Object.keys(was).filter(k => k.startsWith('person:')).every(k => now[k]), Object.keys(now).filter(k => k.startsWith('person:')).length);
 
   console.log('life goes on, then back to the earlier version');
+  looked('after the update'); shot('second'); ok('  and the new one has no copies', !shots.second.copies, shots.second.copies);
   const second = edit('second'); await sign('second'); const lived = picture();
   await install(old); await stands('the earlier version again'); const back = picture();
   same('Going back loses nothing: orders, edits, photographs', lived, back, MAY);
   ok('  the order made under the new version is there', JSON.parse(run('wc', 'shop_order', 'get', String(second.order), `--user=${user}`, '--format=json')).total === String(second.total), second.total);
-  await sign('third');
+  await sign('third'); shot('third'); looked('after going back');
 
   console.log('forward again');
   await install(fresh); await stands('the new version again'); const last = picture();
-  same('And forward again', back, last, [...MAY, /^person:/]);
+  same('And forward again', back, last, [...MAY, /^person:/, /^file:.*keka-check-third/]); looked('and forward again');
   ok('Everybody is on one list: before the update, under it, and after going back', ['first', 'second', 'third'].every(w => last[person(w)]) && Object.keys(back).filter(k => k.startsWith('person:')).every(k => last[k]), Object.keys(last).filter(k => k.startsWith('person:')).length);
   ok('The first order too', Number(JSON.parse(run('wc', 'shop_order', 'get', String(first.order), `--user=${user}`, '--format=json')).total) === Number(first.total), first.total);
   await p.goto(`${base}/wp-admin/admin.php?page=keka-settings`, { waitUntil: 'load' }); ok('KEKA → Settings opens, with the owner\'s address in it', await p.inputValue('#keka-instagram') === 'https://www.instagram.com/keka-second/');

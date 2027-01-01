@@ -28,14 +28,13 @@ $keka_ok( 'Tags typed into a form stay text in a plain letter', str_contains( $t
 $whole = '<!DOCTYPE html><html><body>WooCommerce</body></html>';
 $keka_ok( 'A finished letter of another plugin is left alone', $whole === keka_mail( array( 'to' => 'a@example.com', 'subject' => 'W', 'message' => $whole, 'headers' => array( 'Content-Type: text/html' ) ) )['message'] );
 
-// Photographs.
+// Photographs: an upload stays one file. The files themselves, in every way a photograph comes in: dev/media.js.
+$keka_ok( 'Nothing is made of an upload: no size, no "-scaled", nothing in the browser', array() === \Keka\Core\Images::made(), implode( ', ', \Keka\Core\Images::made() ) );
 $sizes = wp_get_registered_image_subsizes();
-$crop  = array_keys( array_filter( $sizes, static fn( array $s ): bool => (bool) $s['crop'] ) );
-$keka_ok( 'No size that is made crops', ! $crop, implode( ', ', $crop ) );
-$std = array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048' );
-$keka_ok( 'Only the sizes of WordPress itself are made', ! array_diff( array_keys( $sizes ), $std ) && 150 === $sizes['thumbnail']['width'] && 300 === $sizes['medium']['width'] && 768 === $sizes['medium_large']['width'] && 1024 === $sizes['large']['width'], implode( ', ', array_keys( $sizes ) ) );
+$set   = array_map( static fn( string $n ): string => (string) get_option( $n ), array( 'thumbnail_size_w', 'thumbnail_size_h', 'thumbnail_crop', 'medium_size_w', 'medium_size_h', 'large_size_w', 'large_size_h' ) );
+$keka_ok( 'Settings → Media: thumbnail 0 × 0, not cropped, medium 0 × 0, large 2560 × 2560', array( 0, 0, 0, 0, 0, 2560, 2560 ) === array_map( 'intval', $set ), implode( ' ', $set ) );
 $keka_ok( 'No background job makes copies', ! wp_next_scheduled( 'keka_photo_sizes' ) && ! has_action( 'keka_photo_sizes' ) );
-$keka_ok( 'No size crops, whatever asks for it', false === apply_filters( 'intermediate_image_sizes_advanced', array( 'x' => array( 'width' => 500, 'height' => 500, 'crop' => true ) ), array(), 0 )['x']['crop'] );
+$keka_ok( 'The site icon keeps its squares, another plugin gets none', array( 'site_icon-32' ) === array_keys( apply_filters( 'intermediate_image_sizes_advanced', array( 'x' => array( 'width' => 500, 'height' => 500, 'crop' => true ), 'site_icon-32' => array( 'width' => 32, 'height' => 32, 'crop' => true ) ), array(), 0 ) ) );
 require_once ABSPATH . 'wp-admin/includes/image.php';
 require_once ABSPATH . 'wp-admin/includes/file.php';
 require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -44,20 +43,22 @@ foreach ( array( 'standing' => array( 3000, 4500 ), 'lying' => array( 4500, 3000
 	imagefilledellipse( $im, intdiv( $w, 2 ), intdiv( $h, 2 ), 900, 900, imagecolorallocate( $im, 200, 200, 200 ) );
 	$tmp = wp_tempnam( "keka-check-$way.jpg" );
 	imagejpeg( $im, $tmp, 85 );
-	$id    = media_handle_sideload( array( 'name' => "keka-check-$way.jpg", 'tmp_name' => $tmp ), 0 );
-	$meta  = wp_get_attachment_metadata( $id );
-	$files = array_unique( array_filter( array_merge( array( basename( $meta['file'] ), $meta['original_image'] ?? '' ), array_column( $meta['sizes'], 'file' ) ) ) );
-	$bent  = array_filter( $meta['sizes'], static fn( array $s ): bool => abs( ( $s['width'] / $s['height'] ) / ( $w / $h ) - 1 ) > 0.02 );
-	$disk  = glob( dirname( (string) get_attached_file( $id ) ) . "/keka-check-$way*" );
-	$keka_ok( "One upload, $way: WordPress's standard copies only, none cropped", ! array_diff( array_keys( $meta['sizes'] ), $std ) && count( $files ) === count( $disk ) && count( $files ) <= 8 && ! $bent, count( $files ) . ': ' . implode( ' ', $files ) );
-	foreach ( array( 'woocommerce_thumbnail', 'woocommerce_single', 'woocommerce_gallery_thumbnail', 'mailpoet_newsletter_max' ) as $other ) {
-		if ( has_image_size( $other ) ) {
-			$got = wp_get_attachment_image_src( $id, $other );
-			$keka_ok( "  $other is answered with one of them", in_array( basename( $got[0] ), $files, true ) && abs( $got[1] / $got[2] / ( $w / $h ) - 1 ) < 0.02 && $got[1] < 2000, basename( $got[0] ) );
+	$own  = hash_file( 'sha256', $tmp );
+	$id   = media_handle_sideload( array( 'name' => "keka-check-$way.jpg", 'tmp_name' => $tmp ), 0 );
+	$meta = wp_get_attachment_metadata( $id );
+	$file = (string) get_attached_file( $id );
+	$disk = static fn(): array => array_map( 'basename', (array) glob( dirname( $file ) . "/keka-check-$way*" ) );
+	$keka_ok( "One upload, $way: one file, not one byte of it changed", array( basename( $file ) ) === array_values( preg_grep( '/\.webp$/', $disk(), PREG_GREP_INVERT ) ) && empty( $meta['sizes'] ) && ( defined( 'EWWW_IMAGE_OPTIMIZER_VERSION' ) || hash_file( 'sha256', $file ) === $own ), implode( ' ', $disk() ) );
+	$bad = array();
+	foreach ( array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048', 'full', 'woocommerce_thumbnail', 'woocommerce_single', 'woocommerce_gallery_thumbnail', 'mailpoet_newsletter_max', array( 600, 600 ) ) as $other ) {
+		$got = wp_get_attachment_image_src( $id, $other );
+		if ( ! $got || basename( $got[0] ) !== basename( $file ) || abs( $got[1] / $got[2] / ( $w / $h ) - 1 ) > 0.02 ) {
+			$bad[] = wp_json_encode( array( $other, $got ) );
 		}
 	}
-	$keka_ok( '  and nothing was made for it', glob( dirname( (string) get_attached_file( $id ) ) . "/keka-check-$way*" ) === $disk );
+	$keka_ok( '  every size is answered with it, in its proportions', ! $bad, implode( ' ', $bad ) );
 	wp_delete_attachment( $id, true );
+	$keka_ok( '  and with the photograph its file goes', ! $disk(), implode( ' ', $disk() ) );
 }
 $cut = \Keka\Core\Images::not_cropped( array( 'file' => 'x.jpg', 'width' => 1920, 'height' => 1707 ), ( static function (): int {
 	foreach ( get_posts( array( 'post_type' => 'attachment', 'post_mime_type' => 'image/jpeg', 'posts_per_page' => 50, 'fields' => 'ids' ) ) as $id ) {

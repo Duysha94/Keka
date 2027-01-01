@@ -12,6 +12,7 @@ namespace Keka\Core\Admin;
 
 use Keka\Core\Cache\Engine;
 use Keka\Core\Content;
+use Keka\Core\Images;
 use Keka\Core\Newsletter;
 use Keka\Core\Redirects;
 use Keka\Core\Setup\Pages;
@@ -175,7 +176,7 @@ final class Health {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function tests( array $tests ): array {
-		foreach ( array( 'versions', 'cache', 'content', 'newsletter', 'memory', 'shop' ) as $name ) {
+		foreach ( array( 'versions', 'cache', 'content', 'photographs', 'newsletter', 'memory', 'shop' ) as $name ) {
 			$tests['direct'][ 'keka_' . $name ] = array(
 				'label' => 'KEKA',
 				'test'  => array( self::class, $name ),
@@ -360,6 +361,28 @@ final class Health {
 				/* translators: %d: how many addresses */
 				is_array( $old ) && $old ? sprintf( __( '%d addresses of the old list could not be moved; they are kept where they were', 'keka-core' ), count( $old ) ) : '',
 			)
+		);
+	}
+
+	/**
+	 * An upload stays one file, and the image optimiser that alone works on photographs is there. Without copies and without it
+	 * a photograph goes to every phone as heavy as it left the camera.
+	 *
+	 * @return Result
+	 */
+	public static function photographs(): array {
+		$made = Images::made();
+		return self::result(
+			'photographs',
+			__( 'an uploaded photograph stays one file', 'keka-core' ),
+			array(
+				/* translators: %s: names of image sizes */
+				$made ? sprintf( __( 'another plugin makes copies of new photographs: %s', 'keka-core' ), implode( ', ', $made ) ) : '',
+				defined( 'EWWW_IMAGE_OPTIMIZER_VERSION' ) ? '' : __( 'the image optimiser (EWWW) is off: a new photograph is shown as heavy as it was uploaded', 'keka-core' ),
+			),
+			admin_url( 'plugins.php' ),
+			__( 'Plugins', 'keka-core' ),
+			__( 'WordPress, the theme and the plugin make no copies and change nothing; what is done to a photograph is set in EWWW.', 'keka-core' )
 		);
 	}
 

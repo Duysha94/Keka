@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The update as the owner does it, from archives (dev/update.js): a site with the earlier version in real folders, both pairs of
 # archives, then forward, back and forward again.
-#   DB_HOST=… DB_USER=… DB_PASS=… DB_NAME=keka_u dev/update.sh      from the approved 1.3.3 / 1.4.1, or FROM=<commit>
+#   DB_HOST=… DB_USER=… DB_PASS=… DB_NAME=keka_u dev/update.sh      from the approved 1.4.0 / 1.5.0, or FROM=<commit>
 #   READY=1 WP_DIR=… WP_URL=… dev/update.sh                        on a stand that is there already, for example a copy of the site
 # The new archives are made from the last commit.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-FROM="${FROM:-fe53b45c2e1e3ac663bb54b95835c65899b788d7}"
+FROM="${FROM:-5de358ad2e884c29c1df6a6e9dfb162386c15437}"
 export WP_DIR="${WP_DIR:-$ROOT/.wp-ci-update}" PORT="${PORT:-8087}" PHP="${PHP:-php}"; export WP_URL="${WP_URL:-http://localhost:$PORT}"
 archive() { # commit, folder
   mkdir -p "$2"; local t p

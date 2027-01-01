@@ -100,16 +100,25 @@ final class Upgrade {
 			'contact-2026-12' => array( self::class, 'contact' ),
 			'guide-2026-12'   => array( self::class, 'guide' ),
 			'empty-2026-12'   => array( self::class, 'empty_bag' ),
+			'media-2027-01'   => array( self::class, 'media' ),
 		);
 	}
 
 	/**
-	 * Version 1.3.0 made a small copy of every photograph in the background: nothing of that is left.
+	 * Version 1.3.0 made a small copy of every photograph in the background: nothing of that is left waiting.
 	 */
 	public static function sizes(): string {
 		wp_clear_scheduled_hook( 'keka_photo_sizes' );
 		delete_option( 'keka_photo_sizes_after' );
-		return Images::settings() ? __( 'KEKA: photographs are no longer cropped. WordPress makes its standard sizes of a new photograph and nothing else; the theme and the plugin make no copies. Settings → Media shows the sizes.', 'keka-core' ) : '';
+		return '';
+	}
+
+	/**
+	 * Settings → Media as the owner decided on 1 January 2027: nothing is made beside an upload. What was there before is
+	 * remembered (and put back with the previous site); no photograph is touched.
+	 */
+	public static function media(): string {
+		return Images::settings() ? __( 'KEKA: WordPress makes no more copies of new photographs: an upload stays one file, and only your image optimiser works on it, by its own settings. Photographs you already have keep everything they have. Settings → Media shows the sizes.', 'keka-core' ) : '';
 	}
 
 	/**
