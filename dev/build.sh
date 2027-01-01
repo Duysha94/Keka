@@ -19,8 +19,11 @@ if [ "$PLUGIN_V" != "$CONST_V" ]; then
 fi
 mkdir -p dist
 rm -f "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"
-git archive --format=zip --prefix=keka/ -o "dist/keka-$THEME_V.zip" HEAD:themes/keka
-git archive --format=zip --prefix=keka-core/ -o "dist/keka-core-$PLUGIN_V.zip" HEAD:plugins/keka-core
+# The same code gives the same archive, byte for byte, whenever it is made: every file carries the time of the last change of code.
+WHEN="@$(git log -1 --format=%ct -- themes/keka plugins/keka-core)"
+export TZ=UTC
+git archive --format=zip --mtime="$WHEN" --prefix=keka/ -o "dist/keka-$THEME_V.zip" HEAD:themes/keka
+git archive --format=zip --mtime="$WHEN" --prefix=keka-core/ -o "dist/keka-core-$PLUGIN_V.zip" HEAD:plugins/keka-core
 for f in "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"; do
   (cd dist && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
   echo "$f  $(du -h "$f" | cut -f1)  $(unzip -l "$f" | tail -1 | awk '{print $2}') files"

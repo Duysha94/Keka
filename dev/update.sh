@@ -3,7 +3,7 @@
 # archives, then forward, back and forward again.
 #   DB_HOST=… DB_USER=… DB_PASS=… DB_NAME=keka_u dev/update.sh      from the approved 1.4.0 / 1.5.0, or FROM=<commit>
 #   READY=1 WP_DIR=… WP_URL=… dev/update.sh                        on a stand that is there already, for example a copy of the site
-# The new archives are made from the last commit.
+# The new archives are made from the last commit by dev/build.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 FROM="${FROM:-5de358ad2e884c29c1df6a6e9dfb162386c15437}"
@@ -13,7 +13,10 @@ archive() { # commit, folder
   t=$(git show "$1:themes/keka/style.css" | sed -n 's/^Version:[[:space:]]*//p' | head -1); p=$(git show "$1:plugins/keka-core/keka-core.php" | sed -n "s/^const VERSION = '\(.*\)';/\1/p")
   git archive --format=zip --prefix=keka/ -o "$2/keka-$t.zip" "$1:themes/keka"; git archive --format=zip --prefix=keka-core/ -o "$2/keka-core-$p.zip" "$1:plugins/keka-core"; echo "$2: $t / $p"
 }
-archive "$FROM" "$WP_DIR/old"; archive HEAD "$WP_DIR/fresh"
+archive "$FROM" "$WP_DIR/old"
+# The new ones are the very archives the owner gets.
+dev/build.sh; mkdir -p "$WP_DIR/fresh"
+for x in "dist/keka-$(sed -n 's/^Version:[[:space:]]*//p' themes/keka/style.css | head -1).zip" "dist/keka-core-$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" plugins/keka-core/keka-core.php).zip"; do cp "$x" "$WP_DIR/fresh/"; done
 if [ "${READY:-0}" != 1 ]; then
   [ -d "$WP_DIR/reference" ] || git worktree add --detach "$WP_DIR/reference" "$FROM" >/dev/null
   KEKA_ROOT="$WP_DIR/reference" SERVE=0 dev/filled.sh | tail -1

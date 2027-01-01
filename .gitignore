@@ -14,3 +14,4 @@ dist/*.sha256
 themes/keka/assets/js/dev/
 themes/keka/assets/css/dev/
 .wp-ci-update/
+.wp-ci-fresh/
