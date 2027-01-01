@@ -78,7 +78,7 @@
 
 ### 1. Cloudflare не должен хранить служебную страницу «One moment, please…»
 
-Вместо `/contact/` и `/news/` Cloudflare отдавал посетителям страницу проверки «One moment, please…», которую прислала защита сервера. Сервер просил её не хранить, но правило кеша это не учитывает.
+Вместо `/contact/`, `/news/`, `/shop/` и `/collections/` Cloudflare в разное время отдавал посетителям страницу проверки «One moment, please…», которую прислала защита сервера. Сервер просил её не хранить, но правило кеша это не учитывает.
 
 1. Cloudflare → сайт keka.design → Caching → Cache Rules. Откройте правило, которое кеширует страницы.
 2. В **Edge TTL** выберите «Use cache-control header if present, bypass cache if not».
