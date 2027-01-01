@@ -2,6 +2,7 @@
 //   A=http://localhost:8083 B=http://localhost:8085 node dev/visual.js [out-dir]
 //   ONLY=home,trace   some scenes      SCREENS=phone   one screen      BROWSER=firefox|webkit
 //   WP_USER=KEKA      the manager's name on both stands (password admin)
+//   STORY=/address/   a story to look at; without it the run says that no story was looked at
 //   HTML=1            compares what the server sends instead of what the browser draws
 // Three things are compared in every state of every page: the picture, pixel by pixel; the place, the size and the
 // whole computed style of every element; the words. Whatever differs is a regression until it is explained.
@@ -313,6 +314,7 @@ async function html(browser) {
     await Promise.all([...Array(+process.env.HANDS || 3)].map(() => hand(rest))); await hand(alone);
   }
   await browser.close();
+  if (!STORY) console.log('\nno story was looked at: STORY=/address/');
   console.log(`\n${browserName}: ${states} states, ${elements} elements, ${bad ? bad + ' pages differ' : 'no difference'}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exit(bad ? 1 : 0);
 })();

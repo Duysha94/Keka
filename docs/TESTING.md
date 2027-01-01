@@ -6,12 +6,13 @@
 
 | Задание | Где | Что проверяет |
 | --- | --- | --- |
-| code | PHP 8.4, 8.5, 8.6 | файлы читаются этой версией PHP, PHPUnit, PHPCS (WordPress, PHPCompatibility, обязательный `strict_types`), PHPStan уровня 8, уязвимости пакетов Composer |
+| code | PHP 8.4, 8.5, 8.6 и ночная сборка 8.7 | файлы читаются этой версией PHP, PHPUnit, PHPCS (WordPress, PHPCompatibility, обязательный `strict_types`), PHPStan уровня 8, уязвимости пакетов Composer |
 | assets | Node | ESLint, Stylelint, сжатые файлы совпадают с исходными, уязвимости пакетов npm, список адресов Cloudflare |
-| site | WordPress 7.2 на PHP 8.4, 8.5, 8.6 и WordPress 7.1 на PHP 8.4 | сайт с нуля: установка, наполнение, проверки функций, WooCommerce, кеша, данных, покупка при открытом магазине, сквозные сценарии в браузере, ни одного уведомления PHP от KEKA |
+| site | WordPress 7.2 на PHP 8.4, 8.5, 8.6, 8.7 и WordPress 7.1 на PHP 8.4 | сайт с нуля: установка, наполнение, проверки функций, WooCommerce, кеша, данных, покупка при открытом магазине, сквозные сценарии в браузере, 21 недобрый запрос, ни одного уведомления PHP от KEKA |
 | cache | Redis, W3 Total Cache и замена Cloudflare | после каждого изменения обновляются нужные страницы и не сбрасываются лишние |
-| update | архивы загружаются в админке поверх 1.3.3 / 1.4.1 | правки, заказы, подписчики, фото, адреса и SEO те же; затем откат и снова обновление |
-| look | Chromium, Firefox, WebKit × компьютер, планшет, телефон | та же разметка и тот же вид, что у утверждённой версии 1.3.3 / 1.4.1 |
+| photographs | с EWWW и без него | каждый файл на диске до и после загрузки, по контрольной сумме; все места, где фото показывается |
+| update | архивы загружаются в админке поверх 1.4.0 / 1.5.0 и 1.3.3 / 1.4.1 | правки, заказы, подписчики, фото, адреса и SEO те же; затем откат и снова обновление |
+| look | Chromium, Firefox, WebKit × компьютер, планшет, телефон | та же разметка и тот же вид, что у утверждённой версии 1.4.0 / 1.5.0 |
 | speed | телефон и компьютер | Lighthouse рядом с утверждённой версией, доступность axe-core (WCAG 2.2 AA) |
 
 ## Сравнение с утверждённым видом
@@ -50,20 +51,25 @@ dev/wp eval-file dev/data.php           # подписчики, коллекци
 dev/parallel.sh                         # одновременные подписки (нужна MariaDB)
 node dev/e2e.js && node dev/e2e-details.js
 node dev/commerce.js                    # покупка от сумки до возврата денег (docs/COMMERCE.md)
+dev/doors.sh                            # запросы без прав, без подписи, с мусором; нужен сайт, открытый по WP_URL
+node dev/leaks.js                       # 30 раз прокрутить, открыть и закрыть: обработчики и память не растут
+node dev/media.js photographs.json      # файлы фото на диске; dev/ewww.sh включает EWWW с настройками сайта
 dev/quiet.sh                            # журнал ошибок
 dev/wp eval-file dev/photos.php list.csv # фото без средней копии, только чтение
 dev/wp eval-file dev/scale.php 100000     # наполнить одноразовый стенд; не для сайта с содержанием
 
-DB_HOST=localhost DB_USER=… DB_PASS=… DB_NAME=… dev/update.sh   # обновление, откат и снова обновление
+DB_HOST=localhost DB_USER=… DB_PASS=… DB_NAME=… dev/update.sh   # обновление, откат и снова обновление; FROM=<коммит> — с другой версии
 DB_HOST=localhost DB_USER=… DB_PASS=… dev/twins.sh   # базы keka_a и keka_b
 HTML=1 node dev/visual.js
-ONLY=home,story SCREENS=phone BROWSER=webkit node dev/visual.js .visual
+STORY=/адрес-новости/ ONLY=home,story SCREENS=phone BROWSER=webkit node dev/visual.js .visual
 REFERENCE=http://localhost:8083 WP_URL=http://localhost:8085 node dev/lighthouse.js
 WP_URL=http://localhost:8085 node dev/a11y.js
 ```
 
+PHP 8.7 ещё не вышел. Если на нём что-то сломается, GitHub покажет это, но не остановит выпуск.
+
 ## Чего эти проверки не заменяют
 
 - Настоящие iPhone и Android: WebKit из Playwright близок к Safari, но это не Safari на телефоне.
-- Настоящую очистку Cloudflare: на тестах стоит замена, которая запоминает запросы.
+- Настоящую очистку Cloudflare: на тестах стоит замена, которая запоминает запросы. Настоящую подтверждает «Здоровье сайта» ([как](CACHE.md)).
 - Живой сайт с его плагинами и нагрузкой.
