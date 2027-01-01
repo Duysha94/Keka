@@ -112,6 +112,7 @@ jobs:
       - run: node dev/e2e.js
       - run: node dev/e2e-details.js
       - run: node dev/commerce.js
+      - run: dev/doors.sh
       - name: No notices from KEKA
         if: always()
         run: dev/quiet.sh

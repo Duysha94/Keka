@@ -96,7 +96,7 @@ final class Newsletter {
 			sanitize_text_field( wp_unslash( $_POST['email'] ?? '' ) ),
 			sanitize_text_field( wp_unslash( $_POST['website'] ?? '' ) )
 		);
-		$back  = sanitize_html_class( wp_unslash( $_POST['back'] ?? '' ) );
+		$back  = sanitize_html_class( sanitize_text_field( wp_unslash( $_POST['back'] ?? '' ) ) );
 		// phpcs:enable
 		$from = wp_get_referer();
 		wp_safe_redirect( add_query_arg( 'signup', $state, remove_query_arg( 'signup', $from ? $from : home_url( '/' ) ) ) . ( '' !== $back ? '#' . $back : '' ), 303 );
