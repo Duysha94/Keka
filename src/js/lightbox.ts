@@ -1,6 +1,6 @@
 /* KEKA: the window in which a photograph opens whole. It is made here, not in the page, so image plugins (WebP <picture>
    rewriting) cannot change it. */
-import { T, dialog, esc, need, pad } from './core';
+import { T, dialog, esc, need, pad, thrifty } from './core';
 
 type Images = HTMLImageElement[];
 let show: ((items: Images, k: number, full: (img: HTMLImageElement) => string) => void) | null = null;
@@ -24,10 +24,11 @@ function build(): NonNullable<typeof show> {
     const n = list.length, one = list[(k + n) % n];
     if (!one) return;
     at = (k + n) % n;
-    img.classList.add('loading'); img.onload = () => img.classList.remove('loading'); img.src = file(one); img.alt = one.alt;
+    // The neighbours are fetched once this one is here: they would only share its line.
+    img.onload = () => { img.classList.remove('loading'); if (!thrifty()) [at + 1, at - 1].forEach(j => { const nb = list[(j + n) % n]; if (nb) new Image().src = file(nb); }); };
+    img.classList.add('loading'); img.src = file(one); img.alt = one.alt;
     where.textContent = n > 1 ? `${pad(at + 1)} / ${pad(n)}` : '';
     prev.hidden = next.hidden = n < 2;
-    [at + 1, at - 1].forEach(j => { const nb = list[(j + n) % n]; if (nb) new Image().src = file(nb); });
   };
   prev.addEventListener('click', () => go(at - 1));
   next.addEventListener('click', () => go(at + 1));

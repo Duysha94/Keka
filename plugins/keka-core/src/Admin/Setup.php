@@ -114,7 +114,7 @@ final class Setup {
 			<?php if ( $subs ) : ?>
 				<h2><?php esc_html_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?></h2>
 				<p class="description"><?php esc_html_e( 'Addresses left through the site\'s field while no MailPoet list is chosen in KEKA → Settings.', 'keka-core' ); ?></p>
-				<textarea class="large-text code" rows="6" readonly><?php echo esc_textarea( implode( "\n", array_keys( $subs ) ) ); ?></textarea>
+				<textarea class="large-text code" rows="6" readonly aria-label="<?php esc_attr_e( 'Newsletter sign-ups kept by the site', 'keka-core' ); ?>"><?php echo esc_textarea( implode( "\n", array_keys( $subs ) ) ); ?></textarea>
 			<?php endif; ?>
 		</div>
 		<?php

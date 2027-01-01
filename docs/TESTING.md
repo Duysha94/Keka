@@ -47,6 +47,7 @@ dev/wp eval-file dev/woo.php            # WooCommerce
 dev/wp eval-file dev/cache.php          # кеш: что должно обновиться
 node dev/e2e.js && node dev/e2e-details.js
 dev/quiet.sh                            # журнал ошибок
+dev/wp eval-file dev/photos.php list.csv # фото без средней копии, только чтение
 
 DB_HOST=localhost DB_USER=… DB_PASS=… dev/twins.sh   # базы keka_a и keka_b
 HTML=1 node dev/visual.js

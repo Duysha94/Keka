@@ -1,4 +1,5 @@
-/* KEKA. On every page, and last of all: the parts of this page (walk, flight, rows…) have joined by now, so it can start. */
+/* KEKA. On every page, and last of all: the parts of this page (walk, flight, rows…) have joined by now, so it can start. A part
+   whose file comes later than this one is laid out as it joins. */
 import { $, each, film, start, watchReveals } from './core';
 import { header } from './site/header';
 import { photographs } from './site/photographs';

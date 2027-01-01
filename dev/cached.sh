@@ -12,7 +12,12 @@ ln -sfn "$ROOT/dev/mu-plugins/keka-dev-edge.php" "$WP_DIR/site/wp-content/mu-plu
 wp config set KEKA_DEV_CLOUDFLARE "$WP_DIR/aside/cloudflare" --quiet
 wp config set KEKA_DEV_EDGE "$((PORT + 10))" --raw --quiet
 wp config set WP_CACHE true --raw --quiet
-wp plugin activate w3-total-cache --quiet
+# A job of the fresh shop may write the list of plugins back at the same moment: look whether it stayed on.
+for _ in 1 2 3; do
+  wp plugin activate w3-total-cache --quiet
+  wp plugin is-active w3-total-cache && break
+  echo "W3 Total Cache is off again; on: $(wp plugin list --status=active --field=name | tr '\n' ' ')"; sleep 3
+done
 wp w3-total-cache option set pgcache.engine file_generic >/dev/null
 for o in pgcache.enabled browsercache.enabled browsercache.html.cache.control; do wp w3-total-cache option set $o true --type=boolean >/dev/null; done
 for o in dbcache.enabled objectcache.enabled minify.enabled; do wp w3-total-cache option set $o false --type=boolean >/dev/null; done

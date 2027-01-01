@@ -52,23 +52,46 @@ function keka_script( string $name ): void {
 }
 
 /**
- * The site module comes last of all: modules run in the order they stand, and it starts what the others have prepared.
+ * The site module comes last of all: it starts what the others have prepared (one that comes later still is laid out at
+ * once). What the modules are told stands above them, for they do not wait for the end of the page.
  */
 function keka_enqueue_site_script(): void {
 	if ( keka_shop_on() ) {
 		wp_enqueue_script_module( '@keka/shop' );
 	}
 	wp_enqueue_script_module( '@keka/site' );
+	wp_print_inline_script_tag(
+		(string) wp_json_encode( keka_script_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ),
+		array(
+			'type' => 'application/json',
+			'id'   => 'wp-script-module-data-@keka/core',
+		)
+	);
 }
 add_action( 'wp_footer', 'keka_enqueue_site_script', 1 );
 
 /**
+ * The modules run as soon as they are here. Left as they are, they would wait for every script further down the page: a
+ * spam guard or a counter that answers late would hold back the menu and the texts, which appear with the theme's script.
+ *
+ * @param array<string, string|bool> $tag Attributes of a script tag.
+ * @return array<string, string|bool>
+ */
+function keka_script_at_once( array $tag ): array {
+	if ( 'module' === ( $tag['type'] ?? '' ) && str_starts_with( (string) ( $tag['id'] ?? '' ), '@keka/' ) ) {
+		$tag['async'] = true;
+	}
+	return $tag;
+}
+add_filter( 'wp_script_attributes', 'keka_script_at_once' );
+
+/**
  * What the scripts are told: addresses and words.
  *
- * @param array<string, mixed> $data Nothing yet.
  * @return array<string, mixed>
  */
-function keka_script_data( array $data ): array {
+function keka_script_data(): array {
+	$data = array();
 	$text = array(
 		'sending'  => keka_t( 'sending' ),
 		'error'    => keka_t( 'error' ),
@@ -102,7 +125,6 @@ function keka_script_data( array $data ): array {
 	$data['text']      = $text;
 	return $data;
 }
-add_filter( 'script_module_data_@keka/core', 'keka_script_data' );
 
 /**
  * Tell the stylesheet the theme script is on its way, so reveals may start hidden. Should the script never run

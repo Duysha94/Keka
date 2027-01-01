@@ -22,11 +22,13 @@ get_header();
 	<?php if ( have_posts() ) : ?>
 		<div class="news-grid">
 			<?php
+			$keka_first = true;
 			while ( have_posts() ) :
 				the_post();
 				$keka_post = get_post();
 				if ( $keka_post ) {
-					keka_news_card( $keka_post );
+					keka_news_card( $keka_post, '50vw', $keka_first );
+					$keka_first = false;
 				}
 			endwhile;
 			?>

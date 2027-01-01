@@ -126,6 +126,14 @@ function keka_prime( array $ids ): void {
 }
 
 /**
+ * For the photograph the first screen is made of: fetched at once and before the others.
+ */
+const KEKA_AT_ONCE = array(
+	'loading'       => 'eager',
+	'fetchpriority' => 'high',
+);
+
+/**
  * Print an image (core markup, escaped by WordPress).
  *
  * @param int                  $id   Attachment ID.
@@ -358,26 +366,25 @@ function keka_card_image( int $id, bool $first, bool $row = false ): array {
 		// The title stands next to it: only words written for the photograph itself add something.
 		array( 'alt' => keka_alt( $id, '' ) ),
 		keka_sizes( "min(39.5vw, calc((100vh - 136px) * $ar))", $row ? '84px' : "min(92.5vw, calc(42vh * $ar))", 899 ),
-		$first ? array(
-			'loading'       => 'eager',
-			'fetchpriority' => 'high',
-		) : array()
+		$first ? KEKA_AT_ONCE : array()
 	);
 }
 
 /**
  * A small news card (more news, journal rows).
  *
- * @param WP_Post $post Story.
+ * @param WP_Post $post  Story.
+ * @param string  $wide  Its width on a computer, CSS length: a third of the page under a story, a half in a list.
+ * @param bool    $first It stands at the head of the page: its photograph is not held back.
  */
-function keka_news_card( WP_Post $post ): void {
+function keka_news_card( WP_Post $post, string $wide = '33.4vw', bool $first = false ): void {
 	$thumb = post_password_required( $post ) ? 0 : (int) get_post_thumbnail_id( $post );
 	?>
 	<a class="ncard rv" href="<?php echo esc_url( (string) get_permalink( $post ) ); ?>">
 		<span class="ph" style="--ar:<?php echo esc_attr( (string) ( $thumb ? keka_ar( $thumb ) : 0.6667 ) ); ?>">
 		<?php
 		if ( $thumb ) {
-			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( '33.4vw', '100vw', 759 ) ) ); }
+			keka_the_image( $thumb, 'large', array_merge( array( 'alt' => '' ), keka_sizes( $wide, '100vw', 759 ), $first ? KEKA_AT_ONCE : array() ) ); }
 		?>
 		</span>
 		<div class="txt"><span class="t-xs grey"><?php echo esc_html( (string) get_the_date( 'j F Y', $post ) ); ?></span><h3><?php echo esc_html( get_the_title( $post ) ); ?></h3></div>

@@ -172,6 +172,10 @@ add_filter(
 	1
 );
 
+// A film inside a story stands below the cover: its player is not asked for before the cover is. WordPress holds back only
+// what comes after the third picture of the text.
+add_filter( 'wp_iframe_tag_add_loading_attr', static fn( mixed $value, mixed $iframe, mixed $context ): mixed => 'the_content' === $context && is_singular( 'post' ) && has_post_thumbnail() ? 'lazy' : $value, 10, 3 );
+
 /**
  * The photographs a block holds, in order; none if it is not a block of photographs.
  *

@@ -70,6 +70,9 @@ const rest = () => new Promise(done => {
 const pictures = () => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return !i.complete && r.width && r.bottom > -200 && r.top < innerHeight + 200; }).map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 8000); })));
 
 // ---------------------------------------------------------------- one state of one page
+// Photographs that take a larger, sharper file than in the approved version on purpose: found stories. Their picture is compared
+// by squares of eight pixels, everything about their place and style exactly.
+const SHARPER = '.news-grid .ncard img';
 async function snap(p, box, name, styles = true) {
   await p.evaluate(() => document.fonts.ready.then(() => 0));
   await p.evaluate(pictures);
@@ -82,7 +85,8 @@ async function snap(p, box, name, styles = true) {
     if (last && shot.equals(last)) break;
     last = shot; await p.waitForTimeout(120);
   }
-  box.push({ name, shot, els: styles ? await p.evaluate(dump) : null });
+  const sharper = await p.evaluate(q => [...document.querySelectorAll(q)].map(i => { const r = i.getBoundingClientRect(), k = devicePixelRatio; return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * k)); }), SHARPER);
+  box.push({ name, shot, sharper, els: styles ? await p.evaluate(dump) : null });
 }
 const at = (p, y) => p.evaluate(v => { scrollTo({ top: v, behavior: 'instant' }); }, y);
 // The whole page once from top to bottom, so everything has come in, then a few places of it.
@@ -193,12 +197,20 @@ async function bagOut(browser, base, state) { const c = await browser.newContext
 
 let bad = 0, states = 0, elements = 0;
 /** What differs between a state of the reference and the same state of this version. */
+/** The same photograph from another file: the squares have the same colour, so the one is laid over the other. */
+function overlay(m, n, [l, t, r, b]) {
+  const S = 8, x0 = Math.max(0, l), y0 = Math.max(0, t), x1 = Math.min(m.width, r), y1 = Math.min(m.height, b), mean = (i, X, Y, c) => { let sum = 0, k = 0; for (let y = Y; y < Math.min(Y + S, y1); y++) for (let x = X; x < Math.min(X + S, x1); x++) { sum += i.data[(y * i.width + x) * 4 + c]; k++; } return sum / k; };
+  for (let Y = y0; Y < y1; Y += S) for (let X = x0; X < x1; X += S) for (const c of [0, 1, 2]) if (Math.abs(mean(m, X, Y, c) - mean(n, X, Y, c)) > 14) return false;
+  for (let y = y0; y < y1; y++) m.data.copy(n.data, (y * m.width + x0) * 4, (y * m.width + x0) * 4, (y * m.width + Math.max(x0, x1)) * 4);
+  return true;
+}
 function differ(x, y) {
   const wrong = [], notes = []; let off = [], keep = null;
   if (x.shot && y.shot && !x.shot.equals(y.shot)) {
     const m = PNG.sync.read(x.shot), n = PNG.sync.read(y.shot);
     if (m.width !== n.width || m.height !== n.height) wrong.push(`${x.name}: ${m.width}x${m.height} against ${n.width}x${n.height}`);
     else {
+      (x.sharper || []).forEach(box => overlay(m, n, box));
       const d = new PNG({ width: m.width, height: m.height }), count = pixelmatch(m.data, n.data, d.data, m.width, m.height, { threshold: .05 });
       // A handful of pixels is the smoothing of edges in layers that move; places and styles below are exact.
       if (count && count <= 40) notes.push(`${x.name}: ${count} pixels`);
@@ -250,6 +262,10 @@ async function judge(browser, name, scene, screen, sa, sb) {
 
 // ---------------------------------------------------------------- what the server sends
 const PAGES = ['/', '/collections/', LOOKS, TRACE, '/news/', '/news/page/2/', STORY, '/about/', '/contact/', '/privacy-policy/', '/shop/', PIECE, '/product-category/trousers/', '/?s=london', '/?s=zzzzqq', '/no-such-page/', '/sitemap_index.xml', '/keka_collection-sitemap.xml', '/post-sitemap.xml', '/page-sitemap.xml', '/robots.txt', '/feed/', '/wp-json/wp/v2/keka_collection', '/wp-json/wp/v2/keka_look', '/wp-json/wc/store/v1/products', '/wp-json/wp/v2/product'].filter(Boolean);
+// What is meant to differ from the approved version in the code of a page and is seen by nobody: taken out of both, and named.
+const MEANT = [
+  [/^\/\?s=/, 'found stories: the right size of file, the first one fetched at once', t => t.replace(/<a class="ncard rv"[\s\S]*?<\/a>/g, card => card.replace(/ (sizes|loading|fetchpriority|decoding)="[^"]*"/g, ''))],
+];
 async function html(browser) {
   const [sa, sb] = await Promise.all([signIn(browser, A), signIn(browser, B)]);
   const tidy = require('./tidy.js');
@@ -257,10 +273,11 @@ async function html(browser) {
   // and the words the script is given are compared by themselves.
   const words = t => { const m = t.match(/var KEKA = (\{.*\});/) || t.match(/id="wp-script-module-data-@keka\/core"[^>]*>\s*(\{.*\})\s*</); return m ? JSON.parse(m[1]).text : null; };
   const own = t => t.replace(/<script id="keka-js-extra">[\s\S]*?<\/script>\n?/, '').replace(/<script[^>]* id="keka-js"[^>]*><\/script>\n?/, '').replace(/<script id="wp-importmap"[^>]*>\s*(\{.*\})\s*<\/script>\n?/, (all, map) => (Object.keys(JSON.parse(map).imports).every(k => k.startsWith('@keka/')) ? '' : all))
-    .replace(/(themes\/keka\/assets\/css\/\w+)\.min\.css/g, '$1.css').replace(/<script id="@keka\/\w+-js-module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]* id="@keka\/\w+-js-modulepreload">\n?/g, '').replace(/<script id="wp-script-module-data-@keka\/core"[^>]*>[\s\S]*?<\/script>\n?/, '');
+    .replace(/(themes\/keka\/assets\/css\/\w+)\.min\.css/g, '$1.css').replace(/<script (?:async )?id="@keka\/\w+-js-module"[^>]*><\/script>\n?/g, '').replace(/<link rel="modulepreload"[^>]* id="@keka\/\w+-js-modulepreload">\n?/g, '').replace(/<script id="wp-script-module-data-@keka\/core"[^>]*>[\s\S]*?<\/script>\n?/, '');
   for (const who of ['guest', 'manager']) for (const u of PAGES) {
     const get = async (base, s) => { const c = await browser.newContext({ storageState: who === 'manager' ? s : undefined }); const r = await c.request.get(base + u, { maxRedirects: 0, timeout: 60000 }); const t = { code: r.status(), to: tidy(r.headers().location || ''), robots: r.headers()['x-robots-tag'] || '', text: tidy(await r.text()) }; t.words = words(t.text); t.text = own(t.text); await c.close(); return t; };
-    const [x, y] = await Promise.all([get(A, sa), get(B, sb)]), wrong = [];
+    const [x, y] = await Promise.all([get(A, sa), get(B, sb)]), wrong = [], meant = x.text === y.text ? [] : MEANT.filter(([where]) => where.test(u));
+    meant.forEach(([, , out]) => { x.text = out(x.text); y.text = out(y.text); });
     for (const k of ['code', 'to', 'robots']) if (x[k] !== y[k]) wrong.push(`${k}: ${x[k]} against ${y[k]}`);
     if (x.words) for (const [k, v] of Object.entries((y.words || {}))) if (k in x.words && x.words[k] !== v) wrong.push(`the script is told ${k}: ${x.words[k]} against ${v}`);
     if (x.words && !y.words) wrong.push('the script is told nothing');
@@ -271,7 +288,7 @@ async function html(browser) {
       const f = path.join(out, (who + u).replace(/[^\w.-]+/g, '_')); fs.writeFileSync(f + '.a.txt', x.text); fs.writeFileSync(f + '.b.txt', y.text);
     }
     states++; bad += wrong.length ? 1 : 0;
-    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${who} ${u}  (${x.code}, ${(x.text.length / 1024).toFixed(0)} KB)`); wrong.forEach(w => console.log('        ' + w));
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${who} ${u}  (${x.code}, ${(x.text.length / 1024).toFixed(0)} KB)${meant.map(([, why]) => `; meant: ${why}`).join('')}`); wrong.forEach(w => console.log('        ' + w));
   }
 }
 

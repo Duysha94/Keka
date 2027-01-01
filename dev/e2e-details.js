@@ -71,6 +71,18 @@ const parts = {
     await q.route(/\/lightbox\.js/, r => r.abort()); await q.goto(base + LOOKS, { waitUntil: 'load' });
     await q.evaluate(() => { document.querySelector('.looks figure').dataset.full = 'javascript:window.EVIL=1'; }); await q.locator('.looks .ph').first().click();
     check('  nor is an address that is not one of the web', await q.waitForURL(/\.(jpe?g|png|webp)$/, { timeout: 8000, waitUntil: 'commit' }).then(() => true, () => false)); await q.context().close();
+    // Somebody else's script at the end of the page (a spam guard, a counter) never answers: the theme's own does not wait for it.
+    const held = await page(PHONE); await held.route(/never\.js/, () => {});
+    await held.route(url => url.pathname === '/contact/', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('</body>', '<script src="/never.js"></script></body>') }); });
+    await held.goto(base + '/contact/', { waitUntil: 'commit' });
+    check('A script of somebody else that never answers holds nothing back', await held.waitForFunction(() => window.KEKA_ON && [...document.querySelectorAll('main .rv, main .rv-line')].some(e => e.classList.contains('in')), null, { timeout: 5000 }).then(() => true, () => false)); await held.context().close();
+    // Modules come in any order.
+    const late = [];
+    for (const [path, name, good] of [['/', 'walk', () => document.querySelector('.walk').offsetHeight > innerHeight * 3 && document.querySelectorAll('.fig').length > 1], ['/collections/', 'flight', () => document.querySelector('.arch').offsetHeight > innerHeight * 2], ['/', 'site', () => document.querySelector('.walk').offsetHeight > innerHeight * 3], [LOOKS, 'lookbook', () => !document.querySelector('.looks-bar').hidden]]) {
+      const l = await page(DESK), errors = []; l.on('pageerror', e => errors.push(e.message)); await l.route(new RegExp(`/${name}\\.js`), async r => { await new Promise(t => setTimeout(t, 900)); await r.continue(); });
+      await l.goto(base + path, { waitUntil: 'load' }); if (!await l.waitForFunction(good, null, { timeout: 5000 }).then(() => true, () => false) || errors.length) late.push(`${name}: ${errors[0] || 'not laid out'}`); await l.context().close();
+    }
+    check('The modules may come in any order', !late.length, late.join('; '));
     const p = await page(DESK); await p.route(/\/core\.js/, r => r.abort()); await p.goto(base + '/news/', { waitUntil: 'load' }); await p.waitForTimeout(2600);
     check('  no script at all: every block of the page is there', await p.evaluate(() => [...document.querySelectorAll('main .rv, main .rv-line, main .rv-up, main .card')].every(el => getComputedStyle(el).opacity === '1'))); await p.context().close();
   },
@@ -159,7 +171,7 @@ const parts = {
       await p.evaluate(() => { const w = document.querySelector('.walk'); scrollTo(0, w.offsetTop + w.offsetHeight - innerHeight * 1.36); }); await p.waitForTimeout(3200); await shot(p, 'finale-' + name);
       const all = await p.evaluate(() => { const f = [...document.querySelectorAll('.walk .fig')]; return { n: f.length, seen: f.filter(x => { const r = x.getBoundingClientRect(); return +getComputedStyle(x).opacity > .95 && r.left > -14 && r.right < innerWidth + 14 && r.top > 0 && r.bottom <= innerHeight + 1; }).length, word: document.querySelector('.look-no').textContent }; });
       check(`  the finale: every model on the screen, whole`, all.n > 1 && all.seen === all.n && /finale/i.test(all.word), JSON.stringify(all));
-      await p.click('.look .js-prev'); await p.waitForTimeout(1900);
+      await p.click('.look .js-prev'); await p.waitForFunction(n => new RegExp(`^0?${n} /`).test(document.querySelector('.look-no').textContent), all.n, { timeout: 8000 }).catch(() => {});
       check('  Previous goes back to the last look', new RegExp(`^0?${all.n} /`).test(await p.textContent('.look-no')), await p.textContent('.look-no'));
       check('  no script errors', !p.errors.length, p.errors.join(' | '));
     }
