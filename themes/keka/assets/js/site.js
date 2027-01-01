@@ -382,6 +382,10 @@
     onLayout.push(sync);
   });
 
+  // On a phone the photographs of a piece are a strip to be moved sideways; with a keyboard it is moved by the arrows.
+  const strip = $('.gal');
+  if (strip) onLayout.push(() => { if (strip.scrollWidth > strip.clientWidth + 1) strip.tabIndex = 0; else strip.removeAttribute('tabindex'); });
+
   // ------------------------------------------------------------ the pair drifts at two speeds
   const drifts = $$('.drift');
   if (drifts.length && !RM) {
