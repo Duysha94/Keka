@@ -180,7 +180,7 @@ class Buyer {
       },
 
       async own() {
-        const sign = async name => { const p = await person(); await p.goto(base + it.pages.account, { waitUntil: 'load' }); await p.fill('#reg_email', mine(name)); await p.locator('#reg_password').pressSequentially('grey linen 47 quiet Runway!'); await p.waitForSelector('.woocommerce-password-strength'); await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('[name=register]')]); return p; };
+        const sign = async name => { const p = await person(); await p.goto(base + it.pages.account, { waitUntil: 'load' }); await p.fill('#reg_email', mine(name)); await p.waitForFunction(() => 'zxcvbn' in window); await p.locator('#reg_password').pressSequentially('grey linen 47 quiet Runway!'); await p.waitForSelector('.woocommerce-password-strength'); await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('[name=register]')]); return p; };
         letters(); const p = await sign('own'), hers = to(letters(), mine('own'));
         ok('An account: made on the site, with a letter in the KEKA look', await p.locator('.woocommerce-MyAccount-navigation').count() === 1 && hers.length === 1 && /logo-mail\.png/.test(hers[0].text));
         const id = await p.evaluate(async ([piece, a, email]) => {

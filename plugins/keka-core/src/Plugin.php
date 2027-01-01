@@ -37,11 +37,11 @@ final class Plugin {
 		Seo::register();
 		Cache\Engine::create()->register();
 		Cache\Priced::register();
+		Admin\Health::register(); // WordPress also asks once a week, when nobody is in the admin.
 		if ( is_admin() ) {
 			Admin\Fields::register();
 			Admin\Setup::register();
 			Admin\Texts::register();
-			Admin\Health::register();
 			Setup\Upgrade::register();
 		}
 		Setup\Rest::register();

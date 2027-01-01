@@ -14,6 +14,7 @@ use Keka\Core\Cache\Engine;
 use Keka\Core\Content;
 use Keka\Core\Newsletter;
 use Keka\Core\Redirects;
+use Keka\Core\Setup\Pages;
 use Keka\Core\Shop;
 use Keka\Core\Subscribers;
 use Keka\Core\Woo;
@@ -37,6 +38,7 @@ final class Health {
 	public static function register(): void {
 		add_filter( 'debug_information', array( self::class, 'information' ) );
 		add_filter( 'site_status_tests', array( self::class, 'tests' ) );
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
 	}
 
 	/**
@@ -179,7 +181,77 @@ final class Health {
 				'test'  => array( self::class, $name ),
 			);
 		}
+		// The site asks for its own pages, as a visitor does: after the screen has come, not before.
+		$tests['async']['keka_visitors'] = array(
+			'label'             => 'KEKA',
+			'test'              => rest_url( 'keka/v1/health/visitors' ),
+			'has_rest'          => true,
+			'async_direct_test' => array( self::class, 'visitors' ),
+		);
 		return $tests;
+	}
+
+	/**
+	 * The address the screen asks for the answer that takes its time.
+	 */
+	public static function routes(): void {
+		register_rest_route(
+			'keka/v1',
+			'/health/visitors',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => static fn(): bool => current_user_can( 'view_site_health_checks' ),
+				'callback'            => static fn(): \WP_REST_Response => new \WP_REST_Response( self::visitors() ),
+			)
+		);
+	}
+
+	/**
+	 * Visitors get the site's own pages. What stands in front of it, a network or the guard of the hosting, may answer with a page
+	 * of its own ("One moment, please…"), and a network may keep that page for everybody.
+	 *
+	 * @return Result
+	 */
+	public static function visitors(): array {
+		$ids   = array( (int) get_option( 'page_for_posts' ), Pages::id( 'collections' ), function_exists( 'wc_get_page_id' ) ? wc_get_page_id( 'shop' ) : 0 );
+		$pages = array( home_url( '/' ), ...array_map( static fn( int $id ): string => $id > 0 ? (string) get_permalink( $id ) : '', $ids ) );
+		$wrong = array();
+		$notes = array();
+		foreach ( array_unique( array_filter( $pages ) ) as $url ) {
+			$path   = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$answer = wp_remote_get( $url, array( 'timeout' => 8 ) );
+			if ( is_wp_error( $answer ) ) {
+				/* translators: 1: address of a page, 2: error */
+				$notes[] = sprintf( __( '%1$s could not be asked for from the server itself: %2$s', 'keka-core' ), $path, $answer->get_error_message() );
+				continue;
+			}
+			if ( 200 === wp_remote_retrieve_response_code( $answer ) && str_contains( wp_remote_retrieve_body( $answer ), '/themes/' . get_template() . '/' ) ) {
+				continue;
+			}
+			$wrong[] = $path;
+			$kept    = wp_remote_retrieve_header( $answer, 'cf-cache-status' );
+			$age     = wp_remote_retrieve_header( $answer, 'age' );
+			if ( 'HIT' === $kept ) {
+				/* translators: 1: address of a page, 2: minutes */
+				$notes[] = sprintf( __( '%1$s: Cloudflare has kept the wrong page for %2$d minutes.', 'keka-core' ), $path, (int) round( (int) ( is_string( $age ) ? $age : 0 ) / 60 ) );
+			}
+		}
+		if ( $wrong ) {
+			$notes[] = __( 'Clear Cloudflare: Caching, Configuration, Purge Everything. So that it does not come back: Caching, Cache Rules, Edge TTL, "Use cache-control header if present, bypass cache if not".', 'keka-core' );
+		}
+		$answer = self::result(
+			'visitors',
+			__( 'visitors get the pages of the site', 'keka-core' ),
+			/* translators: %s: addresses of pages */
+			$wrong ? array( sprintf( __( 'visitors get a page that is not the site\'s: %s', 'keka-core' ), implode( ', ', $wrong ) ), ...$notes ) : array(),
+			'https://dash.cloudflare.com/',
+			'Cloudflare',
+			$wrong ? '' : implode( ' ', $notes )
+		);
+		if ( $wrong ) {
+			$answer['status'] = 'critical';
+		}
+		return $answer;
 	}
 
 	/**

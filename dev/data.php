@@ -169,5 +169,26 @@ update_option( Keka\Core\Cache\Engine::STATE, array( 'time' => time(), 'all' => 
 $keka_ok( '  a clearing Cloudflare refused is reported', 'recommended' === Keka\Core\Admin\Health::cache()['status'] );
 false === $state ? delete_option( Keka\Core\Cache\Engine::STATE ) : update_option( Keka\Core\Cache\Engine::STATE, $state, false );
 
+// What visitors get: the site's own pages, or a page of the guard in front of it, kept by the network.
+$front = 'ours';
+$guard = static function ( $x, array $args, string $url ) use ( &$front ) {
+	$own = '<html><link href="/wp-content/themes/' . get_template() . '/assets/css/site.css"></html>';
+	$bad = 'ours' !== $front && str_contains( $url, (string) wp_parse_url( get_permalink( (int) get_option( 'page_for_posts' ) ), PHP_URL_PATH ) );
+	if ( 'deaf' === $front ) {
+		return new WP_Error( 'http_request_failed', 'timed out' );
+	}
+	return array( 'headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary( $bad ? array( 'CF-Cache-Status' => 'HIT', 'Age' => '6515' ) : array() ), 'body' => $bad ? '<title>One moment, please...</title>' : $own, 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+};
+add_filter( 'pre_http_request', $guard, 10, 3 );
+$keka_ok( 'Site Health: visitors get the site\'s pages', 'good' === Keka\Core\Admin\Health::visitors()['status'] );
+$front = 'guard';
+$told  = Keka\Core\Admin\Health::visitors();
+$keka_ok( '  a page of the guard, kept by Cloudflare for everybody, is noticed', 'critical' === $told['status'] && str_contains( $told['label'], '/news/' ) && str_contains( $told['description'], '109 minutes' ) && str_contains( $told['description'], 'Purge Everything' ), $told['label'] );
+$front = 'deaf';
+$keka_ok( '  a server that cannot ask itself is no alarm', 'good' === Keka\Core\Admin\Health::visitors()['status'] );
+remove_filter( 'pre_http_request', $guard, 10 );
+wp_set_current_user( 0 );
+$keka_ok( '  the answer is not for strangers', in_array( rest_do_request( new WP_REST_Request( 'GET', '/keka/v1/health/visitors' ) )->get_status(), array( 401, 403 ), true ) );
+
 echo $keka_bad ? "$keka_bad failed\n" : "all passed\n";
 exit( $keka_bad ? 1 : 0 );
