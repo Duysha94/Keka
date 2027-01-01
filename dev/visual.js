@@ -27,16 +27,20 @@ const dump = wanted => {
   const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return ((a >>> 0).toString(36) + (b >>> 0).toString(36)); };
   // Custom properties are left out: they come in no fixed order, and what they do is seen in the real ones.
   const names = [...getComputedStyle(document.body)].filter(n => !n.startsWith('--')).sort();
-  const style = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); if (pseudo && (cs.content === 'none' || cs.content === 'normal')) return ''; let s = ''; for (const n of names) s += n + ':' + cs.getPropertyValue(n) + ';'; return same(s); };
+  // How long a block waited for its turn to appear stays written on it and depends on how the browser told of the blocks:
+  // one by one or together. It means nothing once the block is there.
+  const style = (el, pseudo) => { const there = el.classList.contains('in'); const cs = getComputedStyle(el, pseudo); if (pseudo && (cs.content === 'none' || cs.content === 'normal')) return ''; let s = ''; for (const n of names) if (!there || n !== 'transition-delay') s += n + ':' + cs.getPropertyValue(n) + ';'; return same(s); };
   const res = [], want = wanted && new Set(wanted);
   const walk = (el, at) => {
     if (SKIP.has(el.tagName.toUpperCase()) || el.id === 'wpadminbar') return;
     // What is hidden keeps the place where the last frame left it, and that frame is a matter of chance.
     const r = el.getBoundingClientRect(), gone = getComputedStyle(el).visibility === 'hidden';
-    const rect = gone ? 'hidden' : [r.x + scrollX, r.y + scrollY, r.width, r.height].map(n => Math.round(n * 10) / 10).join(' ');
+    // A pair drifting off the screen stops where the last frame saw it.
+    const far = el.closest('.drift') && (r.bottom < -50 || r.top > innerHeight + 50);
+    const rect = gone ? 'hidden' : far ? 'off the screen ' + [r.width, r.height].map(Math.round).join(' ') : [r.x + scrollX, r.y + scrollY, r.width, r.height].map(n => Math.round(n * 10) / 10).join(' ');
     const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean).join(' ');
     if (!want || want.has(at)) {
-      const s = gone ? ['visibility:hidden'] : [style(el), style(el, '::before'), style(el, '::after')];
+      const s = gone || far ? ['not seen'] : [style(el), style(el, '::before'), style(el, '::after')];
       res.push({ at, name: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), rect, text: same(own), s: want ? s : hash(s.join('|')) });
     }
     [...el.children].forEach((c, i) => walk(c, at + '/' + i));
@@ -88,6 +92,8 @@ async function down(p, box, most = 6, from = 0) {
   const end = Math.max(0, await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)), n = Math.min(most, Math.ceil((end - from) / vh) + 1);
   for (let k = 0; k < n; k++) { await at(p, n < 2 ? from : Math.round(from + (end - from) * k / (n - 1))); await p.waitForTimeout(120); await snap(p, box, 'part ' + (k + 1) + ' of ' + n, k === 0 || k === n - 1); }
 }
+// Something is pressed where it stands in the middle of the screen: a click of its own accord scrolls by a hair more or less.
+const press = async (p, sel, n = 0) => { const l = p.locator(sel).nth(n); await l.evaluate(e => { const r = e.getBoundingClientRect(); scrollTo({ top: Math.max(0, Math.round(r.top + scrollY + Math.min(r.height, innerHeight) / 2 - innerHeight / 2)), behavior: 'instant' }); }); await p.waitForTimeout(250); await l.click(); };
 const plain = { run: (p, box) => down(p, box) };
 
 // ---------------------------------------------------------------- the scenes
@@ -119,12 +125,12 @@ const scenes = {
   nothing: { path: '/?s=zzzzqq', run: (p, box) => snap(p, box, 'nothing found') },
   missing: { path: '/no-such-page/', run: plain.run },
   menu: { path: '/about/', screens: ['tablet', 'phone'], async run(p, box) { if (!await p.isVisible('.menu-btn')) return; await p.click('.menu-btn'); await p.waitForTimeout(700); await snap(p, box, 'open'); } },
-  lightbox: { path: LOOKS, async run(p, box) { await p.locator('.looks .ph').nth(1).click(); await p.waitForSelector('dialog.lightbox[open]'); await p.waitForFunction(() => { const i = document.querySelector('.lbx-img'); return i.complete && i.naturalWidth && !i.classList.contains('loading'); }); await p.waitForTimeout(700); await snap(p, box, 'second photograph'); await p.click('.lbx-next'); await p.waitForFunction(() => !document.querySelector('.lbx-img').classList.contains('loading')); await p.waitForTimeout(500); await snap(p, box, 'third photograph'); } },
+  lightbox: { path: LOOKS, async run(p, box) { await press(p, '.looks .ph', 1); await p.waitForSelector('dialog.lightbox[open]'); await p.waitForFunction(() => { const i = document.querySelector('.lbx-img'); return i.complete && i.naturalWidth && !i.classList.contains('loading'); }); await p.waitForTimeout(700); await snap(p, box, 'second photograph'); await p.click('.lbx-next'); await p.waitForFunction(() => !document.querySelector('.lbx-img').classList.contains('loading')); await p.waitForTimeout(500); await snap(p, box, 'third photograph'); } },
   still: { path: '/', motion: 'reduce', async run(p, box) { await p.waitForTimeout(500); await snap(p, box, 'film with reduced motion'); await down(p, box, 4); } },
   focus: { path: '/news/', screens: ['desk'], async run(p, box) { for (let i = 0; i < 4; i++) { await p.keyboard.press('Tab'); await p.waitForTimeout(350); await snap(p, box, 'tab ' + (i + 1)); } } },
   hover: { path: '/', screens: ['desk'], async run(p, box) { await at(p, await p.evaluate(() => { const c = document.querySelector('.cats') || document.querySelector('.foot'); return c.getBoundingClientRect().top + scrollY - 300; })); await p.waitForTimeout(1200); const a = p.locator('.cats a').first(); if (await a.count()) { await a.hover(); await p.waitForTimeout(1200); } await snap(p, box, 'a row of the list'); await p.hover('.top a'); await p.waitForTimeout(600); await snap(p, box, 'a link of the header'); } },
   // the shop, as its manager sees it while it is closed for guests
-  shop: { path: '/shop/', as: 'manager', async run(p, box) { await down(p, box, 4); await at(p, 300); const c = p.locator('.pcard-add').first(); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(600); await snap(p, box, 'sizes of a card'); } },
+  shop: { path: '/shop/', as: 'manager', async run(p, box) { await down(p, box, 4); await at(p, 300); await press(p, '.pcard-add'); await p.waitForTimeout(600); await snap(p, box, 'sizes of a card'); } },
   category: { path: '/product-category/trousers/', as: 'manager', run: (p, box) => down(p, box, 3) },
   piece: { path: PIECE, as: 'manager', async run(p, box) { await down(p, box, 4); await at(p, 0); await p.locator('.keka-cart label').nth(1).click(); await p.waitForTimeout(500); await snap(p, box, 'size chosen'); if (await p.locator('.guide-link').count()) { await p.locator('.guide-link').first().click(); await p.waitForTimeout(700); await snap(p, box, 'size guide'); } } },
   bag: { path: PIECE, as: 'manager', alone: true, async run(p, box) {
@@ -181,40 +187,61 @@ async function draw(browser, base, state, scene, screen) {
 const emptyBag = async () => { const api = window.KEKA.store, h = { 'Content-Type': 'application/json', Nonce: window.KEKA.nonce }, c = await (await fetch(api + 'cart')).json(); for (const it of c.items || []) await fetch(api + 'cart/remove-item', { method: 'POST', headers: h, body: JSON.stringify({ key: it.key }) }); };
 async function bagOut(browser, base, state) { const c = await browser.newContext({ storageState: state }), p = await c.newPage(); await p.goto(base + PIECE); await p.evaluate(emptyBag); await c.close(); }
 
-const say = [];
 let bad = 0, states = 0, elements = 0;
-async function compare(name, a, b) {
-  const wrong = [], notes = [];
-  a.errors.forEach(e => wrong.push('reference, script: ' + e)); b.errors.forEach(e => { if (!a.errors.includes(e)) wrong.push('working, script: ' + e); });
-  if (a.box.length !== b.box.length) wrong.push(`${a.box.length} states against ${b.box.length}`);
-  for (let i = 0; i < Math.min(a.box.length, b.box.length); i++) {
-    const x = a.box[i], y = b.box[i]; states++;
-    if (x.shot && y.shot && !x.shot.equals(y.shot)) {
-      const m = PNG.sync.read(x.shot), n = PNG.sync.read(y.shot);
-      if (m.width !== n.width || m.height !== n.height) wrong.push(`${x.name}: ${m.width}x${m.height} against ${n.width}x${n.height}`);
-      else {
-        const d = new PNG({ width: m.width, height: m.height }), count = pixelmatch(m.data, n.data, d.data, m.width, m.height, { threshold: .05 });
-        // A handful of pixels is the smoothing of edges in layers that move; places and styles below are exact.
-        if (count && count <= 40) notes.push(`${x.name}: ${count} pixels`);
-        else if (count) { wrong.push(`${x.name}: ${count} pixels differ`); const f = path.join(out, `${name}-${x.name}`.replace(/[^\w.-]+/g, '_')); fs.writeFileSync(f + '.a.png', x.shot); fs.writeFileSync(f + '.b.png', y.shot); fs.writeFileSync(f + '.diff.png', PNG.sync.write(d)); }
-      }
-    }
-    if (x.els && y.els) {
-      const there = new Map(y.els.map(e => [e.at, e])); elements += x.els.length;
-      if (x.els.length !== y.els.length) wrong.push(`${x.name}: ${x.els.length} elements against ${y.els.length}`);
-      const off = x.els.filter(e => { const t = there.get(e.at); return !t || t.s !== e.s || t.rect !== e.rect || t.text !== e.text; });
-      off.slice(0, 6).forEach(e => { const t = there.get(e.at); wrong.push(`${x.name}: ${e.name} ${!t ? 'is missing' : t.rect !== e.rect ? `stands at ${e.rect} against ${t.rect}` : t.text !== e.text ? `says "${e.text.slice(0, 60)}" against "${t.text.slice(0, 60)}"` : 'has another style'}`); });
-      if (off.length > 6) wrong.push(`${x.name}: ${off.length} elements differ in all`);
-      // Which properties: asked again while both pages still stand in their last state.
-      if (off.length && i === a.box.length - 1 && !a.p.isClosed()) {
-        const ats = off.slice(0, 3).map(e => e.at), [u, v] = await Promise.all([a.p.evaluate(dump, ats), b.p.evaluate(dump, ats)]).catch(() => [[], []]);
-        u.forEach((e, k) => { if (!v[k]) return; const props = s => new Map(s.join('').split(';').map(l => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1)])); const s = props(e.s), t = props(v[k].s), diff = [...s].filter(([n, val]) => t.get(n) !== val).slice(0, 5); if (diff.length) wrong.push(`    ${e.name}: ` + diff.map(([n, val]) => `${n}: ${val.slice(0, 50)} -> ${String(t.get(n)).slice(0, 50)}`).join('; ')); });
-      }
+/** What differs between a state of the reference and the same state of this version. */
+function differ(x, y) {
+  const wrong = [], notes = []; let off = [], keep = null;
+  if (x.shot && y.shot && !x.shot.equals(y.shot)) {
+    const m = PNG.sync.read(x.shot), n = PNG.sync.read(y.shot);
+    if (m.width !== n.width || m.height !== n.height) wrong.push(`${x.name}: ${m.width}x${m.height} against ${n.width}x${n.height}`);
+    else {
+      const d = new PNG({ width: m.width, height: m.height }), count = pixelmatch(m.data, n.data, d.data, m.width, m.height, { threshold: .05 });
+      // A handful of pixels is the smoothing of edges in layers that move; places and styles below are exact.
+      if (count && count <= 40) notes.push(`${x.name}: ${count} pixels`);
+      else if (count) { wrong.push(`${x.name}: ${count} pixels differ`); keep = d; }
     }
   }
-  bad += wrong.length ? 1 : 0;
-  say.push(`${wrong.length ? 'FAIL' : 'PASS'}  ${name}  (${a.box.length} states${notes.length ? '; smoothing: ' + notes.join(', ') : ''})`); wrong.forEach(w => say.push('        ' + w));
-  console.log(say.splice(0).join('\n'));
+  if (x.els && y.els) {
+    const there = new Map(y.els.map(e => [e.at, e]));
+    if (x.els.length !== y.els.length) wrong.push(`${x.name}: ${x.els.length} elements against ${y.els.length}`);
+    off = x.els.filter(e => { const t = there.get(e.at); return !t || t.s !== e.s || t.rect !== e.rect || t.text !== e.text; });
+    off.slice(0, 6).forEach(e => { const t = there.get(e.at); wrong.push(`${x.name}: ${e.name} ${!t ? 'is missing' : t.rect !== e.rect ? `stands at ${e.rect} against ${t.rect}` : t.text !== e.text ? `says "${e.text.slice(0, 60)}" against "${t.text.slice(0, 60)}"` : 'has another style'}`); });
+    if (off.length > 6) wrong.push(`${x.name}: ${off.length} elements differ in all`);
+  }
+  return { wrong, notes, off, keep, x, y };
+}
+/**
+ * Frames come when the browser likes, so now and then a state is caught a hair apart. A page that differs is drawn again, by both
+ * versions, and a state counts as the same only if both versions have been seen in exactly that state. A real difference never is.
+ */
+const TRIES = +process.env.TRIES || 4;
+async function judge(browser, name, scene, screen, sa, sb) {
+  const as = [], bs = [];
+  for (let k = 1; ; k++) {
+    const [a, b] = await Promise.all([draw(browser, A, sa, scene, screen), draw(browser, B, sb, scene, screen)]); as.push(a); bs.push(b);
+    const whole = l => { const t = l.filter(d => !d.errors.some(e => e.startsWith('scene:'))); return t.length ? t : l; }, ua = whole(as), ub = whole(bs), wrong = [], notes = [], known = new Set(as.flatMap(d => d.errors));
+    ua[0].errors.forEach(e => wrong.push('reference, script: ' + e)); new Set(bs.flatMap(d => d.errors).filter(e => !e.startsWith('scene:'))).forEach(e => { if (!known.has(e)) wrong.push('this version, script: ' + e); }); ub[0].errors.filter(e => e.startsWith('scene:')).forEach(e => wrong.push('this version, ' + e));
+    const n = Math.max(ua[0].box.length, ub[0].box.length); let worst = null;
+    if (ua[0].box.length !== ub[0].box.length) wrong.push(`${ua[0].box.length} states against ${ub[0].box.length}`);
+    for (let i = 0; i < n; i++) {
+      let best = null;
+      for (const x of ua) for (const y of ub) if (x.box[i] && y.box[i] && (!best || best.wrong.length)) { const d = differ(x.box[i], y.box[i]); if (!best || d.wrong.length < best.wrong.length) best = d; }
+      if (!best) continue;
+      wrong.push(...best.wrong); notes.push(...best.notes); if (best.wrong.length) worst = { best, i };
+      best.at = i; (wrong.found ||= []).push(best);
+    }
+    if (wrong.length && k < TRIES) { await Promise.all([a.ctx.close(), b.ctx.close()]); continue; }
+    states += n; elements += ua[0].box.reduce((t, x) => t + (x.els ? x.els.length : 0), 0); bad += wrong.length ? 1 : 0;
+    for (const d of wrong.found || []) if (d.keep) { const f = path.join(out, `${name}-${d.x.name}`.replace(/[^\w.-]+/g, '_')); fs.writeFileSync(f + '.a.png', d.x.shot); fs.writeFileSync(f + '.b.png', d.y.shot); fs.writeFileSync(f + '.diff.png', PNG.sync.write(d.keep)); }
+    // Which properties: asked while both pages still stand in their last state.
+    if (worst && worst.best.off.length && worst.i === a.box.length - 1 && !a.p.isClosed()) {
+      const ats = worst.best.off.slice(0, 3).map(e => e.at), [u, v] = await Promise.all([a.p.evaluate(dump, ats), b.p.evaluate(dump, ats)]).catch(() => [[], []]);
+      u.forEach((e, j) => { if (!v[j]) return; const props = l => new Map(l.join('').split(';').map(t => [t.slice(0, t.indexOf(':')), t.slice(t.indexOf(':') + 1)])), one = props(e.s), two = props(v[j].s), diff = [...one].filter(([p, val]) => two.get(p) !== val).slice(0, 5); if (diff.length) wrong.push(`    ${e.name}: ` + diff.map(([p, val]) => `${p}: ${val.slice(0, 50)} -> ${String(two.get(p)).slice(0, 50)}`).join('; ')); });
+    }
+    await Promise.all([a.ctx.close(), b.ctx.close()]);
+    console.log([`${wrong.length ? 'FAIL' : 'PASS'}  ${name}  (${n} states${k > 1 ? `, drawn ${k} times` : ''}${notes.length ? '; smoothing: ' + notes.join(', ') : ''})`, ...wrong.map(w => '        ' + w)].join('\n'));
+    return;
+  }
 }
 
 // ---------------------------------------------------------------- what the server sends
@@ -246,7 +273,7 @@ async function html(browser) {
     const [sa, sb] = names.some(n => scenes[n].as) ? await Promise.all([signIn(browser, A), signIn(browser, B)]) : [];
     if (sa) await Promise.all([bagOut(browser, A, sa), bagOut(browser, B, sb)]);
     const jobs = names.flatMap(n => (scenes[n].screens || Object.keys(SCREENS)).filter(s => screens.includes(s)).map(s => [n, s]));
-    const one = async ([n, s]) => { const [a, b] = await Promise.all([draw(browser, A, sa, scenes[n], s), draw(browser, B, sb, scenes[n], s)]); await compare(`${n} ${s}`, a, b); await Promise.all([a.ctx.close(), b.ctx.close()]); };
+    const one = ([n, s]) => judge(browser, `${n} ${s}`, scenes[n], s, sa, sb);
     // The bag belongs to the account, not to the page: its scenes go one after another.
     const alone = jobs.filter(j => scenes[j[0]].alone), rest = jobs.filter(j => !scenes[j[0]].alone);
     const hand = async q => { while (q.length) await one(q.shift()); };

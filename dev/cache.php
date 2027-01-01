@@ -129,7 +129,9 @@ wp_delete_post( $pattern, true );
 wp_delete_post( $new, true );
 
 // Photographs.
-$photo = Content::gallery( $one->ID )[1] ?? Content::gallery( $one->ID )[0];
+// One that no story shows as well: for such a one the news would rightly be refreshed too.
+$told  = implode( ' ', array_map( static fn( WP_Post $p ): string => get_post_thumbnail_id( $p ) . ' ' . $p->post_content, get_posts( array( 'post_type' => array( 'post', 'page' ), 'posts_per_page' => -1 ) ) ) );
+$photo = current( array_filter( Content::gallery( $one->ID ), static fn( int $id ): bool => ! preg_match( '/(?<!\d)' . $id . '(?!\d)/', $told ) ) );
 $alt   = get_post_meta( $photo, '_wp_attachment_image_alt', true );
 $test( 'Words of a photograph in a collection', static fn() => update_post_meta( $photo, '_wp_attachment_image_alt', $alt . ' x' ), array( $c1, $list ), array( $about, $news ) );
 update_post_meta( $photo, '_wp_attachment_image_alt', $alt );

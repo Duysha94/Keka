@@ -37,6 +37,8 @@ const words = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; 
 
   /** Fill every cache, change something, compare every page; `same` must still come from the network. */
   const test = async (name, change, { same = [], more = [], first = true } = {}) => {
+    // What an earlier change left for half a minute later is done now, or it would count as this change's work.
+    if (same.length) try { wp('cron event run keka_cache_again'); } catch { /* nothing waits */ }
     const all = [...pages, ...more], from = (await edge('log')).log.length;
     await each(all, visit); await each(all, visit);
     await change();

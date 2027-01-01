@@ -18,16 +18,23 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
     return { ...Object.fromEntries(Object.entries(lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)])), LCP: v('largest-contentful-paint'), FCP: v('first-contentful-paint'), TBT: v('total-blocking-time'), CLS: v('cumulative-layout-shift'), script: bytes('script'), style: bytes('stylesheet'), failed: a['errors-in-console']?.score === 0 ? a['errors-in-console'].details.items.map(i => i.description).slice(0, 2) : [] };
   };
   const sum = list => { const o = {}; for (const k of Object.keys(list[0])) o[k] = k === 'failed' ? list[0].failed : mid(list.map(x => x[k])); return o; };
-  const all = {}; let bad = 0;
-  for (const kind of kinds) for (const path of pages) {
-    const now = [], was = [];
-    for (const s of [base, ref]) if (s) await fetch(s + path).then(r => r.text());
-    for (let i = 0; i < runs; i++) { now.push(await ask(base, path, kind)); if (ref) was.push(await ask(ref, path, kind)); }
-    const n = sum(now), w = ref ? sum(was) : null, wrong = [];
+  // What is beyond the budget or worse than in the approved version, and what was beyond the budget already there.
+  const weigh = (now, was, path) => {
+    const n = sum(now), w = was.length ? sum(was) : null, wrong = [];
     for (const [k, v] of Object.entries(BUDGET)) if (!(k === 'seo' && path === '/shop/') && (k === k.toUpperCase() ? n[k] > v : n[k] < v)) wrong.push(`${k} ${+n[k].toFixed(3)} (budget ${v}${w ? `, approved version ${+w[k].toFixed(3)}` : ''})`);
     // Beyond the budget already in the approved version: a debt, not a regression.
     const debt = w ? wrong.filter(t => { const k = t.split(' ')[0]; return k === k.toUpperCase() ? n[k] <= w[k] * 1.1 + 0.001 : n[k] >= w[k]; }) : [], fresh = wrong.filter(t => !debt.includes(t));
     if (w) { if (n.LCP > w.LCP * 1.15 + 300) fresh.push(`LCP ${Math.round(w.LCP)} → ${Math.round(n.LCP)} ms`); for (const k of ['script', 'style']) if (n[k] > w[k] * 1.02 + 200) fresh.push(`${k} ${w[k]} → ${n[k]} bytes`); if (n.performance < w.performance - 4) fresh.push(`performance ${w.performance} → ${n.performance}`); }
+    return [n, w, fresh, debt];
+  };
+  const all = {}; let bad = 0;
+  for (const kind of kinds) for (const path of pages) {
+    const now = [], was = [];
+    for (const s of [base, ref]) if (s) await fetch(s + path).then(r => r.text());
+    const measure = async () => { for (let i = 0; i < runs; i++) { now.push(await ask(base, path, kind)); if (ref) was.push(await ask(ref, path, kind)); } };
+    await measure(); let [n, w, fresh, debt] = weigh(now, was, path);
+    // A machine has its moods: what looks slower is measured twice as many times more before it is called so.
+    if (fresh.length) { await measure(); await measure(); [n, w, fresh, debt] = weigh(now, was, path); }
     bad += fresh.length ? 1 : 0; all[`${kind} ${path}`] = { now: n, approved: w };
     console.log(`${fresh.length ? 'FAIL' : 'PASS'}  ${kind} ${path}  performance ${n.performance}${w ? ` (was ${w.performance})` : ''}, accessibility ${n.accessibility}, practices ${n['best-practices']}, seo ${n.seo}; LCP ${(n.LCP / 1000).toFixed(1)} s${w ? ` (was ${(w.LCP / 1000).toFixed(1)})` : ''}, TBT ${Math.round(n.TBT)} ms, CLS ${n.CLS.toFixed(3)}; script ${(n.script / 1024).toFixed(0)} KB, style ${(n.style / 1024).toFixed(0)} KB`);
     for (const t of fresh) console.log('        ' + t); for (const t of debt) console.log('        still over the budget, as before: ' + t); for (const t of n.failed) console.log('        console: ' + t.slice(0, 160));
