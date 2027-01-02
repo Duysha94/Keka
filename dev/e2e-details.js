@@ -171,7 +171,8 @@ const parts = {
       await p.evaluate(() => { const w = document.querySelector('.walk'); scrollTo(0, w.offsetTop + w.offsetHeight - innerHeight * 1.36); }); await p.waitForTimeout(3200); await shot(p, 'finale-' + name);
       const all = await p.evaluate(() => { const f = [...document.querySelectorAll('.walk .fig')]; return { n: f.length, seen: f.filter(x => { const r = x.getBoundingClientRect(); return +getComputedStyle(x).opacity > .95 && r.left > -14 && r.right < innerWidth + 14 && r.top > 0 && r.bottom <= innerHeight + 1; }).length, word: document.querySelector('.look-no').textContent }; });
       check(`  the finale: every model on the screen, whole`, all.n > 1 && all.seen === all.n && /finale/i.test(all.word), JSON.stringify(all));
-      await p.click('.look .js-prev'); await p.waitForFunction(n => new RegExp(`^0?${n} /`).test(document.querySelector('.look-no').textContent), all.n, { timeout: 8000 }).catch(() => {});
+      // A busy machine draws this scroll for 5-8 seconds; it always arrives, so the check waits for it.
+      await p.click('.look .js-prev'); await p.waitForFunction(n => new RegExp(`^0?${n} /`).test(document.querySelector('.look-no').textContent), all.n, { timeout: 30000 }).catch(() => {});
       check('  Previous goes back to the last look', new RegExp(`^0?${all.n} /`).test(await p.textContent('.look-no')), await p.textContent('.look-no'));
       check('  no script errors', !p.errors.length, p.errors.join(' | '));
     }
