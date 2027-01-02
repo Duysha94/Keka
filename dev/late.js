@@ -21,8 +21,8 @@ let bad = 0; const ok = (what, is, more = '') => { bad += is ? 0 : 1; console.lo
   };
   for (const [screen, size] of [['computer', [1440, 900]], ['phone', [390, 844]]]) await Promise.all(['/collections/', '/news/', '/about/'].map(async path => {
     const was = await open(path, size, 0), late = await open(path, size, LATE), none = await open(path, size, -1);
-    // A name is measured in the weight it has at that moment, so its size differs by a few hundredths from one load to the next.
-    const near = late.names.split(' ').length === was.names.split(' ').length && late.names.split(' ').every((n, k) => Math.abs(parseFloat(n) / parseFloat(was.names.split(' ')[k]) - 1) < .06);
+    // A letter's width is rounded: a hundredth is nothing.
+    const near = late.names.split(' ').length === was.names.split(' ').length && late.names.split(' ').every((n, k) => Math.abs(parseFloat(n) / parseFloat(was.names.split(' ')[k]) - 1) < .01);
     if (was.names) ok(`${browser}, ${screen} ${path}  styles late: names of their size`, near, near ? '' : `${late.names.slice(0, 60)}, should be ${was.names.slice(0, 60)}`);
     for (const [k, word] of [['foot', 'the footer lies as it should'], ['high', 'as tall']]) if (was[k]) ok(`${browser}, ${screen} ${path}  styles late: ${word}`, late[k] === was[k], late[k] === was[k] ? '' : `${String(late[k]).slice(0, 60)}, should be ${String(was[k]).slice(0, 60)}`);
     ok(`${browser}, ${screen} ${path}  styles late: no errors, one page drawn into the other`, !late.errors && !was.errors, late.errors || was.errors);

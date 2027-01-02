@@ -125,6 +125,14 @@ const parts = {
       }
       check(`Collections on a ${name}: one name at a time`, any > 5 && !bad.length, any + ' views with a name, ' + bad.join(' '));
     }
+    // A name is never wider than 86% of the screen, however long it is, and after the screen is turned in the middle of the flight.
+    for (const [name, v] of [['a computer', DESK], ['a phone', PHONE]]) {
+      const p = await page(v); await p.route(u => u.pathname === '/collections/', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('[{"title":"', '[{"title":"A Long Way Down The Runway ') }); });
+      const wide = () => p.evaluate(() => { const all = [...document.querySelectorAll('.a-title')].map(e => e.offsetWidth / document.querySelector('.arch').clientWidth); return all.length ? Math.round(Math.max(...all) * 100) : 999; });
+      await go(p, '/collections/'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); const first = await wide();
+      await p.evaluate(() => scrollTo(0, innerHeight * 5)); await p.waitForTimeout(900); await p.setViewportSize({ width: v.height, height: v.width }); await p.waitForTimeout(900); const turned = await wide();
+      check(`Flight on ${name}: a long name fits the screen, and after it is turned`, first <= 87 && turned <= 87, `${first}% of the width, turned ${turned}%`); await p.context().close();
+    }
   },
   // the sign-up: one request, a word while it goes, an answer; without the script an answer too
   async signup() {

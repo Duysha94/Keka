@@ -60,7 +60,9 @@ each('.arch', root => {
       root.style.height = (H + DEPTH / RATE) + 'px';
       photos.forEach(({ item }) => { const wide = item.ar > 1; item.in.style.setProperty('--w', Math.min(W * (phone ? (wide ? .72 : .46) : (wide ? .3 : .19)), wide ? 560 : 340).toFixed(0) + 'px'); });
       titles.forEach(t => { t.style.fontWeight = '500'; t.style.fontSize = '100px'; });
-      titles.map(t => t.getBoundingClientRect().width || 1).forEach((w, k) => { const t = titles[k]; if (t) t.style.fontSize = Math.min(100 * W * .86 / w, W * (phone ? .16 : .11)).toFixed(1) + 'px'; });
+      items.forEach(it => { it.weight = 0; }); // measured in the boldest it can be, a name then takes back the weight of its distance
+      // offsetWidth, for a name that stands far off in the flight is drawn smaller than it is.
+      titles.map(t => t.offsetWidth || 1).forEach((w, k) => { const t = titles[k]; if (t) t.style.fontSize = Math.min(100 * W * .86 / w, W * (phone ? .16 : .11)).toFixed(1) + 'px'; });
     },
     place() { topY = placeOf(root).y; read(view.y); cam = aim; render(); if (topY < view.y + view.h * 2.5) draw(400); },
     scroll(_, y) {

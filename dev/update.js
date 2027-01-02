@@ -38,7 +38,9 @@ const SIZES = [/^option:(thumbnail|medium|medium_large|large)_(size_w|size_h|cro
 const changes = (a, b, may) => { const out = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k] && !may.some(r => r.test(k) || (a[k] === undefined && r.test(`${k}: new`)))) out.push(`${k}: ${a[k] === undefined ? '(none)' : String(a[k]).slice(0, 60)} -> ${b[k] === undefined ? '(gone)' : String(b[k]).slice(0, 60)}`); return out; };
 const same = (name, a, b, may) => { const c = changes(a, b, may); ok(name, c.length === 0, c.length ? `${c.length}:\n      ${c.slice(0, 14).join('\n      ')}` : `${Object.keys(a).length} things compared`); };
 
-const get = url => new Promise((done, fail) => { const q = require('http').get(url, { agent: false }, r => { let t = ''; r.setEncoding('utf8'); r.on('data', c => { t += c; }); r.on('end', () => done({ code: r.statusCode, to: r.headers.location || '', t })); }); q.on('error', fail); });
+const ask = url => new Promise((done, fail) => { const q = require('http').get(url, { agent: false }, r => { let t = ''; r.setEncoding('utf8'); r.on('data', c => { t += c; }); r.on('end', () => done({ code: r.statusCode, to: r.headers.location || '', t })); }); q.on('error', fail); });
+// The little server of PHP drops a connection once in a while, which is no answer of the site: asked again, and it is said so.
+const get = async (url, left = 2) => { try { return await ask(url); } catch (e) { if (!left || !/ECONNRESET|socket hang up/.test(e.message)) throw e; console.log(`      ${e.message}, asked again: ${url}`); await new Promise(t => setTimeout(t, 500)); return get(url, left - 1); } };
 const many = async (list, f) => { const left = [...list], out = {}; await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) { const u = left.shift(); out[u] = await f(u); } })); return out; };
 /** What a search engine knows of every address: the answer, the title, the description, the canonical address, the sharing card. */
 const search = async () => {
