@@ -19,11 +19,12 @@ if [ "$PLUGIN_V" != "$CONST_V" ]; then
 fi
 mkdir -p dist
 rm -f "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"
-# The same code gives the same archive, byte for byte, whenever it is made: every file carries the time of the last change of code.
-WHEN="@$(git log -1 --format=%ct -- themes/keka plugins/keka-core)"
+# The same code gives the same archive, byte for byte, whenever it is made: every file carries the time of the last change of its
+# own folder, so a plugin that has not changed keeps its checksum when only the theme is released.
+when() { echo "@$(git log -1 --format=%ct -- "$1")"; }
 export TZ=UTC
-git archive --format=zip --mtime="$WHEN" --prefix=keka/ -o "dist/keka-$THEME_V.zip" HEAD:themes/keka
-git archive --format=zip --mtime="$WHEN" --prefix=keka-core/ -o "dist/keka-core-$PLUGIN_V.zip" HEAD:plugins/keka-core
+git archive --format=zip --mtime="$(when themes/keka)" --prefix=keka/ -o "dist/keka-$THEME_V.zip" HEAD:themes/keka
+git archive --format=zip --mtime="$(when plugins/keka-core)" --prefix=keka-core/ -o "dist/keka-core-$PLUGIN_V.zip" HEAD:plugins/keka-core
 for f in "dist/keka-$THEME_V.zip" "dist/keka-core-$PLUGIN_V.zip"; do
   (cd dist && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
   echo "$f  $(du -h "$f" | cut -f1)  $(unzip -l "$f" | tail -1 | awk '{print $2}') files"
