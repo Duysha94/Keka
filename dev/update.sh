@@ -6,7 +6,7 @@
 # The new archives are made from the last commit by dev/build.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-FROM="${FROM:-f5ea9cc8cee2d4736093e269d854ec5a983ae13d}"
+FROM="${FROM:-43567c2ebdd93301f0aa507f8fe934a9f69559b5}"
 export WP_DIR="${WP_DIR:-$ROOT/.wp-ci-update}" PORT="${PORT:-8087}" PHP="${PHP:-php}"; export WP_URL="${WP_URL:-http://localhost:$PORT}"
 archive() { # commit, folder
   mkdir -p "$2"; local t p

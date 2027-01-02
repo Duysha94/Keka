@@ -50,8 +50,17 @@ let bad = 0; const ok = (what, is, more = '') => { bad += is ? 0 : 1; console.lo
     await p.context().close();
   });
 
+  // Does a picture taken by this browser show depth at all? A square twice as far as the eye has to come out half the size.
+  // WebKit on Linux draws its pictures flat, whatever the page: there the names are judged by their places alone.
+  const deep = await (async () => {
+    const c = await b.newContext({ viewport: { width: 200, height: 200 } }), p = await c.newPage();
+    await p.setContent('<body style="margin:0"><div style="width:200px;height:200px;perspective:900px;perspective-origin:0 0"><div style="width:100px;height:100px;background:#000;transform-origin:0 0;transform:translateZ(-900px)"></div></div>');
+    const img = PNG.sync.read(await p.screenshot()), at = (x, y) => img.data[(y * img.width + x) * 4]; await c.close(); return at(25, 25) < 50 && at(75, 25) > 200;
+  })();
+  if (!deep) console.log(`N/A   ${browser}, /collections/  every name is drawn whole  (this browser's pictures leave out the depth of any page: look at a real device)`);
+
   // The same flight under a header nothing can hide behind: as much of every name has to be seen in both, on dense screens too.
-  await each(DRAWN, async ([width, height, dense]) => {
+  if (deep) await each(DRAWN, async ([width, height, dense]) => {
     const inks = await Promise.all(['', '.top { background: rgb(255 255 255 / .99) !important; }'].map(async css => {
       const p = await open('/collections/', [width, height], '.a-ph { visibility: hidden !important; }' + css, dense), out = [], names = await p.evaluate(() => [...document.querySelectorAll('.a-title')].map(e => e.firstChild.textContent));
       for (let k = 0; k < names.length; k++) {

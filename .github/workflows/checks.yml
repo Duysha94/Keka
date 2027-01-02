@@ -205,6 +205,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { theme: '1.5.3', from: 43567c2ebdd93301f0aa507f8fe934a9f69559b5 }
           - { theme: '1.5.2', from: f5ea9cc8cee2d4736093e269d854ec5a983ae13d }
           - { theme: '1.5.1', from: 240df71e69885dca9777176c11267109c5df6993 }
           - { theme: '1.5.0', from: e7371941030897229bbb47522ca1a81a6e6aa706 }
@@ -286,7 +287,7 @@ jobs:
     env:
       TWINS: ${{ github.workspace }}/.wp-twins
       WP_URL: http://localhost:8085
-      REFERENCE: f5ea9cc8cee2d4736093e269d854ec5a983ae13d
+      REFERENCE: 43567c2ebdd93301f0aa507f8fe934a9f69559b5
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

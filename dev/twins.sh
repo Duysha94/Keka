@@ -4,7 +4,7 @@
 # Needs a database server: DB_HOST, DB_USER, DB_PASS; the databases keka_a and keka_b must exist.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REFERENCE="${REFERENCE:-f5ea9cc8cee2d4736093e269d854ec5a983ae13d}"
+REFERENCE="${REFERENCE:-43567c2ebdd93301f0aa507f8fe934a9f69559b5}"
 W="${TWINS:-$ROOT/.wp-twins}"; export PHP="${PHP:-php}" WORKERS="${WORKERS:-4}"
 mkdir -p "$W"
 [ -d "$W/reference" ] || git -C "$ROOT" worktree add --detach "$W/reference" "$REFERENCE" >/dev/null

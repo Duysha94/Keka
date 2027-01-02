@@ -59,7 +59,7 @@ node dev/commerce.js                    # покупка от сумки до в
 ONLY=risks node dev/commerce.js         # риски до открытия магазина; сейчас честно падает (docs/COMMERCE-RISKS.md)
 dev/doors.sh                            # запросы без прав, без подписи, с мусором; нужен сайт, открытый по WP_URL
 WP_URL=http://localhost:8085 node dev/late.js   # стили опаздывают или не приходят; BROWSER=firefox|webkit
-WP_URL=http://localhost:8085 node dev/low.js    # низкие окна: кнопка новости на карточке, название коллекции под заголовком
+WP_URL=http://localhost:8085 node dev/low.js    # низкие окна: кнопка новости на карточке, название коллекции под заголовком и нарисовано; BROWSER=firefox|webkit
 node dev/leaks.js                       # 30 раз прокрутить, открыть и закрыть: обработчики и память не растут
 node dev/media.js photographs.json      # файлы фото на диске; dev/ewww.sh включает EWWW с настройками сайта
 dev/quiet.sh                            # журнал ошибок
