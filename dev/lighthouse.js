@@ -14,12 +14,11 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
   const chrome = await launcher.launch({ chromePath: process.env.CHROME_PATH || require('playwright').chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', ...(base.startsWith('https://localhost') ? ['--ignore-certificate-errors'] : [])] });
   const ask = async (site, path, kind) => {
     const { lhr } = await lighthouse(site + path, { port: chrome.port, logLevel: 'error', output: 'json' }, kind === 'desk' ? desktopConfig : undefined), a = lhr.audits, v = id => a[id]?.numericValue ?? 0;
-    const bytes = type => (a['resource-summary']?.details?.items || a['network-requests'].details.items).filter(i => (i.resourceType || '').toLowerCase() === type).reduce((n, i) => n + (i.transferSize || 0), 0);
+    // The window for photographs comes when the page is idle, before the end of a run or after it: it is weighed on its own below.
+    const bytes = type => a['network-requests'].details.items.filter(i => (i.resourceType || '').toLowerCase() === type && !/\/lightbox\.js/.test(i.url)).reduce((n, i) => n + (i.transferSize || 0), 0);
     return { ...Object.fromEntries(Object.entries(lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)])), LCP: v('largest-contentful-paint'), seen: a.metrics.details.items[0].observedLargestContentfulPaint || 0, FCP: v('first-contentful-paint'), TBT: v('total-blocking-time'), CLS: v('cumulative-layout-shift'), script: bytes('script'), style: bytes('stylesheet'), failed: a['errors-in-console']?.score === 0 ? a['errors-in-console'].details.items.map(i => i.description).slice(0, 2) : [] };
   };
-  // Of times the middle one counts. Of bytes, all the page loads: the window for photographs comes when the page is idle, and a
-  // run may end before it, so the middle of several runs has it or has it not by chance.
-  const sum = list => { const o = {}; for (const k of Object.keys(list[0])) { const all = list.map(x => x[k]); o[k] = k === 'failed' ? all[0] : k === 'script' || k === 'style' ? Math.max(...all) : mid(all); } return o; };
+  const sum = list => { const o = {}; for (const k of Object.keys(list[0])) o[k] = k === 'failed' ? list[0].failed : mid(list.map(x => x[k])); return o; };
   // What is beyond the budget or worse than in the approved version, and what was beyond the budget already there.
   const weigh = (now, was, path) => {
     const n = sum(now), w = was.length ? sum(was) : null, wrong = [];
@@ -37,6 +36,8 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
     return [n, w, fresh, debt];
   };
   const all = {}; let bad = 0;
+  const weight = async site => { const at = (await (await fetch(site + pages[0])).text()).match(/"@keka\/lightbox":"([^"]+)"/); return at ? (await (await fetch(at[1].replaceAll('\\/', '/'))).arrayBuffer()).byteLength : 0; };
+  { const n = await weight(base), w = ref ? await weight(ref) : n, ok = n > 0 && n <= w * 1.02 + 200; bad += ok ? 0 : 1; console.log(`${ok ? 'PASS' : 'FAIL'}  the window for photographs, loaded when the page is idle: ${n} bytes${ref ? ` (was ${w})` : ''}`); }
   for (const kind of kinds) for (const path of pages) {
     const now = [], was = [];
     for (const s of [base, ref]) if (s) await fetch(s + path).then(r => r.text());
