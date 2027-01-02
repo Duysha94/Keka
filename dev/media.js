@@ -157,11 +157,16 @@ const report = { uploads: [] };
 
     if (part('admin') && made.length) {
       // The owner's screens: the optimiser's WebP in the small frame if it is there, and the photograph itself for everything else.
+      const was = disk(), before = wp('record', ...made);
       await p.goto(`${base}/wp-admin/upload.php?mode=grid`, { waitUntil: 'load' });
       await p.waitForFunction(() => [...document.querySelectorAll('.attachments .thumbnail img')].filter(i => i.complete && i.naturalWidth).length > 5);
       const grid = await p.evaluate(ids => ids.map(id => { const i = document.querySelector(`.attachment[data-id="${id}"] .thumbnail img`), a = window.wp.media.attachment(id).attributes; return { src: (i?.getAttribute('src') || '').split('/').pop(), lazy: i?.loading, url: a.url.split('/').pop(), full: (a.sizes?.full?.url || '').split('/').pop() }; }), made.slice(0, 6));
       ok(`The media library shows them, loaded as they are scrolled to${ewww ? ', by the WebP of EWWW' : ''}`, grid.every(g => g.src && g.lazy === 'lazy' && (!ewww || /\.webp$/.test(g.src))), grid.map(g => g.src).join(' '));
       ok('  and gives the photograph itself to be inserted', grid.every(g => g.url === g.full && (/\.webp$/.test(g.url) ? !/\.\w+\.webp$/.test(g.url) : true)), grid.map(g => g.url).join(' '));
+      for (const u of ['upload.php?mode=list', `upload.php?item=${made[0]}`, `post.php?post=${made[0]}&action=edit`, 'edit.php', 'edit.php?post_type=keka_look', 'edit.php?post_type=product']) await p.goto(`${base}/wp-admin/${u}`, { waitUntil: 'load' });
+      await settle();
+      const now = disk(), after = wp('record', ...made);
+      ok('  and these screens made no file, changed none and no record', !fresh(was, now).length && !other(was, now).length && JSON.stringify(before) === JSON.stringify(after), [...fresh(was, now), ...other(was, now)].join(' '));
     }
 
     if (part('icon')) {

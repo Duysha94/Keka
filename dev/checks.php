@@ -245,6 +245,8 @@ $in = $told( $rows( $image( $some[0] ) ) );
 $keka_ok( '  a gallery of the cover alone leaves no empty frame', str_contains( $in, 'Words first.' ) && ! str_contains( $in, '<figure' ) && ! str_contains( $in, 'keka-gallery' ) );
 $keka_ok( '  a cover further on stays in its place', $has( $told( $rows( $image( $some[1] ) . $image( $some[0] ) ) ), $some[0] ) );
 $keka_ok( '  and so does one with a caption of its own', str_contains( $told( $image( $some[0], 'Said by the owner' ) ), 'Said by the owner' ) );
+$in = $told( $image( $some[1] ) . $image( $some[2] ) );
+$keka_ok( '  and the photographs of the text do not compete with it for the line', 2 === substr_count( $in, '<img' ) && 2 === substr_count( $in, 'loading="lazy"' ) && ! str_contains( $in, 'fetchpriority="high"' ) );
 
 // British English says "basket" where American says "cart"; the site says "bag". Another language keeps its own word.
 if ( class_exists( 'WooCommerce' ) ) {

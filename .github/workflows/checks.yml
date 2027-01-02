@@ -4,8 +4,8 @@
 #   cache        what a visitor sees after each change, through W3 Total Cache and a network in front
 #   photographs  an upload stays one file, with and without the image optimiser, and is shown whole everywhere
 #   install      the archives made twice and compared, then put on a clean site in the admin
-#   update       the archives uploaded over 1.4.0 / 1.5.0 and 1.3.3 / 1.4.1 in the admin: nothing is lost there, back and there again
-#   look         this version beside the approved 1.4.0 / 1.5.0 in Chromium, Firefox and WebKit, on three screens
+#   update       the archives uploaded over 1.5.0 / 1.6.0, 1.4.0 / 1.5.0 and 1.3.3 / 1.4.1 in the admin: nothing is lost there, back and there again
+#   look         this version beside the approved 1.5.0 / 1.6.0 in Chromium, Firefox and WebKit, on three screens
 #   speed        Lighthouse beside the approved version, accessibility with axe-core
 # PHP 8.7 is not out yet: its nightly build is tried too, and what it finds is shown but stops nothing.
 name: Checks
@@ -205,6 +205,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { theme: '1.5.0', from: e7371941030897229bbb47522ca1a81a6e6aa706 }
           - { theme: '1.4.0', from: 5de358ad2e884c29c1df6a6e9dfb162386c15437 }
           - { theme: '1.3.3', from: fe53b45c2e1e3ac663bb54b95835c65899b788d7 }
     services: *db
@@ -273,7 +274,7 @@ jobs:
     env:
       TWINS: ${{ github.workspace }}/.wp-twins
       WP_URL: http://localhost:8085
-      REFERENCE: 5de358ad2e884c29c1df6a6e9dfb162386c15437
+      REFERENCE: e7371941030897229bbb47522ca1a81a6e6aa706
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

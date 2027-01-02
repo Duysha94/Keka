@@ -172,6 +172,15 @@ add_filter(
 	1
 );
 
+/*
+ * The photographs in the text of a story stand below its cover, never on the first screen. WordPress would ask for the first three
+ * of them together with the cover; on a slow line the cover would wait for them. They still start long before they are reached.
+ */
+add_filter(
+	'wp_omit_loading_attr_threshold',
+	static fn( mixed $at_once ): mixed => did_action( 'wp' ) && is_singular( 'post' ) && has_post_thumbnail() && ! post_password_required() ? 0 : $at_once
+);
+
 // A film inside a story stands below the cover: its player is not asked for before the cover is. WordPress holds back only
 // what comes after the third picture of the text.
 add_filter( 'wp_iframe_tag_add_loading_attr', static fn( mixed $value, mixed $iframe, mixed $context ): mixed => 'the_content' === $context && is_singular( 'post' ) && has_post_thumbnail() ? 'lazy' : $value, 10, 3 );

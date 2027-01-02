@@ -11,7 +11,7 @@ const mid = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practices': 95, seo: 90 };
 (async () => {
   const { default: lighthouse, desktopConfig } = await import('lighthouse'), launcher = await import('chrome-launcher');
-  const chrome = await launcher.launch({ chromePath: process.env.CHROME_PATH || require('playwright').chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage'] });
+  const chrome = await launcher.launch({ chromePath: process.env.CHROME_PATH || require('playwright').chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', ...(base.startsWith('https://localhost') ? ['--ignore-certificate-errors'] : [])] });
   const ask = async (site, path, kind) => {
     const { lhr } = await lighthouse(site + path, { port: chrome.port, logLevel: 'error', output: 'json' }, kind === 'desk' ? desktopConfig : undefined), a = lhr.audits, v = id => a[id]?.numericValue ?? 0;
     const bytes = type => (a['resource-summary']?.details?.items || a['network-requests'].details.items).filter(i => (i.resourceType || '').toLowerCase() === type).reduce((n, i) => n + (i.transferSize || 0), 0);
