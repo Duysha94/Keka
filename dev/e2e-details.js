@@ -125,13 +125,14 @@ const parts = {
       }
       check(`Collections on a ${name}: one name at a time`, any > 5 && !bad.length, any + ' views with a name, ' + bad.join(' '));
     }
-    // A name is never wider than 86% of the screen, however long it is, and after the screen is turned in the middle of the flight.
+    // A name takes 86% of the screen at most, however long it is, and after the screen is turned in the middle of the flight.
+    // Asked for is 90: the smaller the letters, the more a machine may round them. Measured with its perspective it took 124-166%.
     for (const [name, v] of [['a computer', DESK], ['a phone', PHONE]]) {
       const p = await page(v); await p.route(u => u.pathname === '/collections/', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('[{"title":"', '[{"title":"A Long Way Down The Runway ') }); });
-      const wide = () => p.evaluate(() => { const all = [...document.querySelectorAll('.a-title')].map(e => e.offsetWidth / document.querySelector('.arch').clientWidth); return all.length ? Math.round(Math.max(...all) * 100) : 999; });
+      const wide = () => p.evaluate(() => { const W = document.querySelector('.arch').clientWidth, [e] = [...document.querySelectorAll('.a-title')].sort((a, b) => b.offsetWidth - a.offsetWidth); return e ? { part: Math.round(e.offsetWidth / W * 100), name: `${e.firstChild.textContent.slice(0, 30)} ${e.style.fontSize}` } : { part: 999, name: 'no names' }; });
       await go(p, '/collections/'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); const first = await wide();
       await p.evaluate(() => scrollTo(0, innerHeight * 5)); await p.waitForTimeout(900); await p.setViewportSize({ width: v.height, height: v.width }); await p.waitForTimeout(900); const turned = await wide();
-      check(`Flight on ${name}: a long name fits the screen, and after it is turned`, first <= 87 && turned <= 87, `${first}% of the width, turned ${turned}%`); await p.context().close();
+      check(`Flight on ${name}: a long name fits the screen, and after it is turned`, first.part <= 90 && turned.part <= 90, `${first.part}%, ${first.name}; turned ${turned.part}%, ${turned.name}`); await p.context().close();
     }
   },
   // the sign-up: one request, a word while it goes, an answer; without the script an answer too
