@@ -1,5 +1,6 @@
 // The shop, open, from the bag to the order, on a stand of its own: node dev/commerce.js [screenshot-dir]
 //   WP_URL=http://localhost:8086 WP_DIR=… ONLY=buy,bank,last,own,shut    parts; all of them when nothing is named
+//   ONLY=risks    what is still open before the shop is (docs/COMMERCE-RISKS.md): fails until a payment system is chosen and closes it
 //
 // Sizes, sums, stock, a price changed behind the buyer's back, orders, letters, a pretended bank that refuses, repeats itself or
 // calls late, six people after the last piece, what one buyer may see of another, personal data, the shop shut again.
@@ -215,8 +216,25 @@ class Buyer {
         const p = await person(); for (const u of [it.url, it.pages.cart, it.pages.checkout]) { await p.goto(base + u, { waitUntil: 'load' }); const t = await p.evaluate(() => document.body.innerText); ok(`  ${u} says Coming soon and names no price`, /coming soon/i.test(t) && !/\$\s?\d|\d\s?\$/.test(t)); }
         wp('open');
       },
+
+      // docs/COMMERCE-RISKS.md. Not part of the usual run: with the pretended bank, which locks nothing, as some payment plugins do,
+      // these say FAIL, and that is the risk as it stands. A lock added to KEKA Core has to make them pass; the chosen payment system is
+      // tried in the same three ways by hand, in its own test mode.
+      async risks() {
+        const go = async (who, id, variation = []) => { const b = new Buyer(who); await b.take(id, 1, variation); const o = (await b.order('keka_dev_pay')).d; return { id: o.order_id, call: (await (await fetch(o.payment_result.redirect_url)).text()).match(/id="paid"[^>]*data-call="([^"]+)"/)[1].replace(/&#038;|&amp;/g, '&') }; };
+        wp('stock', it.m, 1); const a = await go('risk-first', it.m, size('m')); wp('cancel-unpaid', a.id);
+        const b = await go('risk-second', it.m, size('m')); await fetch(b.call); letters();
+        ok('The last piece: the first buyer did not pay in time, the second has paid', wp('order', a.id).status === 'cancelled' && wp('order', b.id).status === 'processing' && wp('stock', it.m).stock === 0);
+        await fetch(a.call); const late = wp('order', a.id).status, left = wp('stock', it.m).stock, told = to(letters(), mine('risk-first')).length;
+        ok('RISK 1  a payment for the cancelled order comes late: it does not become an ordinary paid order', late !== 'processing' && !told, `${late}, letters to the buyer: ${told}`);
+        ok('RISK 3  the stock does not go below nought', left >= 0, `stock ${left}`);
+        const rounds = 5, seen2 = [];
+        for (let k = 1; k <= rounds; k++) { wp('stock', it.belt, 100); const o = await go(`risk-same-${k}`, it.belt); letters(); await Promise.all([1, 2, 3].map(() => fetch(o.call))); seen2.push([100 - wp('stock', it.belt).stock, to(letters(), mine(`risk-same-${k}`)).length]); }
+        ok(`RISK 2  three notifications in the same second, ${rounds} orders: each takes one piece and sends one letter`, seen2.every(([n, l]) => n === 1 && l === 1), seen2.map(([n, l]) => `${n} taken, ${l} sent`).join('; '));
+        wp('stock', it.m, 1); wp('stock', it.belt, 100);
+      },
     };
-    for (const [name, run] of Object.entries(parts)) if (!only.length || only.includes(name)) try { const t = Date.now(); await run(); console.log(`      ${name}: ${Math.round((Date.now() - t) / 1000)} s`); } catch (e) { ok(`part "${name}" got to its end`, false, e.message.split("\n").slice(0, 4).join(" ") + (e.cause ? " " + e.cause.message : "")); }
+    for (const [name, run] of Object.entries(parts)) if (only.length ? only.includes(name) : name !== 'risks') try { const t = Date.now(); await run(); console.log(`      ${name}: ${Math.round((Date.now() - t) / 1000)} s`); } catch (e) { ok(`part "${name}" got to its end`, false, e.message.split("\n").slice(0, 4).join(" ") + (e.cause ? " " + e.cause.message : "")); }
   } catch (e) { ok('the stand is ready', false, e.message); } finally {
     if (browser) await browser.close();
     if (it) console.log(wp('down') === 'put back' ? '      the stand is as it was' : '      THE STAND WAS NOT PUT BACK');

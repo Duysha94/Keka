@@ -263,7 +263,7 @@ async function judge(browser, name, scene, screen, sa, sb) {
       const ats = worst.best.off.slice(0, 3).map(e => e.at), [u, v] = await Promise.all([a.p.evaluate(dump, ats), b.p.evaluate(dump, ats)]).catch(() => [[], []]);
       u.forEach((e, j) => { if (!v[j]) return; const props = l => new Map(l.join('').split(';').map(t => [t.slice(0, t.indexOf(':')), t.slice(t.indexOf(':') + 1)])), one = props(e.s), two = props(v[j].s), diff = [...one].filter(([p, val]) => two.get(p) !== val).slice(0, 5); if (diff.length) wrong.push(`    ${e.name}: ` + diff.map(([p, val]) => `${p}: ${val.slice(0, 50)} -> ${String(two.get(p)).slice(0, 50)}`).join('; ')); });
     }
-    if (process.env.KEEP) for (const d of b.box) { const f = path.join(out, 'states', screen); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, `${name.replace(/ \w+$/, '')}-${d.name}`.replace(/[^\w.-]+/g, '_') + '.png'), d.shot); }
+    if (process.env.KEEP) for (const d of b.box.filter(d => d.shot)) { const f = path.join(out, 'states', screen); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, `${name.replace(/ \w+$/, '')}-${d.name}`.replace(/[^\w.-]+/g, '_') + '.png'), d.shot); }
     await Promise.all([a.ctx.close(), b.ctx.close()]);
     console.log([`${wrong.length ? 'FAIL' : 'PASS'}  ${name}  (${n} states${k > 1 ? `, drawn ${k} times` : ''}${notes.length ? '; smoothing: ' + notes.join(', ') : ''})`, ...wrong.map(w => '        ' + w)].join('\n'));
     return;
