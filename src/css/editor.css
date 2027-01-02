@@ -21,6 +21,12 @@ body { overflow-x: hidden; }
 .z-quote { opacity: 1; }
 .card { position: relative; height: auto; min-height: 60svh; }
 .card-in { height: auto; }
+/* a card is as tall as its words here, so the height of the editor's canvas has no say in their size */
+@media (--from-desk) {
+  .card-in { --date: clamp(64px, 9vw, 160px); padding-top: calc(var(--hh) + 40px); padding-bottom: 36px; }
+  .card-text { gap: 30px; }
+  .card-t { font-size: clamp(24px, 2.6vw, 44px); }
+}
 .card-ph img { max-height: 56svh; }
 .marq-in { animation: none; }
 .about-hero, .soon { min-height: 0; }
