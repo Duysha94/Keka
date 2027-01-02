@@ -4,9 +4,13 @@
 #
 #   dev/front.sh 8085 8443            https://localhost:8443 in front of http://localhost:8085
 #   dev/front.sh stop 8443
-#   NODE_EXTRA_CA_CERTS=/tmp/keka-front/cert.pem WP_URL=https://localhost:8443 node dev/lighthouse.js
+#   NODE_EXTRA_CA_CERTS=$PWD/.tools/front/cert.pem WP_URL=https://localhost:8443 node dev/lighthouse.js
 set -euo pipefail
-MODULES="${MODULES:-/usr/lib/apache2/modules}" HOME_DIR="${TMPDIR:-/tmp}/keka-front"
+# Settings, the key and the process number lie in the checkout (.tools/ is not in git), where only its owner writes.
+MODULES="${MODULES:-/usr/lib/apache2/modules}" HOME_DIR="$(cd "$(dirname "$0")/.." && pwd)/.tools/front"
+umask 077
+mkdir -p "$HOME_DIR"
+if [ -L "$HOME_DIR" ] || [ ! -O "$HOME_DIR" ]; then echo "$HOME_DIR belongs to somebody else" >&2; exit 1; fi
 if [ "${1:-}" = stop ]; then kill "$(cat "$HOME_DIR/$2/httpd.pid")"; exit; fi
 BACK="${1:?port of the stand}" FRONT="${2:-8443}" AT="$HOME_DIR/${2:-8443}"
 mkdir -p "$AT"

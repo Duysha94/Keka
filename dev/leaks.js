@@ -11,6 +11,9 @@ const turn = async p => { const v = p.viewportSize(); await p.setViewportSize({ 
   const run = async (who, set, url, name, act) => {
     const c = await b.newContext({ ...set, defaultBrowserType: undefined }); await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private */ } });
     const p = await c.newPage(), s = await c.newCDPSession(p); await s.send('Performance.enable'); await p.goto(base + url, { waitUntil: 'load' }); await scroll(p); await p.waitForTimeout(1500);
+    // A photograph that is still on its way, or is not there, gets elements from Chromium when its answer comes: not while counting.
+    const answered = () => p.evaluate(() => [...document.images].filter(i => i.complete).length);
+    for (let was = -1, is = await answered(), n = 0; is !== was && n < 20; n++) { was = is; await p.waitForTimeout(1500); is = await answered(); }
     const now = async () => { await p.waitForTimeout(300); for (let i = 0; i < 3; i++) await s.send('HeapProfiler.collectGarbage'); const m = Object.fromEntries((await s.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])); return { handlers: m.JSEventListeners, nodes: m.Nodes, kb: Math.round(m.JSHeapUsedSize / 1024) }; };
     // Chromium itself adds and drops some 27 elements of its own; 25 gestures that leave two each would be 50.
     for (let i = 0; i < 5; i++) await act(p); const a = await now(); for (let i = 0; i < 25; i++) await act(p); const z = await now();
