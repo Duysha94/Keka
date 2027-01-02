@@ -106,13 +106,16 @@ const press = async (p, sel, n = 0) => {
     const middle = () => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height, innerHeight) / 2 }; };
     // The middle of a photograph often stands at exactly half a pixel: rounded down with room to spare, never now up, now down.
     const want = () => Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, Math.floor(middle().y + scrollY - innerHeight / 2 + .25)));
-    let was = '', same = 0; const t0 = Date.now();
-    const t = setInterval(() => {
+    // At rest by frames, not by the clock, and with nothing of it on its way: on a busy machine a photograph that is still coming in
+    // stands in one place for a quarter of a second, and the page was left some points higher or lower.
+    let was = '', same = 0; const t0 = Date.now(), moving = () => { for (let a = e; a; a = a.parentElement) if (a.getAnimations().some(x => x.playState === 'running' && x.effect && x.effect.getComputedTiming().iterations !== Infinity)) return true; return false; };
+    const look = () => {
       if (Math.abs(scrollY - want()) > .5) scrollTo({ top: want(), behavior: 'instant' });
       const m = middle(), hit = document.elementFromPoint(m.x, m.y), is = `${scrollY} ${m.x} ${m.y} ${Boolean(hit) && (e === hit || e.contains(hit))}`;
-      same = is === was && is.endsWith('true') ? same + 1 : 0; was = is;
-      if (same >= 5) { clearInterval(t); done(m); } else if (Date.now() - t0 > 15000) { clearInterval(t); done({ why: `${is}, on top: ${hit ? hit.tagName + '.' + hit.className : 'nothing'}` }); }
-    }, 50);
+      same = is === was && is.endsWith('true') && !moving() ? same + 1 : 0; was = is;
+      if (same >= 15) done(m); else if (Date.now() - t0 > 15000) done({ why: `${is}, on top: ${hit ? hit.tagName + '.' + hit.className : 'nothing'}` }); else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
   }));
   if (ready.why) throw new Error(`${sel} cannot be pressed: ${ready.why}`);
   await p.mouse.move(ready.x, ready.y); await p.mouse.down(); await p.mouse.up();

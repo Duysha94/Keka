@@ -1,17 +1,20 @@
 // Low windows: a laptop with its text enlarged, a small phone, a phone lying on its side. Everything a story says stays on its
 // card, a collection's name stays under the heading of the page, and every name is really drawn. Nothing is written anywhere.
-//   WP_URL=http://localhost:8085 BROWSER=chromium|firefox|webkit node dev/low.js
-const pw = require('playwright'), { PNG } = require('pngjs');
+//   WP_URL=http://localhost:8085 BROWSER=chromium|firefox|webkit node dev/low.js [directory for pictures of what went wrong]
+const pw = require('playwright'), { PNG } = require('pngjs'), { mkdirSync, writeFileSync } = require('fs'), out = process.argv[2] || '';
 const base = (process.env.WP_URL || 'http://localhost:8080').replace(/\/$/, ''), browser = process.env.BROWSER || 'chromium';
 const CARDS = [[1521, 727], [1366, 650], [1280, 600], [900, 600], [1440, 900], [390, 664], [375, 547], [390, 844], [844, 390]];
-const NAMES = [[1521, 727], [1280, 600], [1440, 900], [390, 664]], DRAWN = [[390, 664], [390, 844], [1521, 727]];
+const NAMES = [[1521, 727], [1280, 600], [1440, 900], [390, 664]], DRAWN = [[390, 664, 3], [390, 844, 2], [390, 844, 1], [1521, 727, 1.25]];
 let bad = 0; const ok = (what, is, more = '') => { bad += is ? 0 : 1; console.log(`${is ? 'PASS' : 'FAIL'}  ${browser}, ${what}${more ? `  (${more})` : ''}`); };
 
 (async () => {
   const b = await pw[browser].launch();
-  const open = async (path, [width, height], css = '') => {
-    const c = await b.newContext({ viewport: { width, height } }); await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
-    const p = await c.newPage(); p.setDefaultTimeout(30000); await p.goto(base + path, { waitUntil: 'load' });
+  const open = async (path, [width, height], css = '', deviceScaleFactor = 1) => {
+    const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor }); await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
+    const p = await c.newPage(); p.setDefaultTimeout(30000);
+    // A site may have short names only: the first is made a long one.
+    if (path === '/collections/') await p.route(u => u.pathname === path, async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('[{"title":"', '[{"title":"Fall-Winter ') }); });
+    await p.goto(base + path, { waitUntil: 'load' });
     if (css) await p.addStyleTag({ content: css });
     await p.waitForFunction(() => window.KEKA_ON, null, { timeout: 15000 }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(700); return p;
   };
@@ -47,22 +50,23 @@ let bad = 0; const ok = (what, is, more = '') => { bad += is ? 0 : 1; console.lo
     await p.context().close();
   });
 
-  // The same flight with no layer set apart: as much of every name has to be seen in both.
-  await each(DRAWN, async size => {
-    const inks = await Promise.all(['', '.a-item { will-change: auto !important; }'].map(async css => {
-      const p = await open('/collections/', size, '.a-ph { visibility: hidden !important; }' + css), out = [], names = await p.evaluate(() => [...document.querySelectorAll('.a-title')].map(e => e.firstChild.textContent));
+  // The same flight under a header nothing can hide behind: as much of every name has to be seen in both, on dense screens too.
+  await each(DRAWN, async ([width, height, dense]) => {
+    const inks = await Promise.all(['', '.top { background: rgb(255 255 255 / .99) !important; }'].map(async css => {
+      const p = await open('/collections/', [width, height], '.a-ph { visibility: hidden !important; }' + css, dense), out = [], names = await p.evaluate(() => [...document.querySelectorAll('.a-title')].map(e => e.firstChild.textContent));
       for (let k = 0; k < names.length; k++) {
         await p.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), (700 + k * 2100 - 900) / 2.4);
         // Seen once it hangs still: on the way it is smaller and lighter.
         await p.evaluate(async n => { const it = document.querySelectorAll('.a-title')[n].parentElement; let was = '', still = 0; for (let t = 0; t < 400 && still < 12; t++) { await new Promise(r => requestAnimationFrame(r)); still = it.style.transform === was && it.style.visibility !== 'hidden' ? still + 1 : 0; was = it.style.transform; } }, k); await p.waitForTimeout(150);
-        const q = await p.evaluate(n => { const r = document.querySelectorAll('.a-title')[n].getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, k), img = PNG.sync.read(await p.screenshot()); let ink = 0;
+        const q = await p.evaluate(n => { const r = document.querySelectorAll('.a-title')[n].getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(x => Math.round(x * devicePixelRatio)); }, k), file = await p.screenshot(), img = PNG.sync.read(file); let ink = 0;
         for (let y = Math.max(0, q[1]); y < Math.min(img.height, q[3]); y++) for (let x = Math.max(0, q[0]); x < Math.min(img.width, q[2]); x++) if (img.data[(y * img.width + x) * 4] < 150) ink++;
-        out.push([names[k], ink]);
+        out.push({ name: names[k], ink, file });
       }
       await p.context().close(); return out;
     }));
-    const part = inks[1].map(([name, sure], k) => [name, sure ? Math.round(inks[0][k][1] / sure * 100) : 0]), gone = part.filter(x => x[1] < 90);
-    ok(`${size.join('×')} /collections/  every name is drawn whole`, part.length > 0 && !gone.length, gone.length ? gone.map(x => `${x[0]} ${x[1]}%`).join(', ') : `${part.length} names`);
+    const part = inks[1].map(({ name, ink }, k) => ({ name, of: ink, part: ink ? Math.round(inks[0][k].ink / ink * 100) : 0, k })), gone = part.filter(x => x.part < 90);
+    if (out && gone.length) { mkdirSync(out, { recursive: true }); for (const side of [0, 1]) writeFileSync(`${out}/low-${width}x${height}-${side ? 'clear' : 'real'}.png`, inks[side][gone[0].k].file); }
+    ok(`${width}×${height}, density ${dense}, /collections/  every name is drawn whole`, part.length > 0 && !gone.length, gone.length ? gone.map(x => `${x.name.slice(0, 24)} ${x.part}% of ${x.of}`).join(', ') : `${part.length} names`);
   });
   await b.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

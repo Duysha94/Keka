@@ -21,13 +21,13 @@
 /* where the window is low for its width, the date, the title and the air about them give way together: four lines of a title, the words under it and the button stay in sight */
 @media (--from-desk) {
   .card-in { --date: clamp(64px, min(9vw, max(32.2svh - 141px, 17.2svh - 22px)), 160px); grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    padding-top: calc(var(--hh) + clamp(16px, 10.5svh - 42px, 40px)); padding-bottom: calc(clamp(20px, 6.3svh - 13px, 36px) + env(safe-area-inset-bottom, 0px)); }
+    padding-top: calc(var(--hh) + max(clamp(16px, 10.5svh - 42px, 40px), var(--bar, 0px) + 10px)); padding-bottom: calc(clamp(20px, 6.3svh - 13px, 36px) + env(safe-area-inset-bottom, 0px)); }
   .card-text { gap: clamp(12px, 7.5svh - 29px, 30px); }
   .card-date { font-size: var(--date); }
   .card-t { font-size: clamp(22px, min(2.6vw, calc(var(--date) * .2895)), 44px); }
 }
 @media (--below-desk) {
-  .card-in { grid-template-rows: max-content max-content; align-content: start; gap: 18px; padding-top: calc(var(--hh) + 20px); }
+  .card-in { grid-template-rows: max-content max-content; align-content: start; gap: 18px; padding-top: calc(var(--hh) + max(20px, var(--bar, 0px) + 10px)); }
   .card-ph { order: -1; place-items: center start; }
   /* on a low phone (the browser's bars take their part of it) the photograph, still whole, gives way to three lines of a title and the button */
   .card-ph img { height: min(42svh, max(150px, 100svh - 222px - min(46vw, 232px) - env(safe-area-inset-bottom, 0px))); max-height: none; }

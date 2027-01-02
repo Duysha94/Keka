@@ -44,7 +44,8 @@
 .notify-plugin input[type="email"], .notify-plugin input[type="text"] { min-height: 44px; width: 100%; padding: 0; border: 0; border-bottom: 1px solid currentColor; background: transparent; color: inherit; font: 400 14px/1.4 var(--font); }
 .notify-plugin input[type="submit"], .notify-plugin button { min-height: 44px; margin-top: 10px; padding: 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: inherit; font: var(--label); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
 
-/* the admin bar of signed-in editors sits above the header */
-body.admin-bar .top { top: 32px; }
-@media (max-width: 782px) { body.admin-bar .top { top: 46px; } }
-@media (max-width: 600px) { #wpadminbar { position: fixed; } body.admin-bar .top { top: 46px; } }
+/* --bar: WordPress's own bar over the page of whoever has signed in; the header stands under it */
+body.admin-bar { --bar: 32px; }
+body.admin-bar .top { top: var(--bar); }
+@media (max-width: 782px) { body.admin-bar { --bar: 46px; } }
+@media (max-width: 600px) { #wpadminbar { position: fixed; } }
