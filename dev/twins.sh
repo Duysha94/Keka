@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Two equal sites for dev/visual.js: the reference (the approved 1.5.2 / 1.6.0 unless REFERENCE says otherwise) on 8083 and this
+# Two equal sites for dev/visual.js: the reference (the approved 1.5.3 / 1.6.0 unless REFERENCE says otherwise) on 8083 and this
 # checkout on 8085. The reference fills the site, then its copy goes on with this version, as the site of the owner would.
 # Needs a database server: DB_HOST, DB_USER, DB_PASS; the databases keka_a and keka_b must exist.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REFERENCE="${REFERENCE:-f5ea9cc8cee2d4736093e269d854ec5a983ae13d}"
+REFERENCE="${REFERENCE:-c92edf5369bc2e869b4f752f262267ff56f65b5d}"
 W="${TWINS:-$ROOT/.wp-twins}"; export PHP="${PHP:-php}" WORKERS="${WORKERS:-4}"
 mkdir -p "$W"
 [ -d "$W/reference" ] || git -C "$ROOT" worktree add --detach "$W/reference" "$REFERENCE" >/dev/null
