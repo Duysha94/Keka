@@ -31,6 +31,15 @@ function keka_preload_font(): void {
 }
 add_action( 'wp_head', 'keka_preload_font', 1 );
 
+/**
+ * One page is drawn into the next (src/css/motion.css says how). That it may be, the browser wants to know while the page is
+ * still arriving: said in the stylesheet alone, a stylesheet that comes late says it too late, and the transition is dropped.
+ */
+function keka_page_transition(): void {
+	echo "<style id=\"keka-transition\">@view-transition{navigation:auto}</style>\n";
+}
+add_action( 'wp_head', 'keka_page_transition', 1 );
+
 // WooCommerce's own front-end styles are replaced by the theme's.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 

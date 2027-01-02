@@ -259,6 +259,11 @@ jobs:
         run: HTML=1 node dev/visual.js .visual
       - name: The same look
         run: node dev/visual.js .visual
+      - if: matrix.screen == 'desk'
+        name: The styles come late, or not at all
+        run: node dev/late.js
+        env:
+          WP_URL: http://localhost:8085
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'look-${{ matrix.browser }}-${{ matrix.screen }}', path: .visual, retention-days: 7, include-hidden-files: true }

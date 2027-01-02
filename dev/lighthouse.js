@@ -17,7 +17,9 @@ const BUDGET = { LCP: 2500, CLS: 0.1, TBT: 200, accessibility: 95, 'best-practic
     const bytes = type => (a['resource-summary']?.details?.items || a['network-requests'].details.items).filter(i => (i.resourceType || '').toLowerCase() === type).reduce((n, i) => n + (i.transferSize || 0), 0);
     return { ...Object.fromEntries(Object.entries(lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)])), LCP: v('largest-contentful-paint'), seen: a.metrics.details.items[0].observedLargestContentfulPaint || 0, FCP: v('first-contentful-paint'), TBT: v('total-blocking-time'), CLS: v('cumulative-layout-shift'), script: bytes('script'), style: bytes('stylesheet'), failed: a['errors-in-console']?.score === 0 ? a['errors-in-console'].details.items.map(i => i.description).slice(0, 2) : [] };
   };
-  const sum = list => { const o = {}; for (const k of Object.keys(list[0])) o[k] = k === 'failed' ? list[0].failed : mid(list.map(x => x[k])); return o; };
+  // Of times the middle one counts. Of bytes, all the page loads: the window for photographs comes when the page is idle, and a
+  // run may end before it, so the middle of several runs has it or has it not by chance.
+  const sum = list => { const o = {}; for (const k of Object.keys(list[0])) { const all = list.map(x => x[k]); o[k] = k === 'failed' ? all[0] : k === 'script' || k === 'style' ? Math.max(...all) : mid(all); } return o; };
   // What is beyond the budget or worse than in the approved version, and what was beyond the budget already there.
   const weigh = (now, was, path) => {
     const n = sum(now), w = was.length ? sum(was) : null, wrong = [];

@@ -1,3 +1,5 @@
+import { styled } from './styles';
+
 // Small helpers. `need` is for markup the same module or template has just written: its absence is a mistake, not a case.
 type Root = ParentNode;
 export const $ = <E extends Element = HTMLElement>(s: string, r: Root = document): E | null => r.querySelector<E>(s);
@@ -10,9 +12,9 @@ export const from = <E extends Element = HTMLElement>(e: Event, s: string): E | 
 const begun = new WeakMap<Element, Set<string>>();
 /** Start a part on each of its elements, once for each, however often the page is gone through. */
 export function each<E extends Element = HTMLElement>(s: string, start: (el: E) => void): void {
-  $$<E>(s).forEach(el => {
+  styled(() => $$<E>(s).forEach(el => {
     const done = begun.get(el) ?? new Set<string>();
     if (done.has(s)) return;
     begun.set(el, done.add(s)); start(el);
-  });
+  }));
 }
