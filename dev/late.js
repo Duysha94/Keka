@@ -10,7 +10,8 @@ let bad = 0; const ok = (what, is, more = '') => { bad += is ? 0 : 1; console.lo
   const open = async (path, [width, height], wait) => {
     const c = await b.newContext({ viewport: { width, height } }); await c.addInitScript(() => { try { sessionStorage.setItem('keka-curtain', '1'); } catch { /* private mode */ } });
     const p = await c.newPage(), errors = []; p.setDefaultTimeout(30000); p.on('pageerror', e => errors.push(e.message));
-    await p.goto(base + '/contact/', { waitUntil: 'load' });
+    // From a page without a form: left early, a form complains of its own request, and not of the styles.
+    await p.goto(base + (path === '/about/' ? '/news/' : '/about/'), { waitUntil: 'load' });
     if (wait) await p.route(/\/themes\/keka\/assets\/css\/.*\.css/, async r => { if (wait < 0) return r.abort(); await new Promise(t => setTimeout(t, wait)); return r.continue(); });
     // By a link, as a visitor does: only so does the browser draw the one page into the other.
     await Promise.all([p.waitForURL(u => u.pathname === path, { waitUntil: 'load' }), p.evaluate(to => { const a = document.createElement('a'); a.href = to; document.body.append(a); a.click(); }, path)]);

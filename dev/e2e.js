@@ -195,7 +195,9 @@ async function visitor(b) {
   for (const [ctxp, label] of [[g, 'desktop'], [phone, 'phone']]) {
     for (const path of ['/', '/about/', '/news/', '/collections/']) {
       await ctxp.goto(base + path, { waitUntil: 'load' }); await ctxp.waitForTimeout(500);
-      await ctxp.keyboard.press('End'); await ctxp.waitForTimeout(450);
+      await ctxp.keyboard.press('End');
+      // At once: 450 ms, and no fewer than twelve frames, for a starved machine may draw hardly one in that time.
+      await ctxp.evaluate(() => new Promise(go => { const t = performance.now(); let n = 0; const f = () => { if (++n >= 12 && performance.now() - t >= 450) go(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
       const bad = await ctxp.evaluate(halfDrawn);
       if (bad.length) late.push(label + ' ' + path + ': ' + bad.slice(0, 5).join(' '));
     }

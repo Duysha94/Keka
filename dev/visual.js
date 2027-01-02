@@ -65,10 +65,11 @@ const redraw = async () => {
   const two = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), s = document.createElement('style');
   s.textContent = '*{will-change:auto!important}'; document.head.append(s); await two(); s.remove(); await two();
 };
-// The walk, the flight and the film follow the scroll with a soft delay: wait until nothing of it moves any more.
+// The walk, the flight and the film follow the scroll with a soft delay: wait until nothing of it moves any more. Counted in
+// frames: a busy machine may draw the next one after a quarter of a second, and by the clock it all seems to stand.
 const rest = () => new Promise(done => {
-  const now = () => [...document.querySelectorAll('.fig, .a-item, .film, .z-word, .z-fig, .drift, .peek')].map(e => e.style.cssText).join(); const t0 = Date.now(); let was = now(), same = 0;
-  const t = setInterval(() => { const is = now(); same = is === was ? same + 1 : 0; was = is; if (same > 3 || Date.now() - t0 > 6000) { clearInterval(t); done(); } }, 60);
+  const now = () => [...document.querySelectorAll('.fig, .a-item, .film, .z-word, .z-fig, .drift, .peek, .rw-edge, .runway, .backdrop')].map(e => e.style.cssText).join(); const t0 = Date.now(); let was = now(), same = 0;
+  const f = () => { const is = now(); same = is === was ? same + 1 : 0; was = is; if (same > 24 || Date.now() - t0 > 15000) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f);
 });
 const pictures = () => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return !i.complete && r.width && r.bottom > -200 && r.top < innerHeight + 200; }).map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 8000); })));
 
