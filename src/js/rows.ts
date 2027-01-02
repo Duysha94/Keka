@@ -54,12 +54,21 @@ if (drifts.length && !RM) {
 }
 
 // News cards laid one over the other.
+const SPARE = 20;
 each('.stack', stack => {
-  const cards = $$('.card-in', stack).map(el => ({ el, was: 0, row: el.parentElement?.classList.contains('is-row') ?? false }));
+  const cards = $$('.card-in', stack).map(el => ({ el, was: 0, end: $$('.card-text > *', el).at(-1), row: el.parentElement?.classList.contains('is-row') ?? false }));
   let tops: number[] = [], list = false;
   join({
+    // A card is one screen. Where a very long title, or a phone lying on its side, asks for more, the card grows by as much. A little
+    // of the air at its foot may go first.
+    layout() {
+      list = innerWidth < DESK;
+      cards.forEach(c => c.el.parentElement?.style.removeProperty('--more'));
+      const more = cards.map(({ el, end, row }) => !end || (list && row) ? 0 : Math.ceil(end.offsetTop + end.offsetHeight + parseFloat(getComputedStyle(el).paddingBottom) - el.offsetHeight));
+      cards.forEach((c, k) => { const by = more[k] ?? 0; if (by > SPARE) c.el.parentElement?.style.setProperty('--more', `${by}px`); });
+    },
     // Where each card would lie if it did not stick: the list's top and the heights before it.
-    place() { let y = placeOf(stack).y; list = innerWidth < DESK; tops = []; ([...stack.children] as HTMLElement[]).forEach(c => { if (c.classList.contains('card')) tops.push(y); y += c.offsetHeight; }); },
+    place() { let y = placeOf(stack).y; tops = []; ([...stack.children] as HTMLElement[]).forEach(c => { if (c.classList.contains('card')) tops.push(y); y += c.offsetHeight; }); },
     scroll(_, y) {
       cards.forEach((c, k) => {
         const below = tops[k + 1]; if (k + 1 >= cards.length || below === undefined) return;

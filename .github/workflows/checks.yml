@@ -265,6 +265,11 @@ jobs:
         run: node dev/late.js
         env:
           WP_URL: http://localhost:8085
+      - if: matrix.screen == 'desk'
+        name: Low windows, nothing over anything
+        run: node dev/low.js
+        env:
+          WP_URL: http://localhost:8085
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'look-${{ matrix.browser }}-${{ matrix.screen }}', path: .visual, retention-days: 7, include-hidden-files: true }

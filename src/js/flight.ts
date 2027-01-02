@@ -8,10 +8,12 @@ interface Item { el: HTMLElement; in: HTMLElement; book: number; depth: number; 
 interface Photo { item: Item; node: Element | null }
 
 const STEP = 2100, EYE = 900, RATE = 2.4, FIRST = 700, FAR = 4300, SPOTS: readonly (readonly [number, number])[] = [[-.3, -.07], [.3, .09], [-.18, .26]];
+/** A name has all but faded at this depth (render), and the perspective draws it by so much smaller. */
+const GONE = EYE / (EYE + 440);
 
 each('.arch', root => {
   const books = json<Book[]>('.keka-arch-data', root) ?? [], stage = need('.arch-stage', root), world = need('.arch-world', root), bar = need('.arch-bar span', root);
-  const number = need('.arch-n', root), title = need('.js-at', root), where = need('.js-atw', root), open = need<HTMLAnchorElement>('.js-open', root), names = $$('.arch-list a', root);
+  const head = $('.arch-head', root), number = need('.arch-n', root), title = need('.js-at', root), where = need('.js-atw', root), open = need<HTMLAnchorElement>('.js-open', root), names = $$('.arch-list a', root);
   const items: Item[] = [];
   const hang = (html: string, rest: Pick<Item, 'book' | 'depth' | 'x' | 'y' | 'ar'>): void => {
     const el = document.createElement('div'); el.className = 'a-item'; el.innerHTML = html; world.append(el);
@@ -24,7 +26,7 @@ each('.arch', root => {
     hang(`<p class="a-title">${esc(b.title)}<small>${esc(b.season ?? '')}</small></p>`, { book: i, depth, x: 0, y: -.46, ar: 0 });
     (b.photos ?? []).map(Number).forEach((ar, k) => { const [x, y] = SPOTS[k % 3] ?? [0, 0]; hang(`<a class="a-ph" tabindex="-1" href="${esc(b.url)}" style="--ar:${ar.toFixed(4)}"></a>`, { book: i, depth: depth + 330 + k * 470, x: x * side, y, ar }); });
   });
-  const DEPTH = FIRST + books.length * STEP + 300, titles = items.filter(it => !it.ar).map(it => it.in);
+  const DEPTH = FIRST + books.length * STEP + 300, flying = items.filter(it => !it.ar), titles = flying.map(it => it.in);
   // The photographs wait in a <template>, where nothing loads; each one is hung as the reader draws near, the rest when the
   // page has settled.
   const held = $<HTMLTemplateElement>('.keka-arch-photos', root), shots = held ? $$('img', held.content) : [];
@@ -62,7 +64,10 @@ each('.arch', root => {
       titles.forEach(t => { t.style.fontWeight = '500'; t.style.fontSize = '100px'; });
       items.forEach(it => { it.weight = 0; }); // measured in the boldest it can be, a name then takes back the weight of its distance
       // offsetWidth, for a name that stands far off in the flight is drawn smaller than it is.
-      titles.map(t => t.offsetWidth || 1).forEach((w, k) => { const t = titles[k]; if (t) t.style.fontSize = Math.min(100 * W * .86 / w, W * (phone ? .16 : .11)).toFixed(1) + 'px'; });
+      // In a low window a name is smaller and flies lower: it has faded before it reaches the heading of the page.
+      titles.map(t => t.offsetWidth || 1).forEach((w, k) => { const t = titles[k]; if (t) t.style.fontSize = Math.min(100 * W * .86 / w, W * (phone ? .16 : .11), Math.max(48, H * .36 - 119)).toFixed(1) + 'px'; });
+      const under = (head ? head.offsetTop + head.offsetHeight : 0) - 10;
+      titles.map(t => t.offsetHeight / 2 - parseFloat(t.style.fontSize) * .15).forEach((half, k) => { const it = flying[k]; if (it) it.y = -clamp((H / 2 - under - half * GONE) / (H * GONE), .1, .46); });
     },
     place() { topY = placeOf(root).y; read(view.y); cam = aim; render(); if (topY < view.y + view.h * 2.5) draw(400); },
     scroll(_, y) {

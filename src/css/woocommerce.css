@@ -89,6 +89,29 @@
 .wc-body .woocommerce-thankyou-order-received { font: 300 clamp(20px, 2vw, 28px)/1.4 var(--font); color: var(--ink); margin-bottom: 36px; }
 .wc-body .woocommerce-pagination { display: flex; gap: 18px; }
 
+/* a notice with a button: the words, then the button at their side; on a phone, under them */
+.wc-body :is(.woocommerce-info, .woocommerce-message):has(> .button) { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; }
+.wc-body :is(.woocommerce-info, .woocommerce-message) > .button { order: 1; flex: none; margin-left: 0; }
+/* the ways to pay for an order that waits for its payment */
+.wc-body ul.payment_methods { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 13px; }
+.wc-body ul.payment_methods input[type="radio"] { margin: 0 8px 0 0; vertical-align: -3px; }
+.wc-body ul.payment_methods .payment_box { padding-left: 24px; color: var(--soft); }
+.wc-body ul.payment_methods .payment_box p { margin: 8px 0 0; }
+/* what can be done with an order, and where it stands: a browser would mark that in yellow */
+.wc-body :is(.order-actions-button, .woocommerce-orders-table__cell-order-actions .button) { margin: 0 8px 8px 0; }
+.wc-body mark { background: none; color: var(--ink); font-weight: 500; }
+/* on a phone an order is a short list: what it is on the left, its value on the right */
+@media (max-width: 620px) {
+  .wc-body :is(.woocommerce-info, .woocommerce-message):has(> .button) { flex-direction: column; align-items: stretch; }
+  .wc-body table.shop_table_responsive thead { display: none; }
+  .wc-body table.shop_table_responsive :is(tbody, tr) { display: block; }
+  .wc-body table.shop_table_responsive tr { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .wc-body table.shop_table_responsive tbody :is(th, td) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding: 7px 0; border: 0; text-align: right; }
+  .wc-body table.shop_table_responsive tbody :is(th, td)[data-title]:not([data-title=""], .woocommerce-orders-table__cell-order-actions)::before { content: attr(data-title); margin-right: auto; padding-right: 16px; color: var(--grey); font: 500 10px/1.9 var(--font); letter-spacing: .14em; text-transform: uppercase; }
+  .wc-body table.shop_table_responsive .woocommerce-orders-table__cell-order-actions { justify-content: flex-start; gap: 8px; padding-top: 12px; }
+  .wc-body .shop_table .woocommerce-orders-table__cell-order-actions .button { margin: 0; padding: 0 20px; }
+}
+
 @media (max-width: 620px) { .wc-body :is(.woocommerce-info, .woocommerce-message, .wc-block-components-notice-banner__content) .button { display: flex; float: none; margin: 14px 0 4px; } }
 
 /* the piece form WooCommerce draws for pieces with several choices */

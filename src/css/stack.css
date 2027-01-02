@@ -2,7 +2,8 @@
 .news-page { background: var(--night); color: var(--light); }
 .news-page .coll-head .grey { color: var(--night-grey); }
 .stack { list-style: none; margin: 0; padding: 0; }
-.card { position: sticky; top: 0; height: 100svh; }
+/* a card is one screen; one that has more to say is taller by --more (src/js/rows.ts) and held by its foot, so it is read to the end before the next covers it */
+.card { position: sticky; top: calc(0px - var(--more, 0px)); height: calc(100svh + var(--more, 0px)); }
 .card-in { position: relative; height: 100%; display: grid; gap: 28px; background: var(--night); border-top: 1px solid var(--night-rule); transform-origin: 50% 0; will-change: transform;
   padding: calc(var(--hh) + 40px) var(--gr) calc(36px + env(safe-area-inset-bottom, 0px)) var(--gl); }
 /* the shade over a covered card; the value stays with the card and its shade, so the text is not restyled with it */
@@ -17,11 +18,19 @@
 .card .btn:hover { color: var(--ink); }
 .card-ph { margin: 0; min-height: 0; display: grid; place-items: center end; }
 .card-ph img { height: 100%; width: auto; max-width: 100%; max-height: calc(100svh - var(--hh) - 76px); aspect-ratio: var(--ar, .6667); object-fit: contain; }
-@media (--from-desk) { .card-in { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+/* where the window is low for its width, the date, the title and the air about them give way together: four lines of a title, the words under it and the button stay in sight */
+@media (--from-desk) {
+  .card-in { --date: clamp(64px, min(9vw, max(32.2svh - 141px, 17.2svh - 22px)), 160px); grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    padding-top: calc(var(--hh) + clamp(16px, 10.5svh - 42px, 40px)); padding-bottom: calc(clamp(20px, 6.3svh - 13px, 36px) + env(safe-area-inset-bottom, 0px)); }
+  .card-text { gap: clamp(12px, 7.5svh - 29px, 30px); }
+  .card-date { font-size: var(--date); }
+  .card-t { font-size: clamp(22px, min(2.6vw, calc(var(--date) * .2895)), 44px); }
+}
 @media (--below-desk) {
-  .card-in { grid-template-rows: auto auto; align-content: start; gap: 18px; padding-top: calc(var(--hh) + 20px); }
+  .card-in { grid-template-rows: max-content max-content; align-content: start; gap: 18px; padding-top: calc(var(--hh) + 20px); }
   .card-ph { order: -1; place-items: center start; }
-  .card-ph img { height: 42svh; max-height: none; }
+  /* on a low phone (the browser's bars take their part of it) the photograph, still whole, gives way to three lines of a title and the button */
+  .card-ph img { height: min(42svh, max(150px, 100svh - 222px - min(46vw, 232px) - env(safe-area-inset-bottom, 0px))); max-height: none; }
   .card-date { font-size: clamp(48px, 15vw, 80px); }
   .card-t { font-size: clamp(20px, 5.6vw, 26px); }
   .card-x { display: none; }

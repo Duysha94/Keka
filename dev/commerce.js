@@ -145,6 +145,7 @@ class Buyer {
         ok('The bank refuses: the order has failed, the shop is told', o.status === 'failed' && post.length > 0, post.map(l => l.f.slice(14)).join(', '));
         await p.click('#failed'); await p.waitForLoadState('load');
         ok('  the buyer can pay again for the same order', /order-pay/.test(p.url()) && await p.locator('#place_order').count() === 1 && /135\.75/.test(await p.textContent('main')));
+        ok('  the ways to pay are a plain list, without points', await p.evaluate(() => { const l = document.querySelector('ul.payment_methods'); return !!l && getComputedStyle(l).listStyleType === 'none'; }));
         if (out) await p.screenshot({ path: out + '/pay-again.png', fullPage: true });
         await p.locator('input[name=payment_method][value=keka_dev_pay]').check({ force: true }); const terms = p.locator('#terms'); if (await terms.count()) await terms.check();
         await Promise.all([p.waitForURL(/keka-bank=/), p.click('#place_order')]);
@@ -195,6 +196,9 @@ class Buyer {
         await p.goto(base + it.pages.account + 'orders/', { waitUntil: 'load' });
         ok('  it is in the list of orders', (await p.textContent('main')).includes('#' + id));
         if (out) await p.screenshot({ path: out + '/orders.png', fullPage: true });
+        const was = p.viewportSize(); await p.setViewportSize({ width: 390, height: 844 });
+        const over = await p.evaluate(() => [...document.querySelectorAll('.wc-body *')].filter(e => e.offsetWidth && e.getBoundingClientRect().right > innerWidth + 1).length);
+        ok('  on a phone the list of orders stays within the screen', over === 0, over ? `${over} parts beyond the edge` : ''); if (was) await p.setViewportSize(was);
         await p.goto(base + it.pages.account + `view-order/${id}/`, { waitUntil: 'load' });
         ok('  and opens', /Commerce check belt/.test(await p.textContent('main')) && /55\.50/.test(await p.textContent('main')));
         await p.goto(base + it.pages.account + 'edit-address/', { waitUntil: 'load' });
